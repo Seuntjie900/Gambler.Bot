@@ -63,32 +63,21 @@ namespace Gambler.Bot.Core.Sites
             this.SupportsBrowserLogin = false;
             this.Currencies = new string[]
             {
-                "JPY",
-                "BRL",
-                "CAD",
-                "IDR",
-                "INR",
-                "BTC",
-                "ETH",
-                "LTC",
-                "USDT",
-                "SOL",
-                "DOGE",
-                "BCH",
-                "XRP",
-                "TRX",
-                "EOS",
-                "BNB",
-                "USDC",
-                "APE",
-                "BUSD",
-                "CRO",
-                "DAI",
-                "LINK",
-                "SAND",
-                "SHIB",
-                "UNI",
-                "POl"
+                "ETH", "BTC", "LTC", "DOGE", "BCH", "XRP", "TRX", "EOS", "BNB", "APE", "BUSD", "CRO",
+                "DAI", "LINK", "POL", "SAND", "SHIB", "SOL", "TRUMP", "UNI", "USDC", "USDT", "AED", "ARS",
+                "BAM", "BDT", "BHD", "BOB", "BRL", "CAD", "CLP", "CNY", "CRC", "DKK", "EGP", "EUR",
+                "GHS", "GTQ", "HUF", "INR", "ILS", "IDR", "ISK", "JOD", "JPY", "KES", "KHR", "KRW",
+                "KWD", "KZT", "MAD", "MXN", "MWK", "MYR", "NGN", "NOK", "NZD", "OMR", "PEN", "PHP",
+                "PKR", "PLN", "QAR", "RUB", "RWF", "SAR", "SGD", "TND", "THB", "TRY", "TWD", "TZS",
+                "UGX", "USD", "UZS", "VND", "XAF", "XOF", "ZAR", "ZMW", "AFN", "ALL", "AMD", "AOA",
+                "AWG", "AZN", "BBD", "BGN", "BIF", "BMD", "BND", "BSD", "BTN", "BWP", "BYN", "BZD",
+                "CDF", "CHF", "CLF", "CNH", "COP", "CVE", "CZK", "DJF", "DOP", "DZD", "ERN", "ETB",
+                "FJD", "FKP", "GBP", "GEL", "GGP", "GIP", "GMD", "GNF", "GYD", "HKD", "HNL", "HRK",
+                "HTG", "IMP", "IQD", "JEP", "JMD", "KGS", "KMF", "KYD", "LAK", "LKR", "LRD", "LSL",
+                "LYD", "MDL", "MGA", "MKD", "MMK", "MNT", "MOP", "MRU", "MUR", "MVR", "MZN", "NAD",
+                "NIO", "NPR", "PAB", "PGK", "PYG", "RON", "RSD", "SBD", "SCR", "SDG", "SEK", "SLE",
+                "SOS", "SRD", "STN", "SVC", "SZL", "TJS", "TMT", "TOP", "TTD", "UAH", "UYU", "VES",
+                "VUV", "WST", "YER", "LBP", "GOLD", "SWEEPS"
             };
             SupportedGames = new Games[] { Games.Dice, Games.Limbo/*, Games.RangeDice*/ };
             CurrentCurrency = "btc";

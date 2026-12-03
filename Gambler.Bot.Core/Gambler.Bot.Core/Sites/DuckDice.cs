@@ -36,9 +36,10 @@ namespace Gambler.Bot.Core.Sites
         long uid = 0;
         DateTime lastupdate = new DateTime();
         public static string[] cCurrencies = new string[] { "USDT", "BTC", "LTC", "TRX", "DECOY", "DOGE", "XRP", "ETH", "XLM",
-            "BCH","BNB","SHIB","USDC","ADA","DASH","SOL","ATOM","ETC","EOS","XMR","BTTC","POL","ZEC","DOT","RVN","LINK","DAI",
-            "TUSD","AVAX","NEAR","ZEN","AAVE","ENA","UNI","TON","FDUSD","TRUMP","WBTC","INR","PKR","USD","VND","GHS","KZT","BDT",
-        "KGS","CAD","UZS","AZN","CLP","IDR","KES","MXN","MYR","NGN","THB"};
+            "BCH","BNB","SHIB","USDC","ADA","DASH","SOL","ATOM","ETC","XMR","BTTC","POL","ZEC","DOT","RVN","LINK",
+            "TUSD","AVAX","NEAR","ZEN","AAVE","ENA","UNI","GRAM","FDUSD","TRUMP","WBTC","PEPE","XAUT","USDE","PUMP","USD1",
+            "INR","PKR","USD","VND","GHS","KZT","BDT","ARS",
+        "CAD","UZS","CLP","IDR","KES","MXN","MYR","NGN","THB"};
         string apiversion = "1.1.1";
         QuackSeed currentseed = null;
 

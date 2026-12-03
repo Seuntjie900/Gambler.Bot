@@ -59,8 +59,8 @@ namespace Gambler.Bot.Core.Sites
             this.CanSetClientSeed = true;
             this.CanTip = false;
             this.CanVerify = false;
-            this.Currencies = new string[] { "ada","bch","bnb","bonk","btc","doge","dot","etc","eth","floki","ltc",
-            "matic","optim","pepe","shib","sol","sushi","ton","trx","uni","usdt","xlm","xrp"};
+            this.Currencies = new string[] { "ada","avax","bch","bnb","bonk","btc","cro","dai","doge","dot","etc","eth","floki","link","ltc",
+            "matic","near","optim","pepe","shib","sol","sushi","ton","trx","uni","usdt","xlm","xmr","xrp","zec"};
             SupportedGames = new Games[] { Games.Dice, Games.Limbo, Games.RangeDice };
             this.CurrentCurrency = "btc";
             this.DiceBetURL = "https://Wolfbet.com?c=Seuntjie/{0}";
