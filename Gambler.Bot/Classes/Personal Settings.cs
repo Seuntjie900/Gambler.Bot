@@ -165,7 +165,27 @@ namespace Gambler.Bot.Classes
             PersonalSettings settings = new PersonalSettings();
             settings.EncryptConstring = false;
             settings.Provider = "SQLite";
-            settings.EncrConnectionString = string.Format("Data Source={0};",Path.Combine( Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) , "Gambler.Bot","GamblerBot.db"));
+            
+            // Check if we're in portable mode, if so use the current directory one level up
+            if (App.IsPortable())
+            {
+                string currentDir = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
+                string parentDir = Path.GetDirectoryName(currentDir);
+                
+                if (!string.IsNullOrEmpty(parentDir))
+                {
+                    settings.EncrConnectionString = string.Format("Data Source={0};", Path.Combine(parentDir, "GamblerBot.db"));
+                }
+                else
+                {
+                    settings.EncrConnectionString = string.Format("Data Source={0};", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Gambler.Bot", "GamblerBot.db"));
+                }
+            }
+            else
+            {
+                settings.EncrConnectionString = string.Format("Data Source={0};", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Gambler.Bot", "GamblerBot.db"));
+            }
+            
             settings.RetryAttempts = 5;
             settings.RetryDelay = 30;
             settings.EnsureErrorSettings();

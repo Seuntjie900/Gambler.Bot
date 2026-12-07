@@ -16,6 +16,7 @@ using Serilog;
 using Velopack.Sources;
 using System.Reflection;
 using ActiproSoftware.Extensions;
+using System.IO;
 
 namespace Gambler.Bot
 {
@@ -44,6 +45,12 @@ namespace Gambler.Bot
         }
         internal static async Task UpdateMyApp()
         {
+            // Check if we're in portable mode and move data files before updating
+            if (IsPortable())
+            {
+                MoveDataFilesUpOneDirectory();
+            }
+
             var mgr = new UpdateManager(new GithubSource("https://github.com/Seuntjie900/Gambler.Bot", null, false));
 
             // check for new version
@@ -83,6 +90,63 @@ namespace Gambler.Bot
 
             }
         }
+
+        /// <summary>
+        /// Moves data files one directory up when in portable mode
+        /// </summary>
+        private static void MoveDataFilesUpOneDirectory()
+        {
+            try
+            {
+                // Get the current executable directory
+                string currentDir = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
+                
+                // Get the parent directory (one level up)
+                string parentDir = Path.GetDirectoryName(currentDir);
+                
+                if (string.IsNullOrEmpty(parentDir))
+                    return;
+                
+                // Check if we're in portable mode by checking for a marker file or similar
+                // For now, just move files from current directory to parent
+                
+                // Define the file extensions to look for
+                string[] fileExtensions = { "*.json", "*.betset", "*.siteset", "*.db" };
+                
+                foreach (string extension in fileExtensions)
+                {
+                    string[] files = Directory.GetFiles(currentDir, extension);
+                    
+                    foreach (string file in files)
+                    {
+                        try
+                        {
+                            // Get the filename
+                            string fileName = Path.GetFileName(file);
+                            
+                            // Define the destination path (one directory up)
+                            string destPath = Path.Combine(parentDir, fileName);
+                            
+                            // Only move if the file doesn't already exist at destination
+                            if (!File.Exists(destPath))
+                            {
+                                File.Move(file, destPath);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            // Log error but continue with other files
+                            Log.Logger.Error(ex, "Error moving data file {FileName}", file);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Logger.Error(ex, "Error in MoveDataFilesUpOneDirectory");
+            }
+        }
+
         public override void OnFrameworkInitializationCompleted()
         {
             var services = new ServiceCollection();
@@ -106,7 +170,7 @@ namespace Gambler.Bot
 
         private void ConfigureServices(IServiceCollection services)
         {
-           
+            
             IconProvider.Current.Register<MaterialDesignIconProvider>();
             services.AddLogging(configure => configure.AddSerilog().AddConsole().SetMinimumLevel(LogLevel.Debug).AddDebug());
             services.AddTransient<MainWindowViewModel>();
