@@ -209,7 +209,7 @@ namespace Gambler.Bot.Classes.SiteClient
             Guid id = Guid.NewGuid();
             var tcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
             _pending[id] = tcs;
-            string js = BuildFetchScript(method, uri, body, headers, id);
+            string js = BuildFetchScript(method, uri, _baseAddress, body, headers, id);
 
             string payload;
             try
@@ -256,11 +256,18 @@ namespace Gambler.Bot.Classes.SiteClient
             }
         }
 
-        private static string BuildFetchScript(string method, Uri uri, string body, IDictionary<string, string> headers, Guid guid)
+        private static string BuildFetchScript(string method, Uri uri, Uri baseAddress, string body, IDictionary<string, string> headers, Guid guid)
         {
             // All string literals are serialized with System.Text.Json so values cannot break
             // out of the JS string (injection-safe).
-            string urlJson = JsonSerializer.Serialize(uri.PathAndQuery);
+            // Requests to the page's own host stay relative (so they follow whatever origin the
+            // page is on); requests to another host (e.g. api.example.com from example.com) must
+            // keep the full URL, or fetch would send them to the page's origin instead.
+            bool sameHost = baseAddress == null
+                || (string.Equals(uri.Host, baseAddress.Host, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(uri.Scheme, baseAddress.Scheme, StringComparison.OrdinalIgnoreCase)
+                    && uri.Port == baseAddress.Port);
+            string urlJson = JsonSerializer.Serialize(sameHost ? uri.PathAndQuery : uri.AbsoluteUri);
             string methodJson = JsonSerializer.Serialize(method.ToUpperInvariant());
             string headersJson = JsonSerializer.Serialize(headers);
             string bodyJson = body == null ? "null" : JsonSerializer.Serialize(body);
