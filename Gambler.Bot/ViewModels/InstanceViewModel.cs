@@ -407,9 +407,19 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             SiteStatsData.RaisePropertyChanged(nameof(SiteStatsData.Stats));
             this.RaisePropertyChanged(nameof(LoggedIn));
             this.RaisePropertyChanged(nameof(NotLoggedIn));
+            // Sites can add game modes during login (e.g. DuckDice bonuses/TLEs), so refresh the dropdown.
+            RefreshGameModes();
             setCanResume();
             setCanStart();
             setTitle();
+        }
+
+        void RefreshGameModes()
+        {
+            ShowGameMode = botIns.GetCurrentSite()?.GameModes.Count > 1;
+            this.RaisePropertyChanged(nameof(GameModes));
+            this.RaisePropertyChanged(nameof(SelectedGameMode));
+            this.RaisePropertyChanged(nameof(CurrentCurrency));
         }
 
         async Task PlaySound(MediaPlayer sound)
@@ -931,9 +941,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
                //.Wait();
             else*/
             ShowSites = false;
-            ShowGameMode = botIns.GetCurrentSite()?.GameModes.Count > 1;
-            this.RaisePropertyChanged(nameof(GameModes));
-            this.RaisePropertyChanged(nameof(SelectedGameMode));
+            RefreshGameModes();
         }
 
         void Start()
@@ -1201,14 +1209,17 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
                 this.RaisePropertyChanged();
             }
         }
-        public List<string> GameModes { get => botIns.GetCurrentSite()?.GameModes; }
+        // Return a copy so the ComboBox refreshes when the site adds modes (e.g. bonuses found at login).
+        public List<string> GameModes { get => botIns.GetCurrentSite()?.GameModes?.ToList(); }
         public string SelectedGameMode
         {
             get => botIns.GetCurrentSite()?.SelectedGameMode; set
             {
-                if (botIns.GetCurrentSite() != null)
+                if (botIns.GetCurrentSite() != null && value != null)
                     botIns.GetCurrentSite().SelectedGameMode = value;
                 this.RaisePropertyChanged(nameof(SelectedGameMode));
+                // Some modes (e.g. DuckDice wagering bonuses) switch the currency.
+                this.RaisePropertyChanged(nameof(CurrentCurrency));
             }
         }
         private bool showGameMode;
