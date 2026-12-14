@@ -40,7 +40,25 @@ namespace Gambler.Bot.Core.Sites
         public LoginParameter[] LoginParams { get { return StaticLoginParams; } }
         public List<string> Mirrors { get; set; } = new List<string>();
         public List<string> GameModes { get; set; } = new List<string>() { "Normal" };
-        public string SelectedGameMode { get; set; } = "Normal";
+        string selectedGameMode = "Normal";
+        public string SelectedGameMode
+        {
+            get { return selectedGameMode; }
+            set
+            {
+                if (value != null && selectedGameMode != value)
+                {
+                    selectedGameMode = value;
+                    GameModeChanged();
+                    UpdateStats();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Called after SelectedGameMode changes, before stats are refreshed.
+        /// </summary>
+        protected virtual void GameModeChanged() { }
         public string AffiliateCode { get; set; }
         #region Properties
         public bool IsEnabled { get; set; } = true;
