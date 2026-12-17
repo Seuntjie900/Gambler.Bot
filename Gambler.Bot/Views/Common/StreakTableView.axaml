@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+             x:Class="Gambler.Bot.Views.Common.StreakTableView"
+             xmlns:vm="using:Gambler.Bot.ViewModels.Common"
+             x:DataType="vm:StreakTableViewModel"
+             xmlns:sg="clr-namespace:SpacedGridControl.Avalonia;assembly=SpacedGridControl.Avalonia"
+             >
+    <Grid RowDefinitions="auto,auto,auto,*">
+        <sg:SpacedGrid Grid.Row="0" Margin="5" RowSpacing="3" ColumnSpacing="6"
+                       ColumnDefinitions="auto,auto,auto,auto" RowDefinitions="auto,auto,auto">
+            <TextBlock Grid.Column="0" Grid.Row="0" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.RollVerify.NoBets}"/>
+            <NumericUpDown Grid.Column="1" Grid.Row="0" FormatString="n0" Minimum="1" Maximum="100000" Increment="1"
+                           Value="{Binding NumberOfBets}" IsEnabled="{Binding NotCalculating}" MinWidth="150"/>
+            <TextBlock Grid.Column="2" Grid.Row="0" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Simulation.StartingBalance}"/>
+            <NumericUpDown Grid.Column="3" Grid.Row="0" FormatString="n8" Value="{Binding StartingBalance}" IsEnabled="{Binding NotCalculating}" MinWidth="150"/>
+
+            <TextBlock Grid.Column="0" Grid.Row="1" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.RollVerify.Game}"/>
+            <ComboBox Grid.Column="1" Grid.Row="1" ItemsSource="{Binding Bot.SiteGames}" SelectedItem="{Binding Game}" IsEnabled="{Binding NotCalculating}" MinWidth="150"/>
+            <StackPanel Grid.Column="2" Grid.ColumnSpan="2" Grid.Row="1" Orientation="Horizontal" Spacing="12">
+                <CheckBox Content="{DynamicResource Localization.Common.StreakTable.ApplyStopConditions}" IsChecked="{Binding ApplyStopConditions}" IsEnabled="{Binding NotCalculating}"/>
+                <CheckBox Content="{DynamicResource Localization.Common.StreakTable.ApplyResetConditions}" IsChecked="{Binding ApplyResetConditions}" IsEnabled="{Binding NotCalculating}"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="0" Grid.ColumnSpan="4" Grid.Row="2" Orientation="Horizontal" Spacing="6">
+                <Button Content="{DynamicResource Localization.Common.StreakTable.AllLosses}" Command="{Binding AllLossesCommand}" IsEnabled="{Binding NotCalculating}"/>
+                <Button Content="{DynamicResource Localization.Common.StreakTable.AllWins}" Command="{Binding AllWinsCommand}" IsEnabled="{Binding NotCalculating}"/>
+                <Button Content="{DynamicResource Localization.Common.StreakTable.Invert}" Command="{Binding InvertCommand}" IsEnabled="{Binding NotCalculating}"/>
+                <Button Content="{DynamicResource Localization.Common.StreakTable.Calculate}" Command="{Binding CalculateCommand}" IsEnabled="{Binding NotCalculating}" Classes="accent"/>
+            </StackPanel>
+        </sg:SpacedGrid>
+
+        <TextBlock Grid.Row="1" Margin="5,0" Foreground="Red" TextWrapping="Wrap" Text="{Binding Error}" IsVisible="{Binding ShowError}"/>
+
+        <WrapPanel Grid.Row="2" Margin="5,3">
+            <TextBlock Margin="0,0,4,0" Text="{DynamicResource Localization.Common.Wins}"/>
+            <TextBlock Margin="0,0,16,0" Text="{Binding Wins}"/>
+            <TextBlock Margin="0,0,4,0" Text="{DynamicResource Localization.Common.Losses}"/>
+            <TextBlock Margin="0,0,16,0" Text="{Binding Losses}"/>
+            <StackPanel Orientation="Horizontal" IsVisible="{Binding HasResults}">
+                <TextBlock Margin="0,0,4,0" Text="{DynamicResource Localization.Common.Profit}"/>
+                <SelectableTextBlock Margin="0,0,16,0" Text="{Binding FinalProfit, StringFormat={}{0:0.00000000}}"/>
+                <TextBlock Margin="0,0,4,0" Text="{DynamicResource Localization.Common.StreakTable.LowestProfit}"/>
+                <SelectableTextBlock Margin="0,0,16,0" Text="{Binding LowestProfit, StringFormat={}{0:0.00000000}}"/>
+                <TextBlock Margin="0,0,4,0" Text="{DynamicResource Localization.Common.StreakTable.LargestBet}"/>
+                <SelectableTextBlock Text="{Binding LargestBet, StringFormat={}{0:0.00000000}}"/>
+            </StackPanel>
+        </WrapPanel>
+
+        <DataGrid Grid.Row="3" Margin="5" ItemsSource="{Binding Rows}" AutoGenerateColumns="False"
+                  CanUserSortColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="True"
+                  IsEnabled="{Binding NotCalculating}" GridLinesVisibility="Horizontal">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="#" Binding="{Binding BetNumber}" IsReadOnly="True"/>
+                <DataGridTemplateColumn Header="{DynamicResource Localization.Common.StreakTable.IsWin}">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="vm:StreakTableRow">
+                            <CheckBox HorizontalAlignment="Center" IsChecked="{Binding IsWin, Mode=TwoWay}"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="{DynamicResource Localization.Game.Amount}" Binding="{Binding Amount, StringFormat={}{0:0.00000000}}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="{DynamicResource Localization.Common.StreakTable.Direction}" Binding="{Binding Direction}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="{DynamicResource Localization.Common.StreakTable.Chance}" Binding="{Binding Chance, StringFormat={}{0:0.####}}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="{DynamicResource Localization.Common.StreakTable.Payout}" Binding="{Binding Payout, StringFormat={}{0:0.####}x}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="{DynamicResource Localization.Common.Profit}" Binding="{Binding Profit, StringFormat={}{0:0.00000000}}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="{DynamicResource Localization.Common.StreakTable.CumulativeProfit}" Binding="{Binding CumulativeProfit, StringFormat={}{0:0.00000000}}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="{DynamicResource Localization.Common.Balance}" Binding="{Binding Balance, StringFormat={}{0:0.00000000}}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="{DynamicResource Localization.Common.StreakTable.Note}" Binding="{Binding Note}" IsReadOnly="True" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</UserControl>

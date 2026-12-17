@@ -1,10 +1,15 @@
 using Avalonia;
 using Avalonia.ReactiveUI;
+using Gambler.Bot.ViewModels.Common;
+using LiveChartsCore;
+using LiveChartsCore.Kernel;
+using LiveChartsCore.SkiaSharpView;
 using Microsoft.Extensions.Configuration;
 using Serilog;
 using System;
 using System.Threading.Tasks;
 using Velopack;
+
 
 namespace Gambler.Bot.Desktop;
 
@@ -72,10 +77,17 @@ class Program
     // Avalonia configuration, don't remove; also used by visual designer.
     public static AppBuilder BuildAvaloniaApp()
     {
+        LiveCharts.Configure(config => config
+    .UseDefaults()
+    .HasMap<BarPoint>((sample, index) =>
+         new Coordinate(sample.Streak, sample.Count)));
+
+
         var config = new ConfigurationBuilder()
            .AddUserSecrets<Program>()           
            .Build();
-        
+   
+
         var builder =  AppBuilder.Configure<App>()                
               .UsePlatformDetect()
 #if DEBUG

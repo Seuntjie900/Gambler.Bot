@@ -34,6 +34,7 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
             this.WhenActivated(action =>
             {
                 ViewModel!.ShowSimulation.RegisterHandler(DoShowSimulation);
+                ViewModel!.ShowStreakTable.RegisterHandler(DoShowStreakTable);
                 ViewModel!.ShowRollVerifier.RegisterHandler(ShowRollVerifier);
                 ViewModel!.ShowSettings.RegisterHandler(ShowSettings);
                 ViewModel!.ShowBetHistory.RegisterHandler(ShowBetHistory);
@@ -193,6 +194,20 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         window.Title=$"Simulation - {interaction.Input.Bot?.SiteName} - {interaction.Input.Bot.Strategy?.StrategyName}";
         window.Show();
     }
+    private void DoShowStreakTable(IInteractionContext<StreakTableViewModel, Unit?> interaction)
+    {
+        Window window = new();
+        var view = new StreakTableView();
+        view.DataContext = interaction.Input;
+        window.Content = view;
+        window.DataContext = interaction.Input;
+        window.Width = 1000;
+        window.Height = 650;
+        window.Title = $"Streak Table - {interaction.Input.Bot?.SiteName} - {interaction.Input.Bot?.Strategy?.StrategyName}";
+        window.Show();
+        interaction.SetOutput(null);
+    }
+
     private void OnAttachedToVisualTree(object sender, VisualTreeAttachmentEventArgs e)
     {
         parentWindow = this.FindAncestorOfType<Window>();

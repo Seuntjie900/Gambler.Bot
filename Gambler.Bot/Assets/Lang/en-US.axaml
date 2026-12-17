@@ -10,6 +10,7 @@
     <system:String x:Key="Localization.InstanceView.Menu.LiveBets">_Live Bets</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.Stats">Stats</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.Simulate">Simulate</system:String>
+    <system:String x:Key="Localization.InstanceView.Menu.StreakTable">Streak Table</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.BetHistory">Bet History</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.RollVerifier">Roll Verifier</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.Settings">Settings</system:String>
@@ -132,6 +133,8 @@
         <system:String x:Key="Localization.Common.SessionStats.ResetStats">Reset stats</system:String>
         <system:String x:Key="Localization.Common.SessionStats.Basic">Basic</system:String>
         <system:String x:Key="Localization.Common.SessionStats.More">More</system:String>
+        <system:String x:Key="Localization.Common.SessionStats.Streaks">Streaks</system:String>
+        <system:String x:Key="Localization.Common.SessionStats.Streak">Streak</system:String>
 
         <system:String x:Key="Localization.Common.Simulation.StartingBalance">Starting balance</system:String>
         <system:String x:Key="Localization.Common.Simulation.StartSimulation">Start Simulation</system:String>
@@ -145,6 +148,20 @@
         <system:String x:Key="Localization.Common.Simulation.ShowChart">Show Chart</system:String>
         <system:String x:Key="Localization.Common.Simulation.ChartBets">Bets in chart</system:String>
         <system:String x:Key="Localization.Common.Simulation.ChartSlow">Enabling the chart will have a severe impact on simulation performance.</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.AllLosses">All losses</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.AllWins">All wins</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.Invert">Invert</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.Calculate">Calculate</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.IsWin">Win</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.Direction">High/Low</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.Chance">Chance</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.Payout">Payout</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.CumulativeProfit">Cumulative profit</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.LowestProfit">Lowest profit</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.LargestBet">Largest bet</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.Note">Note</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.ApplyStopConditions">Apply stop conditions</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.ApplyResetConditions">Apply reset conditions</system:String>
 
         <system:String x:Key="Localization.Common.Triggers.Enabled">Enabled</system:String>
         <system:String x:Key="Localization.Common.Triggers.Description">Description</system:String>
