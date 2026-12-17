@@ -7,6 +7,7 @@ using ReactiveUI;
 using SkiaSharp;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -31,7 +32,7 @@ namespace Gambler.Bot.ViewModels.Common
 
         public ISeries[] StreakSeries { get; set; } = Array.Empty<ISeries>();
 
-        public string[] StreakLabels { get; set; } = Array.Empty<string>();
+        public Axis[] StreakAxes { get; set; } = Array.Empty<Axis>();
 
         public string name { get; set; }
 
@@ -39,17 +40,31 @@ namespace Gambler.Bot.ViewModels.Common
         {
             name = Guid.NewGuid().ToString();
             ResetStatsCommand = ReactiveCommand.Create(ResetStats);
+            StreakAxes = Array.Empty<Axis>();
         }
+
+        private long _lastStreakVersion = long.MinValue;
 
         public void StatsUpdated(SessionStats stats)
         {
             this.Stats = CopyHelper.CreateCopy(stats);
-            StreakRows = BuildStreakRows(stats.Streaks);
-            var chart = BuildStreakChart(stats.Streaks);
-            StreakSeries = chart;
-            this.RaisePropertyChanged(nameof(StreakRows));
-            this.RaisePropertyChanged(nameof(StreakSeries));
-            this.RaisePropertyChanged(nameof(StreakLabels));
+            long version = stats.NumStreaks;
+            if (version != _lastStreakVersion)
+            {
+                _lastStreakVersion = version;
+                StreakRows = BuildStreakRows(stats.Streaks);
+                StreakSeries = BuildStreakChart(stats.Streaks);
+                StreakAxes = new Axis[]
+                {
+                    new Axis
+                    {
+                        Labels = new List<string>(BuildStreakLabels(stats.Streaks))
+                    }
+                };
+                this.RaisePropertyChanged(nameof(StreakRows));
+                this.RaisePropertyChanged(nameof(StreakSeries));
+                this.RaisePropertyChanged(nameof(StreakAxes));
+            }
         }
 
         internal static ISeries[] BuildStreakChart(Dictionary<long, long> streaks)
@@ -59,20 +74,25 @@ namespace Gambler.Bot.ViewModels.Common
 
             
 
-            List<BarPoint> wins = new List<BarPoint>();
-            List<BarPoint> losses = new List<BarPoint>();
+            var orderedKeys = streaks.Keys.OrderBy(k => k).ToArray();
+            var positions = Enumerable.Range(0, orderedKeys.Length)
+                .ToDictionary(index => orderedKeys[index], index => index);
 
-            foreach (var x in streaks.Keys)
+            var wins = new List<BarPoint>();
+            var losses = new List<BarPoint>();
+
+            foreach (var streak in orderedKeys)
             {
-                if (x > 0)
+                var position = positions[streak];
+
+                if (streak > 0)
                 {
-                    wins.Add(new BarPoint(x, streaks[x]));
+                    wins.Add(new BarPoint(position, streaks[streak]));
                 }
                 else
                 {
-                    losses.Add(new BarPoint(x, streaks[x]));
+                    losses.Add(new BarPoint(position, streaks[streak]));
                 }
-
             }
 
             var winsSeries = new ColumnSeries<BarPoint>
@@ -80,15 +100,44 @@ namespace Gambler.Bot.ViewModels.Common
                 Values = wins,
                 Name = "Wins",
                 Fill = new SolidColorPaint(SKColors.Green),
-
+                AnimationsSpeed = TimeSpan.Zero
             };
             var lossesSeries = new ColumnSeries<BarPoint>
             {
                 Values = losses,
                 Name = "Losses",
-                Fill = new SolidColorPaint(SKColors.Red)
+                Fill = new SolidColorPaint(SKColors.Red),
+                AnimationsSpeed = TimeSpan.Zero
             };
             return (new ISeries[] { winsSeries, lossesSeries });
+        }
+
+        internal static string[] BuildStreakLabels(Dictionary<long, long> streaks)
+        {
+            if (streaks == null || streaks.Count == 0)
+                return Array.Empty<string>();
+
+            var labels = new List<string>();
+
+            // Match the labels to the same ascending categorical positions used by the chart.
+            var sortedKeys = streaks.Keys.OrderBy(k => k).ToArray();
+            
+            foreach (var key in sortedKeys)
+            {
+                var streakLength = Math.Abs(key);
+                var count = streaks[key];
+                
+                if (key > 0)
+                {
+                    labels.Add($"{streakLength} Wins: {count}");
+                }
+                else
+                {
+                    labels.Add($"{streakLength} Losses: {count}");
+                }
+            }
+            
+            return labels.ToArray();
         }
 
         internal static IReadOnlyList<StreakLengthRow> BuildStreakRows(Dictionary<long, long> streaks)
