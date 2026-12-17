@@ -87,7 +87,11 @@ namespace Gambler.Bot.Strategies.Helpers
         [NotMapped]
         public Dictionary<long, long> Streaks { get; set; } = new Dictionary<long, long>();
         Queue<DateTime> dateTimes = new Queue<DateTime>();
-        public void UpdateStats(Bet newBet, bool Win)
+        /// <param name="trackBettingSpeed">
+        /// False skips the time-based stats (betting speed, profit per hour/day), for callers whose
+        /// bets take no real time, where the speed division can throw.
+        /// </param>
+        public void UpdateStats(Bet newBet, bool Win, bool trackBettingSpeed = true)
         {
             //RunningTime = (long)(DateTime.Now - StartTime).TotalMilliseconds;
             Bets++;
@@ -219,8 +223,10 @@ namespace Gambler.Bot.Strategies.Helpers
                 //reset win streak
                 WinStreak = 0;                
             }
-            AvgBettingSpeed = Bets / ((RunningTime + (long)(DateTime.Now - StartTime).TotalMilliseconds) / 1000m);
             ProfitPerBet = Profit / Bets;
+            if (!trackBettingSpeed)
+                return;
+            AvgBettingSpeed = Bets / ((RunningTime + (long)(DateTime.Now - StartTime).TotalMilliseconds) / 1000m);
             ProfitPerHour = ProfitPerBet * (AvgBettingSpeed * 60m * 60m);
             ProfitPer24Hour = ProfitPerHour * 24m;
 
