@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:skiasharpview="using:LiveChartsCore.SkiaSharpView"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
              x:DataType="vm:SessionStatsViewModel"
@@ -9,9 +10,10 @@
              xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity;assembly=Avalonia.Xaml.Interactivity"
              xmlns:ia="clr-namespace:Avalonia.Xaml.Interactions.Core;assembly=Avalonia.Xaml.Interactions"
              xmlns:behaviours="using:Gambler.Bot.Behaviours"
-             xmlns:controls="using:Gambler.Bot.Controls"
-             xmlns:img="https://github.com/projektanker/icons.avalonia"
-             >
+              xmlns:controls="using:Gambler.Bot.Controls"
+              xmlns:img="https://github.com/projektanker/icons.avalonia"
+              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+              >
 
     <Grid>
         <TabControl>
@@ -286,6 +288,22 @@
                     </SelectableTextBlock>
 
 
+                </Grid>
+            </TabItem>
+            <TabItem Header="{DynamicResource Localization.Common.SessionStats.Streaks}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <DataGrid Grid.Column="0" ItemsSource="{Binding StreakRows}" IsReadOnly="True" CanUserResizeColumns="True" MaxHeight="150" VerticalAlignment="Top" >
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{DynamicResource Localization.Common.SessionStats.Streak}" Binding="{Binding Streak}"/>
+                            <DataGridTextColumn Header="{DynamicResource Localization.Common.Wins}" Binding="{Binding Wins}"/>
+                            <DataGridTextColumn Header="{DynamicResource Localization.Common.Losses}" Binding="{Binding Losses}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <lvc:CartesianChart EasingFunction="{x:Null}" Grid.Column="1" Series="{Binding StreakSeries}" XAxes="{Binding StreakAxes}" Height="200" Margin="12,0,0,0"/>
                 </Grid>
             </TabItem>
 

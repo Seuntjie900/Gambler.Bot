@@ -103,6 +103,7 @@ namespace Gambler.Bot.ViewModels
             LogOutCommand = ReactiveCommand.Create(LogOut);
             ChangeSiteCommand = ReactiveCommand.Create(ChangeSite);
             SimulateCommand = ReactiveCommand.Create(Simulate);
+            StreakTableCommand = ReactiveCommand.Create(StreakTable);
 
             ExitCommand = ReactiveCommand.Create(Exit);
             OpenCommand = ReactiveCommand.Create(Open);
@@ -116,6 +117,7 @@ namespace Gambler.Bot.ViewModels
             IsSelectSiteViewVisible = true;
             ShowAbout = new Interaction<AboutViewModel, Unit?>();
             ShowSimulation = new Interaction<SimulationViewModel, SimulationViewModel?>();
+            ShowStreakTable = new Interaction<StreakTableViewModel, Unit?>();
             ShowRollVerifier = new Interaction<RollVerifierViewModel, Unit?>();
             ExitInteraction = new Interaction<Unit?, Unit?>();
             ShowSettings = new Interaction<GlobalSettingsViewModel, Unit?>();
@@ -906,6 +908,21 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             }
         }
 
+        async Task StreakTable()
+        {
+            var streakTable = new StreakTableViewModel(_logger);
+            streakTable.Bot = botIns;
+            streakTable.CanStart += StreakTable_CanStart;
+            await ShowStreakTable.Handle(streakTable);
+        }
+
+        private void StreakTable_CanStart(object? sender, CanSimulateEventArgs e)
+        {
+            e.CanSimulate = !BotInstance.Running &&
+                BotInstance.GetCurrentSite() != null &&
+                BotInstance.Strategy != null;
+        }
+
         private void SimControl_CanStart(object? sender, CanSimulateEventArgs e)
         {
             e.CanSimulate = !BotInstance.Running &&
@@ -1389,6 +1406,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         }
 
         public Interaction<SimulationViewModel, SimulationViewModel?> ShowSimulation { get; }
+        public Interaction<StreakTableViewModel, Unit?> ShowStreakTable { get; }
 
 
         public string SiteName { get { return BotInstance?.SiteName ?? "Site"; } }
@@ -1415,6 +1433,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         }
         
         public ICommand SimulateCommand { get; }
+        public ICommand StreakTableCommand { get; }
 
         public SiteStatsViewModel SiteStatsData { get; set; }// = new SiteStatsViewModel();
 

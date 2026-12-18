@@ -12,8 +12,8 @@
 - [ ] Add extra games - _Twist_, _Boom_, keno, plinko, roulette, hilo
 - [x] Bet settings need to get the game settings to accomodate edge etc
 - [x] Move browser to tab in instance view so each instance can have its own browser.
-- [ ] fix browser login
-- [ ] Add browser based integration/betting for when CF is being dumb
+- [X] fix browser login
+- [X] Add browser based integration/betting for when CF is being dumb
 
 	
 ### Tabs
@@ -41,15 +41,15 @@
 - [ ] Include site name in charts and titles?
 - [x] *disable/enable start/stop/resume/stoponwin based on bot state
 - [x] option to run simulation without bet history
-- [ ] Simulator for other games
+- [X] Simulator for other games
 - [ ] verifiers for other games
 - [x] Chart for simulator
-- [ ] Enable chart animation for normal bets but disable for simulation
+- [X] Enable chart animation for normal bets but disable for simulation
 - [ ] Bet history for other kinds of bets
 
 ### Sites
 - [x] *wolfbet
-- [ ] **BCH.game
+- [X] **BCH.game
 
 ### Help windows:
 - [ ] Setup wizard
@@ -75,7 +75,7 @@
 
 
 ### Known issues
-- [ ] *resume does not
+- [Z] *resume does not
 - [x] *Selected theme doesn't show in settings
 - [x] *Some sites are not remembered but others are
 - [x] *Disconnecting/logging out does not

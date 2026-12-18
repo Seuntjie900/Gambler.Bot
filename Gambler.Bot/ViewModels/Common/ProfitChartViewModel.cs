@@ -109,18 +109,26 @@ new LabelVisual
             LiveChartsCore.Kernel.ChartPoint<SimpleDataPoint, LiveChartsCore.SkiaSharpView.Drawing.Geometries.CircleGeometry, LiveChartsCore.SkiaSharpView.Drawing.Geometries.LabelGeometry> obj)
         {
             //if going up: green
-            if(obj.Model.Win)
-            {        
-                
-                obj.Visual.Fill = WinPointPaint;
-                obj.Visual.Stroke = WinPointPaint;
-                
-                //obj.Visual.
-            } else
-            { //if going down: red
-                obj.Visual.Fill = LossPointPaint;
-                obj.Visual.Stroke = LossPointPaint;
-                
+            try
+            {
+                if (obj.Model.Win)
+                {
+
+                    obj.Visual.Fill = WinPointPaint;
+                    obj.Visual.Stroke = WinPointPaint;
+
+                    //obj.Visual.
+                }
+                else
+                { //if going down: red
+                    obj.Visual.Fill = LossPointPaint;
+                    obj.Visual.Stroke = LossPointPaint;
+
+                }
+            }
+            catch(Exception ex)
+            {
+
             }
             //(obj.Context.Series as LineSeries<SimpleDataPoint>).Stroke = obj.Visual.Stroke;
         }

@@ -10,6 +10,7 @@
     <system:String x:Key="Localization.InstanceView.Menu.LiveBets">_Lewende Weddenskappe</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.Stats">Statistieke</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.Simulate">Simuleer</system:String>
+    <system:String x:Key="Localization.InstanceView.Menu.StreakTable">Streeptabel</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.BetHistory">Weddenskap Geskiedenis</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.RollVerifier">Rol Verifieerder</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.Settings">Instellings</system:String>
@@ -130,6 +131,8 @@
         <system:String x:Key="Localization.Common.SessionStats.ResetStats">Herstel statistieke</system:String>
         <system:String x:Key="Localization.Common.SessionStats.Basic">Basies</system:String>
         <system:String x:Key="Localization.Common.SessionStats.More">Meer</system:String>
+        <system:String x:Key="Localization.Common.SessionStats.Streaks">Reekse</system:String>
+        <system:String x:Key="Localization.Common.SessionStats.Streak">Reeks</system:String>
         <system:String x:Key="Localization.Common.Simulation.StartingBalance">Aanvangsbalans</system:String>
         <system:String x:Key="Localization.Common.Simulation.StartSimulation">Begin Simulasie</system:String>
         <system:String x:Key="Localization.Common.Simulation.StopSimulation">Stop Simulasie</system:String>
@@ -142,6 +145,20 @@
         <system:String x:Key="Localization.Common.Simulation.ShowChart">Wys grafiek</system:String>
         <system:String x:Key="Localization.Common.Simulation.ChartBets">Weddenskappe in grafiek</system:String>
         <system:String x:Key="Localization.Common.Simulation.ChartSlow">Om die grafiek te aktiveer sal simulasieprestasie aansienlik beïnvloed.</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.AllLosses">Alles verloor</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.AllWins">Alles wen</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.Invert">Keer om</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.Calculate">Bereken</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.IsWin">Wen</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.Direction">Hoog/Laag</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.Chance">Kans</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.Payout">Uitbetaling</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.CumulativeProfit">Kumulatiewe wins</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.LowestProfit">Laagste wins</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.LargestBet">Grootste weddenskap</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.Note">Nota</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.ApplyStopConditions">Pas stoptoestande toe</system:String>
+        <system:String x:Key="Localization.Common.StreakTable.ApplyResetConditions">Pas hersteltoestande toe</system:String>
 
         <system:String x:Key="Localization.Common.Triggers.Enabled">Geaktiveer</system:String>
         <system:String x:Key="Localization.Common.Triggers.Description">Beskrywing</system:String>

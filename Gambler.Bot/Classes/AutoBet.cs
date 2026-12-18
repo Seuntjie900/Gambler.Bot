@@ -1585,7 +1585,7 @@ namespace Gambler.Bot.Classes
         Simulation CurrentSimulation;
         internal Simulation InitializeSim(decimal StartingBalance, long NumberOfBets,string File, bool Log)
         {
-            CurrentSimulation = new Gambler.Bot.Strategies.Helpers.Simulation(null);
+            CurrentSimulation = new Gambler.Bot.Strategies.Helpers.Simulation(_Logger);
             CurrentSimulation.Initialize(StartingBalance, NumberOfBets, CurrentSite, CurrentSite.SiteDetails, Strategy, BetSettings, File, Log);
             CurrentSimulation.OnSimulationComplete += CurrentSimulation_OnSimulationComplete;
             return CurrentSimulation;
