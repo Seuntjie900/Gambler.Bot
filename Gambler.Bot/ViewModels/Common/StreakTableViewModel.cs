@@ -269,9 +269,11 @@ namespace Gambler.Bot.ViewModels.Common
         /// <paramref name="outcomes"/> instead of a provably fair roll.
         /// </summary>
         internal static List<StreakResult> Run(bool[] outcomes, SiteDetails site, BaseStrategy sourceStrategy,
-            InternalBetSettings betSettings, GameType game, decimal startingBalance,
+            InternalBetSettings sourceBetSettings, GameType game, decimal startingBalance,
             bool applyStopConditions = true, bool applyResetConditions = true)
         {
+            // Run against copies so nothing in the run can change the live bot's strategy or bet settings.
+            var betSettings = CopyHelper.CreateCopy(sourceBetSettings);
             var results = new List<StreakResult>(outcomes.Length);
             decimal balance = startingBalance;
             decimal profit = 0;
