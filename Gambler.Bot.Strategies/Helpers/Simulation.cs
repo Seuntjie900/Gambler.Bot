@@ -64,7 +64,8 @@ namespace Gambler.Bot.Strategies.Helpers
             this.Balance = balance;
             this.Bets = bets;
             this.Site = site;
-            this.BetSettings = OtherSettings;
+            //copy bet settings, so the simulation cannot change the live bot's settings
+            this.BetSettings = CopyHelper.CreateCopy(OtherSettings);
             this.LuckyGenerator = luckyGenerator;
             ///copy strategy
             this.DiceStrategy = CopyHelper.CreateCopy(_DiceStrategy.GetType(), _DiceStrategy) as BaseStrategy;
