@@ -7,7 +7,9 @@ using System.Reflection.Metadata;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Gambler.Bot.Common.Enums;
@@ -88,7 +90,19 @@ namespace Gambler.Bot.Core.Sites
         protected override async Task<bool> _Login(LoginParamValue[] LoginParams)
         {
             //ServicePointManager.SecurityProtocol &= SecurityProtocolType.Ssl3;
-            Client = await CreateClientAsync(new SiteClientOptions { BaseAddress = new Uri(URLInUse) });
+            // Bitvest rejects requests without a same-site Origin/Referer with
+            // "Invalid login origin or CSRF token. Reload and try again."
+            string origin = new Uri(URLInUse).GetLeftPart(UriPartial.Authority);
+            Client = await CreateClientAsync(new SiteClientOptions
+            {
+                BaseAddress = new Uri(URLInUse),
+                Headers = new Dictionary<string, string>
+                {
+                    { "Origin", origin },
+                    { "Referer", origin + "/" },
+                    { "X-Requested-With", "XMLHttpRequest" }
+                }
+            });
 
             string Username = "";
             string Password = "";
@@ -111,7 +125,7 @@ namespace Gambler.Bot.Core.Sites
                 FormUrlEncodedContent Content = new FormUrlEncodedContent(pairs);
                 var response = await Client.PostAsync($"{URLInUse}/login.php", Content);
                 resp = await response.Content.ReadAsStringAsync();
-                bitvestLoginBase tmpblogin = JsonSerializer.Deserialize<bitvestLoginBase>(resp/**/);
+                bitvestLoginBase tmpblogin = Parse<bitvestLoginBase>(resp);
                 bitvestLogin tmplogin = tmpblogin.data;
                 secret = tmpblogin.account.secret;
                 pairs = new List<KeyValuePair<string, string>>();
@@ -126,7 +140,7 @@ namespace Gambler.Bot.Core.Sites
                 resp = await response.Content.ReadAsStringAsync();
 
                 string tmpresp = resp;
-                tmpblogin = JsonSerializer.Deserialize<bitvestLoginBase>(tmpresp);
+                tmpblogin = Parse<bitvestLoginBase>(tmpresp);
                 tmplogin = tmpblogin.data;
                 //if (tmplogin.session_token != null)
                 {
@@ -143,7 +157,7 @@ namespace Gambler.Bot.Core.Sites
                     response = await Client.PostAsync($"{URLInUse}/login.php", Content);
                     resp = await response.Content.ReadAsStringAsync();
                     tmpresp = resp;
-                    tmpblogin = JsonSerializer.Deserialize<bitvestLoginBase>(tmpresp);
+                    tmpblogin = Parse<bitvestLoginBase>(tmpresp);
                     //Weights = tmpblogin.currency_weight;
                     Limits = tmpblogin.rate_limits;
 
@@ -222,6 +236,52 @@ namespace Gambler.Bot.Core.Sites
         }
 
 
+        static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
+        {
+            NumberHandling = JsonNumberHandling.AllowReadingFromString
+        };
+
+        /// <summary>
+        /// Bitvest has mixed "a-b" and "a_b" key styles (e.g. "session-token" became "session_token").
+        /// Normalise every key to underscores so the models match either form.
+        /// </summary>
+        static T Parse<T>(string json)
+        {
+            JsonNode node = JsonNode.Parse(json);
+            return node == null ? default : NormalizeKeys(node).Deserialize<T>(JsonOptions);
+        }
+
+        static JsonNode NormalizeKeys(JsonNode node)
+        {
+            if (node is JsonObject obj)
+            {
+                var result = new JsonObject();
+                foreach (var key in obj.Select(x => x.Key).ToList())
+                {
+                    JsonNode value = obj[key];
+                    obj.Remove(key);
+                    result[key.Replace('-', '_')] = value == null ? null : NormalizeKeys(value);
+                }
+                return result;
+            }
+            if (node is JsonArray arr)
+            {
+                var items = arr.ToList();
+                arr.Clear();
+                var result = new JsonArray();
+                foreach (var item in items)
+                    result.Add(item == null ? null : NormalizeKeys(item));
+                return result;
+            }
+            return node;
+        }
+
+        void UpdateToken(string token)
+        {
+            if (!string.IsNullOrWhiteSpace(token))
+                accesstoken = token;
+        }
+
         public override string GenerateNewClientSeed()
         {
             string s = "";
@@ -264,8 +324,8 @@ namespace Gambler.Bot.Core.Sites
                 Lastbet = DateTime.Now;
                 try
                 {
-                    string x = sEmitResponse.Replace("f-", "f_").Replace("n-", "n_").Replace("ce-", "ce_").Replace("r-", "r_");
-                    bitvestbet tmp = JsonSerializer.Deserialize<bitvestbet>(x);
+                    bitvestbet tmp = Parse<bitvestbet>(sEmitResponse);
+                    UpdateToken(tmp?.data?.session_token);
                     if (tmp.success)
                     {
                         DiceBet resbet = new DiceBet
@@ -388,9 +448,9 @@ namespace Gambler.Bot.Core.Sites
                 FormUrlEncodedContent Content = new FormUrlEncodedContent(pairs);
                 resp1 = await Client.PostAsync($"{URLInUse}/update.php", Content);
                 string sEmitResponse = await resp1.Content.ReadAsStringAsync();
-                sEmitResponse = sEmitResponse.Replace("r-", "r_").Replace("n-", "n_");
 
-                BivestGetBalanceRoot tmpbase = JsonSerializer.Deserialize<BivestGetBalanceRoot>(sEmitResponse);
+                BivestGetBalanceRoot tmpbase = Parse<BivestGetBalanceRoot>(sEmitResponse);
+                UpdateToken(tmpbase?.data?.session_token);
                 if (tmpbase != null)
                 {
                     if (tmpbase.data != null)
@@ -543,7 +603,7 @@ namespace Gambler.Bot.Core.Sites
             FormUrlEncodedContent Content = new FormUrlEncodedContent(pairs);
             var result = await Client.PostAsync("action.php", Content);
             string sEmitResponse = await result.Content.ReadAsStringAsync();
-            SeedReset newSeed = JsonSerializer.Deserialize<SeedReset>(sEmitResponse);
+            SeedReset newSeed = Parse<SeedReset>(sEmitResponse);
             return new SeedDetails
             { 
                 Nonce=0, 
@@ -576,17 +636,17 @@ namespace Gambler.Bot.Core.Sites
 
         public class bitvestLoginBase
         {
-            [JsonPropertyName("update-interval")]
+            [JsonPropertyName("update_interval")]
             public int update_interval { get; set; }
             public bitvestLogin data { get; set; }
             //public Chat chat { get; set; }
             //public Game game { get; set; }
             public bitvestAccount account { get; set; }
-            [JsonPropertyName("rate-limits")]
+            [JsonPropertyName("rate_limits")]
             public double[] rate_limits { get; set; }
-            [JsonPropertyName("last-user-seed")]
+            [JsonPropertyName("last_user_seed")]
             public string last_user_seed { get; set; }
-            [JsonPropertyName("server-hash")]
+            [JsonPropertyName("server_hash")]
             public string server_hash { get; set; }
             public bitvesttip tip { get; set; }
         }
@@ -594,20 +654,20 @@ namespace Gambler.Bot.Core.Sites
         public class bitvestLogin
         {
             public string balance { get; set; }
-            [JsonPropertyName("balance-ether")]
+            [JsonPropertyName("balance_ether")]
             public string balance_ether { get; set; }
-            [JsonPropertyName("balance-litecoin")]
+            [JsonPropertyName("balance_litecoin")]
             public string balance_litecoin { get; set; }
-            [JsonPropertyName("balance-bcash")]
+            [JsonPropertyName("balance_bcash")]
             public string balance_bcash { get; set; }
-            [JsonPropertyName("balance-dogecoin")]
+            [JsonPropertyName("balance_dogecoin")]
             public string balance_dogecoin { get; set; }
             /*public string pending_bitcoin { get; set; }
             public string pending_ether { get; set; }
             public string pending_litecoin { get; set; }
             public string pending_bcash { get; set; }
             public string pending_dogecoin { get; set; }*/
-            [JsonPropertyName("token-balance")]
+            [JsonPropertyName("token_balance")]
             public string token_balance { get; set; }
            /* public string self_username { get; set; }
             public object self_user_id { get; set; }
@@ -620,27 +680,27 @@ namespace Gambler.Bot.Core.Sites
             public string chat_announcement { get; set; }
             public string chat_event_announcement { get; set; }
             public int chatrooms { get; set; }*/
-            [JsonPropertyName("session-token")]
+            [JsonPropertyName("session_token")]
             public string session_token { get; set; }
             /*public bool api_enabled { get; set; }
             public bool mystats_private { get; set; }
             public Divest_Lock divest_lock { get; set; }
 
             public string self_total_bet { get; set; }*/
-            [JsonPropertyName("self-total-bet-ether")]
+            [JsonPropertyName("self_total_bet_ether")]
             public string self_total_bet_ether { get; set; }
-            [JsonPropertyName("self-total-bet-litecoin")]
+            [JsonPropertyName("self_total_bet_litecoin")]
             public string self_total_bet_litecoin { get; set; }
             /*public string self_total_bet_bcash { get; set; }
             public string self_total_bet_dogecoin { get; set; }
             public string self_total_won { get; set; }*/
-            [JsonPropertyName("self-total-won-ether")]
+            [JsonPropertyName("self_total_won_ether")]
             public string self_total_won_ether { get; set; }
-            [JsonPropertyName("self-total-won-litecoin")]
+            [JsonPropertyName("self_total_won_litecoin")]
             public string self_total_won_litecoin { get; set; }
-            [JsonPropertyName("self-total-won-bcash")]
+            [JsonPropertyName("self_total_won_bcash")]
             public string self_total_won_bcash { get; set; }
-            [JsonPropertyName("self-total-won-dogecoin")]
+            [JsonPropertyName("self_total_won_dogecoin")]
             public string self_total_won_dogecoin { get; set; }
            /* public string self_profit_percent { get; set; }
             public string self_profit_percent_ether { get; set; }
@@ -696,13 +756,13 @@ namespace Gambler.Bot.Core.Sites
             public string self_profit_percent_bitspin_bcash { get; set; }
             public string self_profit_percent_bitspin_dogecoin { get; set; }
             public string self_total_bets_bitspin { get; set; }*/
-            [JsonPropertyName("self-total-bet-dice")]
+            [JsonPropertyName("self_total_bet_dice")]
             public string self_total_bet_dice { get; set; }
             /*public string self_total_bet_dice_ether { get; set; }
             public string self_total_bet_dice_litecoin { get; set; }
             public string self_total_bet_dice_bcash { get; set; }
             public string self_total_bet_dice_dogecoin { get; set; }*/
-            [JsonPropertyName("self-total-won-dice")]
+            [JsonPropertyName("self_total_won_dice")]
             public string self_total_won_dice { get; set; }
             //public string self_total_won_dice_ether { get; set; }
             //public string self_total_won_dice_litecoin { get; set; }
@@ -713,7 +773,7 @@ namespace Gambler.Bot.Core.Sites
             //public string self_profit_percent_dice_litecoin { get; set; }
             //public string self_profit_percent_dice_bcash { get; set; }
             //public string self_profit_percent_dice_dogecoin { get; set; }
-            [JsonPropertyName("self-total-bets-dice")]
+            [JsonPropertyName("self_total_bets_dice")]
             public string self_total_bets_dice { get; set; }
             //public string self_total_bet_keno { get; set; }
             //public string self_total_bet_keno_ether { get; set; }
@@ -818,7 +878,7 @@ namespace Gambler.Bot.Core.Sites
 
         public class Chat
         {
-            [JsonPropertyName("max-id")]
+            [JsonPropertyName("max_id")]
             public long max_id { get; set; }
             public object msg { get; set; }
             public object delete { get; set; }
@@ -826,7 +886,7 @@ namespace Gambler.Bot.Core.Sites
 
         public class Game
         {
-            [JsonPropertyName("max-id")]
+            [JsonPropertyName("max_id")]
             public long[] max_id { get; set; }
             public object data { get; set; }
         }
@@ -835,7 +895,7 @@ namespace Gambler.Bot.Core.Sites
         public class DivestLock
         {
             public bool locked { get; set; }
-            [JsonPropertyName("lock-str")]
+            [JsonPropertyName("lock_str")]
             public string lock_str { get; set; }
         }
 
@@ -859,13 +919,13 @@ namespace Gambler.Bot.Core.Sites
         {
             public object type { get; set; }
             public object address { get; set; }
-            [JsonPropertyName("address-eth")]
+            [JsonPropertyName("address_eth")]
             public object address_eth { get; set; }
-            [JsonPropertyName("address-ltc")]
+            [JsonPropertyName("address_ltc")]
             public object address_ltc { get; set; }
-            [JsonPropertyName("address-bch")]
+            [JsonPropertyName("address_bch")]
             public object address_bch { get; set; }
-            [JsonPropertyName("address-doge")]
+            [JsonPropertyName("address_doge")]
             public object address_doge { get; set; }
             public string secret { get; set; }
         }
@@ -879,69 +939,70 @@ namespace Gambler.Bot.Core.Sites
 
         public class BitVestGetBalance
         {
-            [JsonPropertyName("self-user-id")]
+            public string session_token { get; set; }
+            [JsonPropertyName("self_user_id")]
             public int self_user_id { get; set; }
-            [JsonPropertyName("self-username")]
+            [JsonPropertyName("self_username")]
             public string self_username { get; set; }
             public decimal balance { get; set; }
-            [JsonPropertyName("token-balance")]
+            [JsonPropertyName("token_balance")]
             public decimal token_balance { get; set; }
-            [JsonPropertyName("ether-balance")]
+            [JsonPropertyName("ether_balance")]
             public decimal ether_balance { get; set; }
-            [JsonPropertyName("litecoin-balance")]
+            [JsonPropertyName("litecoin_balance")]
             public decimal litecoin_balance { get; set; }
-            [JsonPropertyName("balance-dogecoin")]
+            [JsonPropertyName("balance_dogecoin")]
             public decimal balance_dogecoin { get; set; }
-            [JsonPropertyName("balance-bcash")]
+            [JsonPropertyName("balance_bcash")]
             public decimal balance_bcash { get; set; }
             public decimal pending { get; set; }
-            [JsonPropertyName("ether-pending")]
+            [JsonPropertyName("ether_pending")]
             public decimal ether_pending { get; set; }
-            [JsonPropertyName("litecoin-pending")]
+            [JsonPropertyName("litecoin_pending")]
             public decimal litecoin_pending { get; set; }
             public string address { get; set; }
-            [JsonPropertyName("ether-address")]
+            [JsonPropertyName("ether_address")]
             public string ether_address { get; set; }
-            [JsonPropertyName("litecoin-address")]
+            [JsonPropertyName("litecoin_address")]
             public string litecoin_address { get; set; }
-            [JsonPropertyName("total-bet")]
+            [JsonPropertyName("total_bet")]
             public decimal total_bet { get; set; }
-            [JsonPropertyName("total-won")]
+            [JsonPropertyName("total_won")]
             public decimal total_won { get; set; }
-            [JsonPropertyName("total-profit")]
+            [JsonPropertyName("total_profit")]
             public decimal total_profit { get; set; }
-            [JsonPropertyName("token-total-bet")]
+            [JsonPropertyName("token_total_bet")]
             public decimal token_total_bet { get; set; }
-            [JsonPropertyName("token-total-won")]
+            [JsonPropertyName("token_total_won")]
             public decimal token_total_won { get; set; }
-            [JsonPropertyName("token-total-profit")]
+            [JsonPropertyName("token_total_profit")]
             public decimal token_total_profit { get; set; }
-            [JsonPropertyName("ether-total-bet")]
+            [JsonPropertyName("ether_total_bet")]
             public decimal ether_total_bet { get; set; }
-            [JsonPropertyName("ether-total-won")]
+            [JsonPropertyName("ether_total_won")]
             public decimal ether_total_won { get; set; }
-            [JsonPropertyName("ether-total-profit")]
+            [JsonPropertyName("ether_total_profit")]
             public decimal ether_total_profit { get; set; }
-            [JsonPropertyName("litecoin-total-bet")]
+            [JsonPropertyName("litecoin_total_bet")]
             public decimal litecoin_total_bet { get; set; }
-            [JsonPropertyName("litecoin-total-won")]
+            [JsonPropertyName("litecoin_total_won")]
             public decimal litecoin_total_won { get; set; }
-            [JsonPropertyName("litecoin-total-profit")]
+            [JsonPropertyName("litecoin_total_profit")]
             public decimal litecoin_total_profit { get; set; }
-            [JsonPropertyName("dogecoin-total-bet")]
+            [JsonPropertyName("dogecoin_total_bet")]
             public decimal dogecoin_total_bet { get; set; }
-            [JsonPropertyName("dogecoin-total-won")]
+            [JsonPropertyName("dogecoin_total_won")]
             public decimal dogecoin_total_won { get; set; }
-            [JsonPropertyName("dogecoin-total-profit")]
+            [JsonPropertyName("dogecoin_total_profit")]
             public decimal dogecoin_total_profit { get; set; }
-            [JsonPropertyName("bcash-total-bet")]
+            [JsonPropertyName("bcash_total_bet")]
             public decimal bcash_total_bet { get; set; }
-            [JsonPropertyName("bcash-total-won")]
+            [JsonPropertyName("bcash_total_won")]
             public decimal bcash_total_won { get; set; }
-            [JsonPropertyName("bcash-total-profit")]
+            [JsonPropertyName("bcash_total_profit")]
             public decimal bcash_total_profit { get; set; }
             public decimal bets { get; set; }
-            [JsonPropertyName("server-hash")]
+            [JsonPropertyName("server_hash")]
             public string server_hash { get; set; }
         }
 
@@ -967,46 +1028,47 @@ namespace Gambler.Bot.Core.Sites
             public bool success { get; set; }
             public string msg { get; set; }
             public bitvestbetdata data { get; set; }
-            [JsonPropertyName("game-result")]
+            [JsonPropertyName("game_result")]
             public bitvestgameresult game_result { get; set; }
-            [JsonPropertyName("game-id")]
+            [JsonPropertyName("game_id")]
             public long game_id { get; set; }
             public string result { get; set; }
-            [JsonPropertyName("server-seed")]
+            [JsonPropertyName("server_seed")]
             public string server_seed { get; set; }
-            [JsonPropertyName("server-hash")]
+            [JsonPropertyName("server_hash")]
             public string server_hash { get; set; }
-            [JsonPropertyName("player-seed")]
+            [JsonPropertyName("player_seed")]
             public string player_seed { get; set; }
         }
 
         public class SeedReset
         {
             public bool success { get; set; }
-            [JsonPropertyName("server-seed")]
+            [JsonPropertyName("server_seed")]
             public string server_seed { get; set; }
-            [JsonPropertyName("server-hash")]
+            [JsonPropertyName("server_hash")]
             public string server_hash { get; set; }
         }
 
 
         public class bitvestbetdata
         {
+            public string session_token { get; set; }
             public string balance { get; set; }
             public string pending { get; set; }
-            [JsonPropertyName("balance-ether")]
+            [JsonPropertyName("balance_ether")]
             public string balance_ether { get; set; }
-            [JsonPropertyName("token-balance")]
+            [JsonPropertyName("token_balance")]
             public string token_balance { get; set; }
-            [JsonPropertyName("balance-litecoin")]
+            [JsonPropertyName("balance_litecoin")]
             public string balance_litecoin { get; set; }
-            [JsonPropertyName("balance-dogecoin")]
+            [JsonPropertyName("balance_dogecoin")]
             public string balance_dogecoin { get; set; }
-            [JsonPropertyName("balance-bcash")]
+            [JsonPropertyName("balance_bcash")]
             public string balance_bcash { get; set; }
-            [JsonPropertyName("self-username")]
+            [JsonPropertyName("self_username")]
             public string self_username { get; set; }
-            [JsonPropertyName("self-user-id")]
+            [JsonPropertyName("self_user_id")]
             public long self_user_id { get; set; }
 
 
@@ -1015,7 +1077,7 @@ namespace Gambler.Bot.Core.Sites
         {
             public decimal roll { get; set; }
             public decimal win { get; set; }
-            [JsonPropertyName("total-bet")]
+            [JsonPropertyName("total_bet")]
             public decimal total_bet { get; set; }
             public decimal multiplier { get; set; }
         }
