@@ -151,25 +151,48 @@ namespace Gambler.Bot.ViewModels.Common
                 return;
             }
             Error = "";
-            CurrentSimulation = bot.InitializeSim(startingBalance, NumberOfBets, "tmp.csv",Log);
-            
-            CanSave = false;
-            CurrentSimulation.OnSimulationWriting += CurrentSimulation_OnSimulationWriting;
-            CurrentSimulation.OnSimulationComplete += CurrentSimulation_OnSimulationComplete;
-            CurrentSimulation.OnBetSimulated += CurrentSimulation_OnBetSimulated;
-            SimTimer.Start();
-            Running = true;
-            CanSave = false;
-            CurrentSimulation.Start(Game);
-            Stats.Stats = CurrentSimulation.Stats;
-            Chart.Reset();
-            //chrt.MaxItems = 10000;
+            try
+            {
+                CurrentSimulation = bot.InitializeSim(startingBalance, NumberOfBets, "tmp.csv", Log);
+
+                CanSave = false;
+                CurrentSimulation.OnSimulationWriting += CurrentSimulation_OnSimulationWriting;
+                CurrentSimulation.OnSimulationComplete += CurrentSimulation_OnSimulationComplete;
+                CurrentSimulation.OnSimulationError += CurrentSimulation_OnSimulationError;
+                CurrentSimulation.OnBetSimulated += CurrentSimulation_OnBetSimulated;
+                SimTimer.Start();
+                Running = true;
+                CanSave = false;
+                CurrentSimulation.Start(Game);
+                Stats.Stats = CurrentSimulation.Stats;
+                Chart.Reset();
+                //chrt.MaxItems = 10000;
+            }
+            catch (Exception e)
+            {
+                Running = false;
+                SimTimer.Stop();
+                SimTimer.Reset();
+                Error = "Failed to start simulation: " + e.Message;
+            }
+        }
+
+        private void CurrentSimulation_OnSimulationError(object? sender, Exception e)
+        {
+            if (!Dispatcher.UIThread.CheckAccess())
+                Dispatcher.UIThread.Post(() => CurrentSimulation_OnSimulationError(sender, e));
+            else
+            {
+                Error = "Simulation stopped with an error: " + e.Message;
+            }
         }
         List<decimal> Bets = new List<decimal>();
         DateTime LastCheck = DateTime.Today;
         long counter = 0;
         private void CurrentSimulation_OnBetSimulated(object? sender, BetFinisedEventArgs e)
         {
+            if (e?.NewBet == null)
+                return;
 
             Bets.Add(e.NewBet.Profit);
             if (chrt.Enabled)
@@ -209,13 +232,16 @@ namespace Gambler.Bot.ViewModels.Common
                 Gambler.Bot.Strategies.Helpers.Simulation tmp = CurrentSimulation;
                 Stats.StatsUpdated(tmp.Stats);
                 long ElapsedMilliseconds = SimTimer.ElapsedMilliseconds;
-                if ((decimal)tmp.Bets == 0)
-                { 
+                if ((decimal)tmp.Bets != 0)
+                {
                     Progress = (decimal)tmp.TotalBetsPlaced / (decimal)tmp.Bets;
-                    decimal totaltime = ElapsedMilliseconds / Progress;
-                    TimeRunning = TimeSpan.FromMilliseconds(ElapsedMilliseconds);
-                    ProjectedTime = TimeSpan.FromMilliseconds((double)totaltime);
-                    ProjectedRemaining = TimeSpan.FromMilliseconds((double)totaltime - ElapsedMilliseconds);
+                    if (Progress != 0)
+                    {
+                        decimal totaltime = ElapsedMilliseconds / Progress;
+                        TimeRunning = TimeSpan.FromMilliseconds(ElapsedMilliseconds);
+                        ProjectedTime = TimeSpan.FromMilliseconds((double)totaltime);
+                        ProjectedRemaining = TimeSpan.FromMilliseconds((double)totaltime - ElapsedMilliseconds);
+                    }
                 }
 
                 this.RaisePropertyChanged(nameof(Progress));
