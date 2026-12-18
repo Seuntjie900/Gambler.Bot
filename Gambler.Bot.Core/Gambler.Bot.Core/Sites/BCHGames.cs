@@ -41,8 +41,17 @@ namespace Gambler.Bot.Core.Sites
         readonly ConcurrentDictionary<string, PendingOperation> pending = new ConcurrentDictionary<string, PendingOperation>();
         readonly ConcurrentDictionary<string, Action<JsonElement>> subscriptions = new ConcurrentDictionary<string, Action<JsonElement>>();
         Timer pingTimer;
+        // True while the user is logged in, including while a dropped socket is being reconnected.
         bool isBch;
         string authToken;
+        // What the socket needs to connect, kept from the browser login so a dropped socket can be
+        // reopened without going through the browser again.
+        List<KeyValuePair<string, string>> savedCookies;
+        List<KeyValuePair<string, string>> savedHeaders;
+        string savedUserAgent;
+        readonly object reconnectLock = new object();
+        Task<bool> reconnectTask;
+        static readonly TimeSpan[] ReconnectDelays = { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(10) };
         string serverHash;
         string clientSeed;
 
@@ -95,37 +104,12 @@ namespace Gambler.Bot.Core.Sites
         {
             try
             {
-                var cookies = await CallBypassRequired(URLInUse + AffiliateCode, ["cf_clearance="], false, "/sounds/bet3.mp3", "localStorage.getItem('auth_token_v1')");
-                // localStorage holds the token JSON-encoded, and the script result is JSON-encoded again.
-                authToken = cookies.scriptResponse?.Replace("\"", "").Replace("\\", "");
-                if (string.IsNullOrEmpty(authToken) || authToken == "null")
+                if (!await LoadBrowserSession() || !await ConnectAndAuthenticate())
                 {
+                    CloseSocket();
                     callLoginFinished(false);
                     return false;
                 }
-
-                var wscookies = new List<KeyValuePair<string, string>>();
-                foreach (Cookie c in cookies.Cookies.GetCookies(new Uri(URLInUse)))
-                    wscookies.Add(new KeyValuePair<string, string>(c.Name, c.Value));
-
-                Client = await CreateClientAsync(new SiteClientOptions { BaseAddress = new Uri(URLInUse + AffiliateCode), Cookies = cookies.Cookies, Headers = cookies.Headers, UserAgent = cookies.UserAgent });
-
-                if (!await OpenSocket(wscookies, cookies.Headers.ToList(), cookies.UserAgent))
-                {
-                    callLoginFinished(false);
-                    return false;
-                }
-
-                var auth = await SendOperation(
-                    "query Authenticate($authToken: String!) { authenticate(authToken: $authToken) { _id username authToken } }",
-                    new { authToken });
-                var account = auth.GetProperty("authenticate");
-                // The server may hand back a refreshed token.
-                if (account.TryGetProperty("authToken", out var newToken) && newToken.ValueKind == JsonValueKind.String)
-                    authToken = newToken.GetString();
-
-                await SubscribeBalance();
-                await RefreshServerSeed();
                 clientSeed = GenerateNewClientSeed();
                 isBch = true;
 
@@ -139,6 +123,158 @@ namespace Gambler.Bot.Core.Sites
                 callLoginFinished(false);
                 return false;
             }
+        }
+
+        /// <summary>
+        /// Opens the site in the browser to get the auth token, cookies and headers, and creates the
+        /// HTTP client. Returns false when no token could be read.
+        /// </summary>
+        async Task<bool> LoadBrowserSession()
+        {
+            var cookies = await CallBypassRequired(URLInUse + AffiliateCode, ["cf_clearance="], false, "/sounds/bet3.mp3", "localStorage.getItem('auth_token_v1')");
+            if (cookies == null)
+                return false;
+            // localStorage holds the token JSON-encoded, and the script result is JSON-encoded again.
+            string token = cookies.scriptResponse?.Replace("\"", "").Replace("\\", "");
+            if (string.IsNullOrEmpty(token) || token == "null")
+                return false;
+            authToken = token;
+
+            var wscookies = new List<KeyValuePair<string, string>>();
+            foreach (Cookie c in cookies.Cookies.GetCookies(new Uri(URLInUse)))
+                wscookies.Add(new KeyValuePair<string, string>(c.Name, c.Value));
+            savedCookies = wscookies;
+            savedHeaders = cookies.Headers?.ToList();
+            savedUserAgent = cookies.UserAgent;
+
+            Client = await CreateClientAsync(new SiteClientOptions { BaseAddress = new Uri(URLInUse + AffiliateCode), Cookies = cookies.Cookies, Headers = cookies.Headers, UserAgent = cookies.UserAgent });
+            return true;
+        }
+
+        /// <summary>
+        /// Opens a new socket with the saved cookies, authenticates it with the saved token and sets up
+        /// the balance subscription and server seed. Returns false if the socket could not be opened;
+        /// throws <see cref="BchGraphqlException"/> if the server rejects the token.
+        /// </summary>
+        async Task<bool> ConnectAndAuthenticate()
+        {
+            if (!await OpenSocket(savedCookies, savedHeaders, savedUserAgent))
+                return false;
+
+            var auth = await SendOperation(
+                "query Authenticate($authToken: String!) { authenticate(authToken: $authToken) { _id username authToken } }",
+                new { authToken });
+            var account = auth.GetProperty("authenticate");
+            if (account.ValueKind != JsonValueKind.Object)
+                throw new BchGraphqlException(JsonSerializer.SerializeToElement("authenticate returned no account"));
+            // The server may hand back a refreshed token.
+            if (account.TryGetProperty("authToken", out var newToken) && newToken.ValueKind == JsonValueKind.String)
+                authToken = newToken.GetString();
+
+            await SubscribeBalance();
+            await RefreshServerSeed();
+            return true;
+        }
+
+        /// <summary>
+        /// Starts reconnecting, or joins a reconnect already under way. Resolves to true once the socket
+        /// is open and authenticated again.
+        /// </summary>
+        Task<bool> StartReconnect()
+        {
+            lock (reconnectLock)
+            {
+                if (reconnectTask == null || reconnectTask.IsCompleted)
+                    reconnectTask = Task.Run(ReconnectAsync);
+                return reconnectTask;
+            }
+        }
+
+        async Task<bool> ReconnectAsync()
+        {
+            // First reuse the token and cookies from the last login: the socket only needs to be
+            // authenticated again.
+            for (int attempt = 0; attempt < ReconnectDelays.Length; attempt++)
+            {
+                await Task.Delay(ReconnectDelays[attempt]);
+                if (!isBch)
+                    return false;
+                try
+                {
+                    _logger?.LogInformation($"BCHGames: reconnecting socket (attempt {attempt + 1} of {ReconnectDelays.Length})");
+                    if (await ConnectAndAuthenticate())
+                    {
+                        _logger?.LogInformation("BCHGames: socket reconnected");
+                        return FinishReconnect();
+                    }
+                    _logger?.LogWarning("BCHGames: socket reconnect attempt failed to open the socket");
+                }
+                catch (BchGraphqlException e)
+                {
+                    // The token is no longer accepted: retrying with it won't help.
+                    _logger?.LogWarning($"BCHGames: saved token rejected on reconnect: {e.Message}");
+                    break;
+                }
+                catch (Exception e)
+                {
+                    _logger?.LogWarning($"BCHGames: socket reconnect attempt failed: {e.Message}");
+                }
+            }
+
+            // Then get a fresh token and Cloudflare cookies from the browser, as a manual login would.
+            if (!isBch)
+                return false;
+            try
+            {
+                _logger?.LogInformation("BCHGames: reconnecting through browser login");
+                if (await LoadBrowserSession() && await ConnectAndAuthenticate())
+                {
+                    _logger?.LogInformation("BCHGames: reconnected through browser login");
+                    return FinishReconnect();
+                }
+            }
+            catch (Exception e)
+            {
+                _logger?.LogError($"BCHGames: browser login on reconnect failed: {e}");
+            }
+
+            CloseSocket();
+            if (isBch)
+            {
+                isBch = false;
+                callLoginFinished(false);
+                callError("Connection to bch.games was closed and could not be restored. Please log in again.", true, ErrorType.Unknown);
+            }
+            return false;
+        }
+
+        bool FinishReconnect()
+        {
+            // The user may have disconnected while the reconnect was running.
+            if (!isBch)
+            {
+                CloseSocket();
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Waits for the socket to be usable, reconnecting if it dropped. Returns false if the
+        /// connection could not be restored (the fatal error has already been raised then).
+        /// </summary>
+        async Task<bool> EnsureConnected()
+        {
+            Task<bool> pendingReconnect;
+            lock (reconnectLock)
+                pendingReconnect = reconnectTask != null && !reconnectTask.IsCompleted ? reconnectTask : null;
+            if (pendingReconnect != null)
+                return await pendingReconnect;
+            if (Sock?.State == SiteSocketState.Open)
+                return true;
+            if (!isBch)
+                return false;
+            return await StartReconnect();
         }
 
         async Task<bool> OpenSocket(List<KeyValuePair<string, string>> wscookies, List<KeyValuePair<string, string>> headers, string userAgent)
@@ -195,7 +331,7 @@ namespace Gambler.Bot.Core.Sites
                 Sock.Dispose();
                 Sock = null;
             }
-            FailAllPending(new Exception("Socket closed"));
+            FailAllPending(new BchSocketClosedException());
             subscriptions.Clear();
         }
 
@@ -239,7 +375,7 @@ namespace Gambler.Bot.Core.Sites
         async Task<JsonElement> SendOperation(string query, object variables, TimeSpan? timeout = null)
         {
             if (Sock?.State != SiteSocketState.Open)
-                throw new InvalidOperationException("BCHGames socket is not open");
+                throw new BchSocketClosedException();
 
             string id = Guid.NewGuid().ToString();
             var op = new PendingOperation();
@@ -363,14 +499,15 @@ namespace Gambler.Bot.Core.Sites
 
         private void Sock_Closed(object sender, EventArgs e)
         {
-            _logger?.LogDebug("BCHGames socket closed");
+            _logger?.LogWarning("BCHGames socket closed");
+            pingTimer?.Dispose();
+            pingTimer = null;
             connectionAck?.TrySetResult(false);
-            FailAllPending(new Exception("Socket closed"));
+            FailAllPending(new BchSocketClosedException());
+            // Reconnect in the background; bets wait for it in EnsureConnected. If it fails, the
+            // reconnect raises the fatal error.
             if (isBch)
-            {
-                isBch = false;
-                callError("Connection to bch.games was closed.", true, ErrorType.Unknown);
-            }
+                _ = StartReconnect();
         }
 
         private void Sock_Error(object sender, SiteSocketErrorEventArgs e)
@@ -418,6 +555,8 @@ namespace Gambler.Bot.Core.Sites
         {
             try
             {
+                if (!await EnsureConnected())
+                    return null;
                 var data = await SendOperation(
                     "mutation { rotateSinglePlayerGameBetServerSeed { current { hash } previous { hash value betsMade } } }", null);
                 var result = data.GetProperty("rotateSinglePlayerGameBetServerSeed");
@@ -492,6 +631,8 @@ namespace Gambler.Bot.Core.Sites
         {
             try
             {
+                if (!await EnsureConnected())
+                    return null;
                 string seed = clientSeed ??= GenerateNewClientSeed();
                 // Bot convention: low wins below Chance, high wins above MaxRoll - Chance.
                 decimal dividingPoint = BetDetails.High
@@ -549,6 +690,10 @@ namespace Gambler.Bot.Core.Sites
                 callBetFinished(bet);
                 return bet;
             }
+            catch (BchSocketClosedException)
+            {
+                await HandleBetLostToClosedSocket();
+            }
             catch (BchGraphqlException e)
             {
                 _logger?.LogWarning($"BCHGames bet rejected: {e.Errors}");
@@ -560,6 +705,18 @@ namespace Gambler.Bot.Core.Sites
                 callError("Bet failed: " + e.Message, false, ErrorType.Unknown);
             }
             return null;
+        }
+
+        /// <summary>
+        /// The socket closed while a bet was in flight, so whether the server placed it is unknown.
+        /// No error is raised (an Unknown error stops the bot by default); the bot's retry timer
+        /// places the bet again once the socket is back, and the balance subscription corrects the
+        /// balance if the lost bet did go through.
+        /// </summary>
+        async Task HandleBetLostToClosedSocket()
+        {
+            _logger?.LogWarning("BCHGames: socket closed while a bet was in flight; its result is unknown. Waiting for reconnect.");
+            await EnsureConnected();
         }
 
         static ErrorType ClassifyError(string message)
@@ -586,6 +743,8 @@ namespace Gambler.Bot.Core.Sites
         {
             try
             {
+                if (!await EnsureConnected())
+                    return null;
                 string seed = clientSeed ??= GenerateNewClientSeed();
                 long satoshis = (long)Math.Round(BetDetails.Amount * SatoshisPerBch, 0, MidpointRounding.AwayFromZero);
                 if (satoshis < 1)
@@ -631,6 +790,10 @@ namespace Gambler.Bot.Core.Sites
                 callBetFinished(bet);
                 return bet;
             }
+            catch (BchSocketClosedException)
+            {
+                await HandleBetLostToClosedSocket();
+            }
             catch (BchGraphqlException e)
             {
                 _logger?.LogWarning($"BCHGames bet rejected: {e.Errors}");
@@ -650,6 +813,12 @@ namespace Gambler.Bot.Core.Sites
         }
 
         #endregion
+    }
+
+    /// <summary>The bch.games socket closed (or was not open) before an operation got its result.</summary>
+    public class BchSocketClosedException : Exception
+    {
+        public BchSocketClosedException() : base("BCHGames socket closed") { }
     }
 
     public class BchGraphqlException : Exception
