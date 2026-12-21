@@ -436,13 +436,16 @@ namespace Gambler.Bot.Classes
                     ActiveErrors.Add(ea);
                 try
                 {
-                    switch (CreateErrorPolicy().Resolve(Strategy, new BetFailure(ea.Type, ea.Message)))
+                    switch (CreateErrorPolicy().ResolveSiteActionError(Strategy, new BetFailure(ea.Type, ea.Message)))
                     {
                         case ErrorActions.Stop:
                             StopStrategy($"{ea.Type} error occurred - Set to stop.");
                             break;
                         case ErrorActions.Reset:
                             ActiveSession?.RequestReset();
+                            break;
+                        case ErrorActions.Resume:
+                            // carry on betting: the error is reported below and nothing else changes
                             break;
                     }
                 }

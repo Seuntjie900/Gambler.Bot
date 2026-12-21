@@ -61,6 +61,26 @@ namespace Gambler.Bot.Engine
             return _configuredAction(failure.Type) ?? (IsBettingError(failure.Type) ? ErrorActions.Stop : ErrorActions.Resume);
         }
 
+        /// <summary>
+        /// The choices that make sense for an error from a site action (withdraw, tip, bank, seed
+        /// reset): carry on betting, reset the strategy, or stop.
+        /// </summary>
+        public static readonly IReadOnlyList<ErrorActions> SiteActionChoices = new[] { ErrorActions.Resume, ErrorActions.Reset, ErrorActions.Stop };
+
+        /// <summary>
+        /// A site-action error setting as one of <see cref="SiteActionChoices"/>: anything else
+        /// (retry, resume as win/loss, which only apply to bets) means carry on.
+        /// </summary>
+        public static ErrorActions AsSiteActionChoice(ErrorActions action)
+            => action == ErrorActions.Reset || action == ErrorActions.Stop ? action : ErrorActions.Resume;
+
+        /// <summary>
+        /// The action for an error from a site action: <see cref="ErrorActions.Stop"/>,
+        /// <see cref="ErrorActions.Reset"/> or <see cref="ErrorActions.Resume"/> (carry on betting).
+        /// </summary>
+        public ErrorActions ResolveSiteActionError(BaseStrategy? strategy, BetFailure failure)
+            => AsSiteActionChoice(Resolve(strategy, failure));
+
         /// <summary>True if another retry is allowed after <paramref name="retriesSoFar"/> retries in a row.</summary>
         public bool CanRetry(int retriesSoFar) => MaxRetries < 0 || retriesSoFar < MaxRetries;
     }

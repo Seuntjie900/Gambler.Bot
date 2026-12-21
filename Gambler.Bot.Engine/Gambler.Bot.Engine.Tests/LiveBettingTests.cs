@@ -60,6 +60,45 @@ public class ErrorPolicyTests
     [InlineData(ErrorType.Bank, false)]
     public void BettingErrors(ErrorType type, bool betting) => Assert.Equal(betting, ErrorPolicy.IsBettingError(type));
 
+    [Fact]
+    public void SiteActionChoices_AreContinueResetStop()
+        => Assert.Equal(new[] { ErrorActions.Resume, ErrorActions.Reset, ErrorActions.Stop }, ErrorPolicy.SiteActionChoices);
+
+    [Theory]
+    [InlineData(ErrorActions.Stop, ErrorActions.Stop)]
+    [InlineData(ErrorActions.Reset, ErrorActions.Reset)]
+    [InlineData(ErrorActions.Resume, ErrorActions.Resume)]
+    [InlineData(ErrorActions.Retry, ErrorActions.Resume)]
+    [InlineData(ErrorActions.ResumeAsWin, ErrorActions.Resume)]
+    [InlineData(ErrorActions.ResumeAsLoss, ErrorActions.Resume)]
+    public void AsSiteActionChoice(ErrorActions setting, ErrorActions expected)
+        => Assert.Equal(expected, ErrorPolicy.AsSiteActionChoice(setting));
+
+    [Theory]
+    [InlineData(ErrorType.Withdrawal, ErrorActions.Stop, ErrorActions.Stop)]
+    [InlineData(ErrorType.Tip, ErrorActions.Reset, ErrorActions.Reset)]
+    [InlineData(ErrorType.Bank, ErrorActions.Resume, ErrorActions.Resume)]
+    [InlineData(ErrorType.ResetSeed, ErrorActions.Retry, ErrorActions.Resume)]
+    [InlineData(ErrorType.Withdrawal, ErrorActions.ResumeAsLoss, ErrorActions.Resume)]
+    public void SiteActionError_UsesTheSetting(ErrorType type, ErrorActions setting, ErrorActions expected)
+    {
+        var policy = new ErrorPolicy(t => t == type ? setting : null);
+        Assert.Equal(expected, policy.ResolveSiteActionError(new StubStrategy(), new BetFailure(type, "failed")));
+    }
+
+    [Fact]
+    public void SiteActionError_NothingConfigured_Continues()
+        => Assert.Equal(ErrorActions.Resume, new ErrorPolicy().ResolveSiteActionError(null, Tip));
+
+    [Fact]
+    public void SiteActionError_TheStrategyCanStopOrReset()
+    {
+        var policy = new ErrorPolicy(t => ErrorActions.Resume);
+        Assert.Equal(ErrorActions.Stop, policy.ResolveSiteActionError(new StubStrategy { HandleError = e => ErrorActions.Stop }, Tip));
+        Assert.Equal(ErrorActions.Reset, policy.ResolveSiteActionError(new StubStrategy { HandleError = e => ErrorActions.Reset }, Tip));
+        Assert.Equal(ErrorActions.Resume, policy.ResolveSiteActionError(new StubStrategy { HandleError = e => ErrorActions.Retry }, Tip));
+    }
+
     [Theory]
     [InlineData(0, 0, false)]
     [InlineData(3, 0, true)]

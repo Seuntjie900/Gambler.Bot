@@ -23,14 +23,14 @@
         <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding InvalidBet}" Grid.Column="1" Grid.Row="0"/>
         <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding BalanceTooLow}" Grid.Column="1" Grid.Row="1"/>
         <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding BetTooLow}" Grid.Column="1" Grid.Row="2"/>
-        <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding ResetSeed}" Grid.Column="1" Grid.Row="3"/>
-        <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding Withdrawal}" Grid.Column="1" Grid.Row="4"/>
-        <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding Tip}" Grid.Column="1" Grid.Row="5"/>
+        <ComboBox ItemsSource="{Binding SiteActionChoices}" SelectedItem="{Binding ResetSeed}" Grid.Column="1" Grid.Row="3"/>
+        <ComboBox ItemsSource="{Binding SiteActionChoices}" SelectedItem="{Binding Withdrawal}" Grid.Column="1" Grid.Row="4"/>
+        <ComboBox ItemsSource="{Binding SiteActionChoices}" SelectedItem="{Binding Tip}" Grid.Column="1" Grid.Row="5"/>
         <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding NotImplemented}" Grid.Column="1" Grid.Row="6"/>
         <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding Other}" Grid.Column="1" Grid.Row="7"/>
         <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding BetMisMatch}" Grid.Column="1" Grid.Row="8"/>
         <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding Unkown}" Grid.Column="1" Grid.Row="9"/>
-        <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding Bank}" Grid.Column="1" Grid.Row="10"/>
+        <ComboBox ItemsSource="{Binding SiteActionChoices}" SelectedItem="{Binding Bank}" Grid.Column="1" Grid.Row="10"/>
 
 
     </Grid>

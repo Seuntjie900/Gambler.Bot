@@ -1,3 +1,4 @@
+using Gambler.Bot.Engine;
 ﻿using Gambler.Bot.Common.Enums;
 using Gambler.Bot.Helpers;
 using Microsoft.Extensions.Logging;
@@ -15,6 +16,9 @@ namespace Gambler.Bot.ViewModels.AppSettings
         public Dictionary<ErrorType, ErrorSetting> Errors { get; set; } = new Dictionary<ErrorType, ErrorSetting>();
         
         public ObservableCollection<ErrorActions> Actions { get; set; } = new ObservableCollection<ErrorActions>();
+
+        /// <summary>Choices for errors from site actions (withdraw, tip, bank, seed reset): continue, reset or stop.</summary>
+        public ObservableCollection<ErrorActions> SiteActionChoices { get; } = new ObservableCollection<ErrorActions>(ErrorPolicy.SiteActionChoices);
 
         private ErrorActions invalidBet;
 
@@ -45,7 +49,7 @@ namespace Gambler.Bot.ViewModels.AppSettings
         public ErrorActions ResetSeed
         {
             get { return resetSeed; }
-            set { resetSeed = value; this.RaisePropertyChanged(); Errors[ErrorType.ResetSeed].Action = value; }
+            set { resetSeed = ErrorPolicy.AsSiteActionChoice(value); this.RaisePropertyChanged(); Errors[ErrorType.ResetSeed].Action = resetSeed; }
         }
 
         private ErrorActions withdrawal;
@@ -53,7 +57,7 @@ namespace Gambler.Bot.ViewModels.AppSettings
         public ErrorActions Withdrawal
         {
             get { return withdrawal; }
-            set { withdrawal = value; this.RaisePropertyChanged(); Errors[ErrorType.Withdrawal].Action = value; }
+            set { withdrawal = ErrorPolicy.AsSiteActionChoice(value); this.RaisePropertyChanged(); Errors[ErrorType.Withdrawal].Action = withdrawal; }
         }
 
         private ErrorActions tip;
@@ -61,7 +65,7 @@ namespace Gambler.Bot.ViewModels.AppSettings
         public ErrorActions Tip
         {
             get { return tip; }
-            set { tip = value; this.RaisePropertyChanged(); Errors[ErrorType.Tip].Action = value; }
+            set { tip = ErrorPolicy.AsSiteActionChoice(value); this.RaisePropertyChanged(); Errors[ErrorType.Tip].Action = tip; }
         }
 
         private ErrorActions notImplemented;
@@ -99,8 +103,8 @@ namespace Gambler.Bot.ViewModels.AppSettings
 
         public ErrorActions Bank
         {
-            get { return unkown; }
-            set { unkown = value; this.RaisePropertyChanged(); Errors[ErrorType.Bank].Action = value; }
+            get { return bank; }
+            set { bank = ErrorPolicy.AsSiteActionChoice(value); this.RaisePropertyChanged(); Errors[ErrorType.Bank].Action = bank; }
         }
 
         public ErrorsViewModel(ILogger logger) : base(logger)
