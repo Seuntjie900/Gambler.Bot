@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using Gambler.Bot.Classes;
+using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Svg;
@@ -30,7 +31,7 @@ namespace Gambler.Bot.ViewModels.Common
         public SelectSiteViewModel(Microsoft.Extensions.Logging.ILogger logger) : base(logger)
         {
             logger.LogDebug("SelectSite Creating");
-            Classes.AutoBet botIns = new Classes.AutoBet(_logger);
+            Classes.AutoBet botIns = Classes.ViewModelFactory.Current.Create<Classes.AutoBet>();
             botIns.CompileSites();
             botIns.GetStrats();
             LoginCommand = ReactiveCommand.Create<object>(LogIn);

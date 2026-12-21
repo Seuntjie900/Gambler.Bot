@@ -32,7 +32,7 @@ namespace Gambler.Bot.ViewModels
             {
                 uiSettingsFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Gambler.Bot");
             }
-            Instance = new InstanceViewModel(logger);
+            Instance = ViewModelFactory.Current.Create<InstanceViewModel>();
             uiSettingsFile = Path.Combine(uiSettingsFile, "UISettings.json");
             if (File.Exists(uiSettingsFile))
             {

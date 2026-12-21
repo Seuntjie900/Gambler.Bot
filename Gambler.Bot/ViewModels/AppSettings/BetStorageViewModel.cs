@@ -46,13 +46,13 @@ namespace Gambler.Bot.ViewModels.AppSettings
         {
             switch (SelectedStorageTypeIndex)
             {
-                case 0: DBVM = new SQLiteViewModel(_logger) ; break;
-                case 1: DBVM = new SQLServerViewModel(_logger); break;
-                case 2: DBVM = new MySqlViewModel(_logger); break;
-                case 3: DBVM = new MongoDBViewModel(_logger); break;
-                case 4: DBVM = new PostGresViewModel(_logger); break;
+                case 0: DBVM = ViewModelFactory.Current.Create<SQLiteViewModel>() ; break;
+                case 1: DBVM = ViewModelFactory.Current.Create<SQLServerViewModel>(); break;
+                case 2: DBVM = ViewModelFactory.Current.Create<MySqlViewModel>(); break;
+                case 3: DBVM = ViewModelFactory.Current.Create<MongoDBViewModel>(); break;
+                case 4: DBVM = ViewModelFactory.Current.Create<PostGresViewModel>(); break;
                 case 5: DBVM = null; break;
-                default: DBVM = new SQLiteViewModel(_logger); break;
+                default: DBVM = ViewModelFactory.Current.Create<SQLiteViewModel>(); break;
             }
         }
 

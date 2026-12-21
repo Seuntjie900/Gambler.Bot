@@ -87,13 +87,13 @@ namespace Gambler.Bot.ViewModels
             tmrStats.Interval = TimeSpan.FromSeconds(1);
             tmrStats.Tick += TmrStats_Tick;
 
-            AdvancedSettingsVM = new AdvancedViewModel(_logger);
-            ConsoleVM = new ConsoleViewModel(_logger);
-            ResetSettingsVM = new ResetSettingsViewModel(_logger);
-            ChartData = new LiveChartsViewModel(_logger);
-            SiteStatsData = new SiteStatsViewModel(_logger);
-            SessionStatsData = new SessionStatsViewModel(_logger);
-            TriggersVM = new TriggersViewModel(_logger);
+            AdvancedSettingsVM = ViewModelFactory.Current.Create<AdvancedViewModel>();
+            ConsoleVM = ViewModelFactory.Current.Create<ConsoleViewModel>();
+            ResetSettingsVM = ViewModelFactory.Current.Create<ResetSettingsViewModel>();
+            ChartData = ViewModelFactory.Current.Create<LiveChartsViewModel>();
+            SiteStatsData = ViewModelFactory.Current.Create<SiteStatsViewModel>();
+            SessionStatsData = ViewModelFactory.Current.Create<SessionStatsViewModel>();
+            TriggersVM = ViewModelFactory.Current.Create<TriggersViewModel>();
 
             SessionStatsData.OnResetStats += SessionStatsData_OnResetStats;
 
@@ -116,8 +116,8 @@ namespace Gambler.Bot.ViewModels
 
             ManualBetCommand = ReactiveCommand.Create(ManualBet);
 
-            var tmp = new Classes.AutoBet(_logger);
-            SelectSite = new SelectSiteViewModel(_logger);
+            var tmp = ViewModelFactory.Current.Create<Classes.AutoBet>();
+            SelectSite = ViewModelFactory.Current.Create<SelectSiteViewModel>();
             SelectSite.SelectedSiteChanged += SelectSite_SelectedSiteChanged;
             IsSelectSiteViewVisible = true;
             ShowAbout = new Interaction<AboutViewModel, Unit?>();
@@ -148,8 +148,10 @@ namespace Gambler.Bot.ViewModels
             }
 
             tmp.Strategy = new Martingale(_logger);
-            PlaceBetVM = new DicePlaceBetViewModel(_logger);
-            LoginVM = new LoginViewModel(_logger) { Site = tmp, LoginFinished = LoginFinished };
+            PlaceBetVM = ViewModelFactory.Current.Create<DicePlaceBetViewModel>();
+            LoginVM = ViewModelFactory.Current.Create<LoginViewModel>();
+            LoginVM.Site = tmp;
+            LoginVM.LoginFinished = LoginFinished;
             LoginVM.ChangeSite += LoginVM_ChangeSite;
             PlaceBetVM.PlaceBet += PlaceBetVM_PlaceBet;
             tmp.OnGameChanged += BotIns_OnGameChanged;
@@ -171,7 +173,7 @@ namespace Gambler.Bot.ViewModels
             BotInstance = tmp;
             botIns.CurrentGame = Bot.Common.Games.Games.Dice;
             _logger.LogDebug("Instance viewmodel created");
-            genLiveBetView = new GenericLiveBetViewModel(_logger);
+            genLiveBetView = ViewModelFactory.Current.Create<GenericLiveBetViewModel>();
         }
 
         public static string SettingsDirectory { get => UISettings.Portable ? "" : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Gambler.Bot"); }
@@ -299,26 +301,26 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
                     case
                         Bot.Common.Games.Games.Dice:
                         {
-                            LivebetVMs[game??default] = new DiceLiveBetViewModel(_logger);
+                            LivebetVMs[game??default] = ViewModelFactory.Current.Create<DiceLiveBetViewModel>();
                             tmpLive = LivebetVMs[game ?? default];
                             break;
                         }
                     case
                     Bot.Common.Games.Games.Twist:
                         {
-                            LivebetVMs[game ?? default] = new TwistLiveBetViewModel(_logger);
+                            LivebetVMs[game ?? default] = ViewModelFactory.Current.Create<TwistLiveBetViewModel>();
                             tmpLive = LivebetVMs[game ?? default];
 
                             break;
                         }
                     case
                         Bot.Common.Games.Games.Limbo:
-                        LivebetVMs[game ?? default] = new LimboLiveBetViewModel(_logger);
+                        LivebetVMs[game ?? default] = ViewModelFactory.Current.Create<LimboLiveBetViewModel>();
                         tmpLive = LivebetVMs[game ?? default];
 
                         break;
                     case Bot.Common.Games.Games.RangeDice:
-                             LivebetVMs[game ?? default] = new RangeDiceLiveBetViewModel(_logger);
+                             LivebetVMs[game ?? default] = ViewModelFactory.Current.Create<RangeDiceLiveBetViewModel>();
                         tmpLive = LivebetVMs[game ?? default];
 
                         break;
@@ -523,7 +525,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             TriggersVM.SetTriggers(botIns.BetSettings?.Triggers);
             // the view model marked [EditsStrategy] for the strategy's type, if there is one
             IStrategy tmpStrat = BotInstance.Strategy == null ? null
-                : StrategyEditors.Create(BotInstance.Strategy.GetType(), _logger) as IStrategy;
+                : StrategyEditors.EditorFor(BotInstance.Strategy.GetType()) is Type editor ? ViewModelFactory.Current.Create(editor) as IStrategy : null;
             if (tmpStrat != null)
             {
                 tmpStrat.SetStrategy(BotInstance.Strategy);
@@ -569,7 +571,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             }
             else
             {
-                simControl = simControl ?? new SimulationViewModel(_logger);
+                simControl = simControl ?? ViewModelFactory.Current.Create<SimulationViewModel>();
                 simControl.Bot = BotInstance;
                 simControl.CanStart += SimControl_CanStart;
                 simControl.NumberOfBets = e.Bets;
@@ -624,7 +626,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             try
             {
                 
-                UserInputViewModel tmp = new UserInputViewModel(_logger);
+                UserInputViewModel tmp = ViewModelFactory.Current.Create<UserInputViewModel>();
                 tmp.Args = e;
 
                 await ShowUserInput.Handle(tmp);
@@ -883,7 +885,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         {
             if (!(simControl?.Running ?? false))
             {
-                simControl = new SimulationViewModel(_logger);
+                simControl = ViewModelFactory.Current.Create<SimulationViewModel>();
                 simControl.Bot = botIns;
                 simControl.CanStart += SimControl_CanStart;
                 await ShowSimulation.Handle(simControl);
@@ -898,7 +900,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         async Task StreakTable()
         {
-            var streakTable = new StreakTableViewModel(_logger);
+            var streakTable = ViewModelFactory.Current.Create<StreakTableViewModel>();
             streakTable.Bot = botIns;
             streakTable.CanStart += StreakTable_CanStart;
             await ShowStreakTable.Handle(streakTable);
@@ -906,7 +908,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         async Task HistoricCharts()
         {
-            var charts = new HistoricChartsViewModel(_logger, botIns);
+            var charts = ViewModelFactory.Current.Create<HistoricChartsViewModel>(botIns);
             await ShowHistoricCharts.Handle(charts);
             await charts.LoadFilterOptions();
         }
@@ -929,6 +931,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         public async Task RollVerifier()
         {
+            // created directly: the site can be null, and the factory matches arguments by type
             RollVerifierViewModel simControl = new RollVerifierViewModel(
                 _logger,
                 BotInstance?.GetCurrentSite(),
@@ -1443,7 +1446,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         public async Task OpenSettingsCommand()
         {
-            GlobalSettingsViewModel settingsControl = new GlobalSettingsViewModel(_logger);
+            GlobalSettingsViewModel settingsControl = ViewModelFactory.Current.Create<GlobalSettingsViewModel>();
             settingsControl.SetSettings(botIns.PersonalSettings);
             settingsControl.SettingsSaved += GlobalSettingsViewModel_SettingsSaved;
             await ShowSettings.Handle(settingsControl);
@@ -1451,7 +1454,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         public async Task BetHistoryCommand()
         {
-            BetHistoryViewModel settingsControl = new BetHistoryViewModel(_logger);
+            BetHistoryViewModel settingsControl = ViewModelFactory.Current.Create<BetHistoryViewModel>();
             settingsControl.Site = botIns?.SiteName;
             settingsControl.Game = botIns.CurrentGame;
             await botIns.BetStore.FlushAsync();
@@ -1529,7 +1532,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             }
         }
 
-        public async Task AboutClicked() { await ShowAbout.Handle(new AboutViewModel(_logger)); }
+        public async Task AboutClicked() { await ShowAbout.Handle(ViewModelFactory.Current.Create<AboutViewModel>()); }
 
     }
 }

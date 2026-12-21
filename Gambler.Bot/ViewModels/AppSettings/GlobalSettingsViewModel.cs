@@ -45,11 +45,12 @@ namespace Gambler.Bot.ViewModels.AppSettings
         public GlobalSettingsViewModel(ILogger logger) : base(logger)
         {
             CloseWindow = new Interaction<Unit?, Unit?>();
-            General = new GeneralSettingsViewModel(logger);
-            Errors = new ErrorsViewModel(logger);
-            Storage = new BetStorageViewModel(logger);
-            Triggers = new TriggersViewModel(logger) { Notifications = true };
-            Emails = new EmailSettingsViewModel(logger);
+            General = ViewModelFactory.Current.Create<GeneralSettingsViewModel>();
+            Errors = ViewModelFactory.Current.Create<ErrorsViewModel>();
+            Storage = ViewModelFactory.Current.Create<BetStorageViewModel>();
+            Triggers = ViewModelFactory.Current.Create<TriggersViewModel>();
+            Triggers.Notifications = true;
+            Emails = ViewModelFactory.Current.Create<EmailSettingsViewModel>();
         }
 
         public async Task Save()

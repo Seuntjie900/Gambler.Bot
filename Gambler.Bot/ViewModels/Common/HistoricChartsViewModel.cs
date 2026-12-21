@@ -45,7 +45,7 @@ namespace Gambler.Bot.ViewModels.Common
         public HistoricChartsViewModel(ILogger logger, AutoBet bot) : base(logger)
         {
             this.bot = bot;
-            Chart = new LiveChartsViewModel(logger, isLive: false);
+            Chart = ViewModelFactory.Current.Create<LiveChartsViewModel>(false); // not live
             LoadCommand = ReactiveCommand.CreateFromTask(Load);
             CancelCommand = ReactiveCommand.Create(() => loadCancel?.Cancel());
             RefreshFiltersCommand = ReactiveCommand.CreateFromTask(LoadFilterOptions);

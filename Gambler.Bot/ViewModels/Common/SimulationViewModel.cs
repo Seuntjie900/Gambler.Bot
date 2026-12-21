@@ -86,8 +86,10 @@ namespace Gambler.Bot.ViewModels.Common
            StartCommand = ReactiveCommand.Create(Start);
             StopCommand = ReactiveCommand.Create(Stop);
             SaveCommand = ReactiveCommand.Create(Save);
-            Stats = new SessionStatsViewModel(logger);
-            Chart = new ProfitChartViewModel(logger) { Enabled = false, MaxItems=10000 };
+            Stats = ViewModelFactory.Current.Create<SessionStatsViewModel>();
+            Chart = ViewModelFactory.Current.Create<ProfitChartViewModel>();
+            Chart.Enabled = false;
+            Chart.MaxItems = 10000;
         }
 
         private bool canSave;
