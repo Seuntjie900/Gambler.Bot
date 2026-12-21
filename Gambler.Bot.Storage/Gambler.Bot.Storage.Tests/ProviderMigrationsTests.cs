@@ -67,9 +67,9 @@ public class ProviderMigrationsTests
     }
 
     [Theory]
-    [InlineData(nameof(SqlServerBotContext), "decimal(38,18)", "bit")]
-    [InlineData(nameof(MySqlBotContext), "decimal(38,18)", "tinyint(1)")]
-    [InlineData(nameof(PostgresBotContext), "numeric(38,18)", "boolean")]
+    [InlineData(nameof(SqlServerBotContext), "decimal(38,12)", "bit")]
+    [InlineData(nameof(MySqlBotContext), "decimal(38,12)", "tinyint(1)")]
+    [InlineData(nameof(PostgresBotContext), "numeric(38,12)", "boolean")]
     public void AmountsKeepTheirPlaces_AndFlagsAreBooleans(string context, string amount, string flag)
     {
         using BotContext db = Create(context);

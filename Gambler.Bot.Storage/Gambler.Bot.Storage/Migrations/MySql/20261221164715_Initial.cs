@@ -21,24 +21,24 @@ namespace Gambler.Bot.Storage.Migrations.MySql
                 {
                     BetID = table.Column<string>(type: "varchar(255)", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Payout = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    Crash = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    Payout = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    Crash = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     Nonce = table.Column<long>(type: "bigint", nullable: false),
                     ServerHash = table.Column<string>(type: "longtext", nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     ServerSeed = table.Column<string>(type: "longtext", nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Amount = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    Amount = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     Game = table.Column<int>(type: "int", nullable: false),
-                    TotalAmount = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    Date = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    Profit = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    TotalAmount = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    Date = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    Profit = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     Userid = table.Column<long>(type: "bigint", nullable: false),
                     Currency = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Guid = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Edge = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    Edge = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     IsWin = table.Column<bool>(type: "tinyint(1)", nullable: false),
                     Site = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4")
@@ -71,9 +71,9 @@ namespace Gambler.Bot.Storage.Migrations.MySql
                 {
                     BetID = table.Column<string>(type: "varchar(255)", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Roll = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    Roll = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     High = table.Column<bool>(type: "tinyint(1)", nullable: false),
-                    Chance = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    Chance = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     Nonce = table.Column<long>(type: "bigint", nullable: false),
                     ServerHash = table.Column<string>(type: "longtext", nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
@@ -83,15 +83,15 @@ namespace Gambler.Bot.Storage.Migrations.MySql
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     WinnableType = table.Column<int>(type: "int", nullable: false),
                     Game = table.Column<int>(type: "int", nullable: false),
-                    TotalAmount = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    Date = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    Profit = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    TotalAmount = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    Date = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    Profit = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     Userid = table.Column<long>(type: "bigint", nullable: false),
                     Currency = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Guid = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Edge = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    Edge = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     IsWin = table.Column<bool>(type: "tinyint(1)", nullable: false),
                     Site = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4")
@@ -108,8 +108,8 @@ namespace Gambler.Bot.Storage.Migrations.MySql
                 {
                     BetID = table.Column<string>(type: "varchar(255)", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Payout = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    Result = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    Payout = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    Result = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     Nonce = table.Column<long>(type: "bigint", nullable: false),
                     ServerHash = table.Column<string>(type: "longtext", nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
@@ -119,15 +119,15 @@ namespace Gambler.Bot.Storage.Migrations.MySql
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     WinnableType = table.Column<int>(type: "int", nullable: false),
                     Game = table.Column<int>(type: "int", nullable: false),
-                    TotalAmount = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    Date = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    Profit = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    TotalAmount = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    Date = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    Profit = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     Userid = table.Column<long>(type: "bigint", nullable: false),
                     Currency = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Guid = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Edge = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    Edge = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     IsWin = table.Column<bool>(type: "tinyint(1)", nullable: false),
                     Site = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4")
@@ -145,15 +145,15 @@ namespace Gambler.Bot.Storage.Migrations.MySql
                     BetID = table.Column<string>(type: "varchar(255)", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Game = table.Column<int>(type: "int", nullable: false),
-                    TotalAmount = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    Date = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    Profit = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    TotalAmount = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    Date = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    Profit = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     Userid = table.Column<long>(type: "bigint", nullable: false),
                     Currency = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Guid = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Edge = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    Edge = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     IsWin = table.Column<bool>(type: "tinyint(1)", nullable: false),
                     Site = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4")
@@ -171,15 +171,15 @@ namespace Gambler.Bot.Storage.Migrations.MySql
                     BetID = table.Column<string>(type: "varchar(255)", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Game = table.Column<int>(type: "int", nullable: false),
-                    TotalAmount = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    Date = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    Profit = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    TotalAmount = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    Date = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    Profit = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     Userid = table.Column<long>(type: "bigint", nullable: false),
                     Currency = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Guid = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Edge = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    Edge = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     IsWin = table.Column<bool>(type: "tinyint(1)", nullable: false),
                     Site = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4")
@@ -227,10 +227,10 @@ namespace Gambler.Bot.Storage.Migrations.MySql
                     Bets = table.Column<long>(type: "bigint", nullable: false),
                     LossStreak = table.Column<long>(type: "bigint", nullable: false),
                     WinStreak = table.Column<long>(type: "bigint", nullable: false),
-                    Profit = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    TotalProfit = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    PartialProfit = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    Wagered = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    Profit = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    TotalProfit = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    PartialProfit = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    Wagered = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     WorstStreak = table.Column<long>(type: "bigint", nullable: false),
                     WorstStreak3 = table.Column<long>(type: "bigint", nullable: false),
                     WorstStreak2 = table.Column<long>(type: "bigint", nullable: false),
@@ -241,31 +241,31 @@ namespace Gambler.Bot.Storage.Migrations.MySql
                     EndTime = table.Column<DateTime>(type: "datetime(6)", nullable: false),
                     laststreaklose = table.Column<long>(type: "bigint", nullable: false),
                     laststreakwin = table.Column<long>(type: "bigint", nullable: false),
-                    LargestBet = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    LargestLoss = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    LargestWin = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    Luck = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    AvgWin = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    AvgLoss = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    AvgStreak = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    CurrentProfit = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    StreakProfitSinceLastReset = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    StreakLossSinceLastReset = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    ProfitSinceLastReset = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    LargestBet = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    LargestLoss = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    LargestWin = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    Luck = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    AvgWin = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    AvgLoss = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    AvgStreak = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    CurrentProfit = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    StreakProfitSinceLastReset = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    StreakLossSinceLastReset = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    ProfitSinceLastReset = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     winsAtLastReset = table.Column<long>(type: "bigint", nullable: false),
                     NumLossStreaks = table.Column<long>(type: "bigint", nullable: false),
                     NumWinStreaks = table.Column<long>(type: "bigint", nullable: false),
                     NumStreaks = table.Column<long>(type: "bigint", nullable: false),
-                    PorfitSinceLimitAction = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    ProfitPerHour = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    ProfitPer24Hour = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    ProfitPerBet = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    MaxProfit = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    MinProfit = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    MaxProfitSinceReset = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    MinProfitSinceReset = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    BettingSpeed = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    AvgBettingSpeed = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false)
+                    PorfitSinceLimitAction = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    ProfitPerHour = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    ProfitPer24Hour = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    ProfitPerBet = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    MaxProfit = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    MinProfit = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    MaxProfitSinceReset = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    MinProfitSinceReset = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    BettingSpeed = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    AvgBettingSpeed = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -279,8 +279,8 @@ namespace Gambler.Bot.Storage.Migrations.MySql
                 {
                     name = table.Column<string>(type: "varchar(255)", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    edge = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    maxroll = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    edge = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    maxroll = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     cantip = table.Column<bool>(type: "tinyint(1)", nullable: false),
                     tipusingname = table.Column<bool>(type: "tinyint(1)", nullable: false),
                     canwithdraw = table.Column<bool>(type: "tinyint(1)", nullable: false),
@@ -307,9 +307,9 @@ namespace Gambler.Bot.Storage.Migrations.MySql
                 {
                     BetID = table.Column<string>(type: "varchar(255)", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Roll = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    Roll = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     High = table.Column<bool>(type: "tinyint(1)", nullable: false),
-                    Chance = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    Chance = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     Nonce = table.Column<long>(type: "bigint", nullable: false),
                     ServerHash = table.Column<string>(type: "longtext", nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
@@ -319,15 +319,15 @@ namespace Gambler.Bot.Storage.Migrations.MySql
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     WinnableType = table.Column<int>(type: "int", nullable: false),
                     Game = table.Column<int>(type: "int", nullable: false),
-                    TotalAmount = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    Date = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
-                    Profit = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    TotalAmount = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    Date = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
+                    Profit = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     Userid = table.Column<long>(type: "bigint", nullable: false),
                     Currency = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Guid = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Edge = table.Column<decimal>(type: "decimal(38,18)", precision: 38, scale: 18, nullable: false),
+                    Edge = table.Column<decimal>(type: "decimal(38,12)", precision: 38, scale: 12, nullable: false),
                     IsWin = table.Column<bool>(type: "tinyint(1)", nullable: false),
                     Site = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4")

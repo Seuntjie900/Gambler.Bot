@@ -3,16 +3,16 @@ using System;
 using Gambler.Bot.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace Gambler.Bot.Storage.Migrations.MySql
+namespace Gambler.Bot.Storage.Migrations.Postgres
 {
-    [DbContext(typeof(MySqlBotContext))]
-    [Migration("20261221160200_Initial")]
+    [DbContext(typeof(PostgresBotContext))]
+    [Migration("20261221164717_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -21,69 +21,69 @@ namespace Gambler.Bot.Storage.Migrations.MySql
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("ProductVersion", "9.0.6")
-                .HasAnnotation("Relational:MaxIdentifierLength", 64);
+                .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
-            MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
+            NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Gambler.Bot.Common.Games.Crash.CrashBet", b =>
                 {
                     b.Property<string>("BetID")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<decimal>("Amount")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("Crash")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<string>("Currency")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<decimal>("Date")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("Edge")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<int>("Game")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.Property<string>("Guid")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<bool>("IsWin")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<long>("Nonce")
                         .HasColumnType("bigint");
 
                     b.Property<decimal>("Payout")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("Profit")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<string>("ServerHash")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("ServerSeed")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("Site")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<decimal>("TotalAmount")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<long>("Userid")
                         .HasColumnType("bigint");
@@ -96,70 +96,70 @@ namespace Gambler.Bot.Storage.Migrations.MySql
             modelBuilder.Entity("Gambler.Bot.Common.Games.Dice.DiceBet", b =>
                 {
                     b.Property<string>("BetID")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<decimal>("Chance")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<string>("ClientSeed")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("Currency")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<decimal>("Date")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("Edge")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<int>("Game")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.Property<string>("Guid")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<bool>("High")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("IsWin")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<long>("Nonce")
                         .HasColumnType("bigint");
 
                     b.Property<decimal>("Profit")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("Roll")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<string>("ServerHash")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("ServerSeed")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("Site")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<decimal>("TotalAmount")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<long>("Userid")
                         .HasColumnType("bigint");
 
                     b.Property<int>("WinnableType")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.HasKey("BetID");
 
@@ -169,67 +169,67 @@ namespace Gambler.Bot.Storage.Migrations.MySql
             modelBuilder.Entity("Gambler.Bot.Common.Games.Limbo.LimboBet", b =>
                 {
                     b.Property<string>("BetID")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<string>("ClientSeed")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("Currency")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<decimal>("Date")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("Edge")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<int>("Game")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.Property<string>("Guid")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<bool>("IsWin")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<long>("Nonce")
                         .HasColumnType("bigint");
 
                     b.Property<decimal>("Payout")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("Profit")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("Result")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<string>("ServerHash")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("ServerSeed")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("Site")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<decimal>("TotalAmount")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<long>("Userid")
                         .HasColumnType("bigint");
 
                     b.Property<int>("WinnableType")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.HasKey("BetID");
 
@@ -239,41 +239,41 @@ namespace Gambler.Bot.Storage.Migrations.MySql
             modelBuilder.Entity("Gambler.Bot.Common.Games.Plinko.PlinkoBet", b =>
                 {
                     b.Property<string>("BetID")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Currency")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<decimal>("Date")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("Edge")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<int>("Game")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.Property<string>("Guid")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<bool>("IsWin")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<decimal>("Profit")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<string>("Site")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<decimal>("TotalAmount")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<long>("Userid")
                         .HasColumnType("bigint");
@@ -286,41 +286,41 @@ namespace Gambler.Bot.Storage.Migrations.MySql
             modelBuilder.Entity("Gambler.Bot.Common.Games.Roulette.RouletteBet", b =>
                 {
                     b.Property<string>("BetID")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Currency")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<decimal>("Date")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("Edge")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<int>("Game")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.Property<string>("Guid")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<bool>("IsWin")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<decimal>("Profit")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<string>("Site")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<decimal>("TotalAmount")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<long>("Userid")
                         .HasColumnType("bigint");
@@ -333,70 +333,70 @@ namespace Gambler.Bot.Storage.Migrations.MySql
             modelBuilder.Entity("Gambler.Bot.Common.Games.Twist.TwistBet", b =>
                 {
                     b.Property<string>("BetID")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<decimal>("Chance")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<string>("ClientSeed")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("Currency")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<decimal>("Date")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("Edge")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<int>("Game")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.Property<string>("Guid")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<bool>("High")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("IsWin")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<long>("Nonce")
                         .HasColumnType("bigint");
 
                     b.Property<decimal>("Profit")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("Roll")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<string>("ServerHash")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("ServerSeed")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("Site")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<decimal>("TotalAmount")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<long>("Userid")
                         .HasColumnType("bigint");
 
                     b.Property<int>("WinnableType")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.HasKey("BetID");
 
@@ -406,15 +406,15 @@ namespace Gambler.Bot.Storage.Migrations.MySql
             modelBuilder.Entity("Gambler.Bot.Common.Helpers.Currency", b =>
                 {
                     b.Property<string>("Symbol")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<byte[]>("Icon")
                         .IsRequired()
-                        .HasColumnType("longblob");
+                        .HasColumnType("bytea");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.HasKey("Symbol");
 
@@ -424,30 +424,30 @@ namespace Gambler.Bot.Storage.Migrations.MySql
             modelBuilder.Entity("Gambler.Bot.Common.Helpers.SeedDetails", b =>
                 {
                     b.Property<string>("ServerHash")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<string>("ClientSeed")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<long?>("Nonce")
                         .HasColumnType("bigint");
 
                     b.Property<string>("PreviousClient")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("PreviousHash")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("PreviousServer")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("ServerSeed")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.HasKey("ServerHash");
 
@@ -457,48 +457,48 @@ namespace Gambler.Bot.Storage.Migrations.MySql
             modelBuilder.Entity("Gambler.Bot.Common.Helpers.SiteDetails", b =>
                 {
                     b.Property<string>("name")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
-                    b.PrimitiveCollection<string>("Currencies")
+                    b.PrimitiveCollection<string[]>("Currencies")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text[]");
 
-                    b.PrimitiveCollection<string>("Games")
+                    b.PrimitiveCollection<string[]>("Games")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text[]");
 
                     b.Property<bool>("NonceBased")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("canbank")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("caninvest")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("canresetseed")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("cantip")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("canwithdraw")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<decimal>("edge")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("maxroll")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<string>("siteurl")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<bool>("tipusingname")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.HasKey("name");
 
@@ -508,14 +508,14 @@ namespace Gambler.Bot.Storage.Migrations.MySql
             modelBuilder.Entity("Gambler.Bot.Core.Storage.User", b =>
                 {
                     b.Property<string>("UserId")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Sitename")
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("text");
 
                     b.Property<string>("UserName")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.HasKey("UserId");
 
@@ -528,25 +528,25 @@ namespace Gambler.Bot.Storage.Migrations.MySql
                 {
                     b.Property<int>("SessionStatsId")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("SessionStatsId"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("SessionStatsId"));
 
                     b.Property<decimal>("AvgBettingSpeed")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("AvgLoss")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("AvgStreak")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("AvgWin")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<long>("BestStreak")
                         .HasColumnType("bigint");
@@ -561,27 +561,27 @@ namespace Gambler.Bot.Storage.Migrations.MySql
                         .HasColumnType("bigint");
 
                     b.Property<decimal>("BettingSpeed")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("CurrentProfit")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<DateTime>("EndTime")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<decimal>("LargestBet")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("LargestLoss")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("LargestWin")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<long>("LossStreak")
                         .HasColumnType("bigint");
@@ -590,24 +590,24 @@ namespace Gambler.Bot.Storage.Migrations.MySql
                         .HasColumnType("bigint");
 
                     b.Property<decimal>("Luck")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("MaxProfit")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("MaxProfitSinceReset")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("MinProfit")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("MinProfitSinceReset")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<long>("NumLossStreaks")
                         .HasColumnType("bigint");
@@ -619,57 +619,57 @@ namespace Gambler.Bot.Storage.Migrations.MySql
                         .HasColumnType("bigint");
 
                     b.Property<decimal>("PartialProfit")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("PorfitSinceLimitAction")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("Profit")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("ProfitPer24Hour")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("ProfitPerBet")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("ProfitPerHour")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("ProfitSinceLastReset")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<long>("RunningTime")
                         .HasColumnType("bigint");
 
                     b.Property<bool>("Simulation")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<DateTime>("StartTime")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<decimal>("StreakLossSinceLastReset")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("StreakProfitSinceLastReset")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("TotalProfit")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<decimal>("Wagered")
-                        .HasPrecision(38, 18)
-                        .HasColumnType("decimal(38,18)");
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
 
                     b.Property<long>("WinStreak")
                         .HasColumnType("bigint");

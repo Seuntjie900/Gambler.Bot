@@ -92,6 +92,8 @@ namespace Gambler.Bot.Storage
             using BotContext db = CreateContext();
             if (db is ServerBotContext)
                 RefuseSqliteLayout(db.Database.GetAppliedMigrations());
+            // creating tables can take a while on a slow disk; bet saving keeps the default timeout
+            db.Database.SetCommandTimeout(TimeSpan.FromMinutes(5));
             db.Database.Migrate();
             if (Provider == StorageProvider.Sqlite)
             {

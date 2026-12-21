@@ -14,7 +14,11 @@ namespace Gambler.Bot.Storage
     //   dotnet ef migrations add <Name> --context PostgresBotContext   --output-dir Migrations/Postgres  --namespace Gambler.Bot.Storage.Migrations.Postgres
     // The parameterless constructors are for those tools; they never connect.
 
-    /// <summary>The server databases. Amounts are stored as decimal(38,18): crypto needs more places than the default.</summary>
+    /// <summary>
+    /// The server databases. Amounts are stored as decimal(38,12): the default (18,2) would round crypto
+    /// amounts away. .NET decimals hold 28 digits, and the drivers scale each value to the column, so
+    /// 12 places leave 16 digits for whole amounts.
+    /// </summary>
     public abstract class ServerBotContext : BotContext
     {
         protected ServerBotContext(StorageSettings settings) : base(settings)
@@ -23,7 +27,7 @@ namespace Gambler.Bot.Storage
 
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {
-            configurationBuilder.Properties<decimal>().HavePrecision(38, 18);
+            configurationBuilder.Properties<decimal>().HavePrecision(38, 12);
             base.ConfigureConventions(configurationBuilder);
         }
     }
