@@ -1,3 +1,4 @@
+using Gambler.Bot.Common.Enums;
 using Gambler.Bot.Engine.Executors;
 using Gambler.Bot.Common.Games;
 using Gambler.Bot.Common.Games.Dice;
@@ -180,7 +181,7 @@ public class SimulatedExecutorTests
         var executor = Executor(balance: 1m);
         Bet? bet = await executor.PlaceBetAsync(new PlaceDiceBet(2m, true, 49.5m));
         Assert.Null(bet);
-        Assert.Equal("Balance too low for the next bet.", executor.LastFailureReason);
+        Assert.Equal(new BetFailure(ErrorType.BalanceTooLow, "Balance too low for the next bet."), executor.LastFailure);
         Assert.Equal(1m, executor.Balance);
         Assert.Equal(0, executor.SiteStats.Bets);
     }

@@ -26,9 +26,12 @@ namespace Gambler.Bot.Engine
         bool IsBusy { get; }
 
         /// <summary>
-        /// Why the last <see cref="PlaceBetAsync"/> returned null, if the executor knows.
+        /// Why the last <see cref="PlaceBetAsync"/> returned null, if the executor knows; null after a placed bet.
         /// </summary>
-        string? LastFailureReason { get; }
+        BetFailure? LastFailure { get; }
+
+        /// <summary>Milliseconds the site still needs before it accepts this bet (0 if none).</summary>
+        decimal TimeToBet(PlaceBet bet);
 
         /// <summary>Places the bet. Returns null if it could not be placed.</summary>
         ValueTask<Bet?> PlaceBetAsync(PlaceBet bet, CancellationToken cancellationToken = default);

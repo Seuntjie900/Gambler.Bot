@@ -1,3 +1,4 @@
+using Gambler.Bot.Common.Enums;
 using Gambler.Bot.Common.Games;
 using Gambler.Bot.Common.Helpers;
 using System;
@@ -23,7 +24,10 @@ namespace Gambler.Bot.Engine.Executors
         public SiteDetails SiteDetails { get; }
         public virtual string Currency => "";
         public bool IsBusy => false;
-        public string? LastFailureReason { get; protected set; }
+        public BetFailure? LastFailure { get; protected set; }
+
+        /// <summary>Offline bets never wait for the site.</summary>
+        public decimal TimeToBet(PlaceBet bet) => 0;
 
         public decimal Balance => SiteStats.Balance;
 
@@ -39,7 +43,7 @@ namespace Gambler.Bot.Engine.Executors
                 throw new ArgumentNullException(nameof(bet));
             if (!AllowNegativeBalance && bet.Amount > SiteStats.Balance)
             {
-                LastFailureReason = "Balance too low for the next bet.";
+                LastFailure = new BetFailure(ErrorType.BalanceTooLow, "Balance too low for the next bet.");
                 return new ValueTask<Bet?>((Bet?)null);
             }
             if (!SiteDetails.GameSettings.TryGetValue(bet.Game.ToString(), out IGameConfig? config))
@@ -54,7 +58,7 @@ namespace Gambler.Bot.Engine.Executors
                 SiteStats.Wins++;
             else
                 SiteStats.Losses++;
-            LastFailureReason = null;
+            LastFailure = null;
             return new ValueTask<Bet?>(result);
         }
 

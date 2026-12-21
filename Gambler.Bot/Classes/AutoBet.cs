@@ -42,11 +42,11 @@ namespace Gambler.Bot.Classes
     public class AutoBet: INotifyPropertyChanged
     {
         #region Internal Variables
-        private Task RunningThread;
+        private Task RunningTask;
+        volatile BettingSession ActiveSession;
         private readonly ILogger _Logger;
         List<Common.Events.ErrorEventArgs> ActiveErrors = new List<ErrorEventArgs>();
         //PwDatabase Passdb = new PwDatabase();
-        System.Timers.Timer BetTimer = new System.Timers.Timer { Interval=1000, Enabled=false, AutoReset=true };
         
 
         public bool KeepassOpen
@@ -58,9 +58,7 @@ namespace Gambler.Bot.Classes
 
         public BotContext DBInterface { get; private set; }
 
-        string LastBetGuid = "";
         string LastCountedBetGuid = null;
-        Queue<string> LastBetsGuids = new Queue<string>();
 
         /// <summary>
         /// Indicates that the bot is currently running placing bets
@@ -94,10 +92,6 @@ namespace Gambler.Bot.Classes
         public PersonalSettings PersonalSettings { get; set; } = new PersonalSettings();
         public IEmailProvider EmailProvider { get; set; }
         public Bet MostRecentBet { get; private set; } = null;
-        DateTime MostRecentBetTime = new DateTime();
-        PlaceBet NextBext = null;
-        int Retries = 0;
-        bool Retrying = false;
         public bool StopOnWin { get; set; } = false;
         //internal variables
         #endregion
@@ -112,7 +106,6 @@ namespace Gambler.Bot.Classes
             VersionStr = App.GetVersion();
             Stats = new SessionStats();
             Running = false;
-            BetTimer.Elapsed += BetTimer_Elapsed;
             CurrentGame = Games.Dice;
             _Logger.LogDebug("AutoBet instance created");
         }
@@ -423,138 +416,43 @@ namespace Gambler.Bot.Classes
             LoggedIn = e.Success;
             OnSiteLoginFinished?.Invoke(sender, e);
         }
-        List<ErrorType> BettingErrorTypes = new List<ErrorType>(new ErrorType[] { ErrorType.BalanceTooLow, ErrorType.BetMismatch, ErrorType.InvalidBet, ErrorType.NotImplemented, ErrorType.Other, ErrorType.Unknown });
-        List<ErrorType> NonBettingErrorTypes = new List<ErrorType>(new ErrorType[] { ErrorType.Withdrawal, ErrorType.Tip, ErrorType.ResetSeed });
-        void RetryDelay()
+        /// <summary>
+        /// How the live bot handles errors: the strategy's own error handling first, then the
+        /// user's per-error settings, with the user's retry limits for failed bets.
+        /// </summary>
+        ErrorPolicy CreateErrorPolicy() => new ErrorPolicy(type => PersonalSettings.GetErrorSetting(type)?.Action)
         {
-            double delay = (double)PersonalSettings.RetryDelay - (DateTime.Now - MostRecentBetTime).TotalSeconds;
-            if (delay < 0)
-                delay = 1;
-            Thread.Sleep((int)(delay * 1000));
-        }
+            MaxRetries = PersonalSettings.RetryAttempts,
+            RetryDelay = TimeSpan.FromSeconds(Math.Max(1, PersonalSettings.RetryDelay)),
+        };
+
         private void BaseSite_Error(object sender, ErrorEventArgs ea)
         {
-            BotErrorEventArgs be = new BotErrorEventArgs(ea);
-            ActiveErrors.Add(be);
-            if (Running && Strategy != null)
+            // a failed bet is handled by the betting session when the bet comes back; errors from
+            // site actions (withdraw, tip, seed reset, ...) can stop the bot or reset the strategy
+            if (Running && Strategy != null && !ErrorPolicy.IsBettingError(ea.Type))
             {
-                Strategy.OnError(be);
-                if (be.Handled)
+                lock (ActiveErrors)
+                    ActiveErrors.Add(ea);
+                try
                 {
-                    switch (be.Action)
+                    switch (CreateErrorPolicy().Resolve(Strategy, new BetFailure(ea.Type, ea.Message)))
                     {
-                        /*ResumeAsWin, ResumeAsLoss, Resume, Stop, Reset, Retry*/
-                        case ErrorActions.Stop: 
-                            StopStrategy(be.Type.ToString() + " error occurred - Set to stop.");
+                        case ErrorActions.Stop:
+                            StopStrategy($"{ea.Type} error occurred - Set to stop.");
                             break;
                         case ErrorActions.Reset:
-                            NextBext = (Strategy.RunReset(CurrentGame));
-                            // the betting loop picks this up when the retry timer re-places NextBext (reworked in phase 2)
+                            ActiveSession?.RequestReset();
                             break;
-                        case ErrorActions.Resume:
-                            //what and how?
-                            break;
-                        case ErrorActions.Retry:
-                            if (Running )
-                            {
-                                /*if (Retries++<= PersonalSettings.RetryAttempts || PersonalSettings.RetryAttempts<=0)
-                                    RetryDelay();
-                                PlaceBet(NextBext, true);*/
-                            }
-                            break;
-                        case ErrorActions.ResumeAsWin:
-                            //not implemented yet (phase 2: error handling moves into the betting loop)
-                            break;
-                        case ErrorActions.ResumeAsLoss:
-                            //not implemented yet (phase 2: error handling moves into the betting loop)
-                            break;
-                            
-
                     }
                 }
-            }
-            if (!be.Handled)
-            {
-                ErrorSetting tmpSetting = PersonalSettings.GetErrorSetting(be.Type);
-                if (tmpSetting!=null)
+                finally
                 {
-                    if (tmpSetting.Action == ErrorActions.Stop)
-                        StopStrategy(tmpSetting.Type.ToString() + " error occurred - Set to stop.");
-                    
-                    
-                    if (BettingErrorTypes.Contains(tmpSetting.Type))
-                    {
-                        if (ErrorActions.Reset == tmpSetting.Action)
-                        {
-                            if (Running)
-                            {
-                                //if (Retries <= PersonalSettings.RetryAttempts)
-                                {
-                                    NextBext = (Strategy.RunReset(CurrentGame));
-                                    //Thread.Sleep(PersonalSettings.RetryDelay);
-                                    //Retries++;
-                                }
-                            }
-                        }
-                        else if (tmpSetting.Action == ErrorActions.Resume)
-                        {
-
-                        }
-                        else if (ErrorActions.Retry == tmpSetting.Action)
-                        {
-                            /*if (Retries <= PersonalSettings.RetryAttempts || PersonalSettings.RetryAttempts<=0)
-                            {
-                                RetryDelay();
-                                Retries++;
-                                if (Running )
-                                {
-                                    PlaceBet(NextBext, true);
-                                }
-                            }*/
-                        }
-                    }
-                    else
-                    {
-                        switch (tmpSetting.Action)
-                        {
-                            case ErrorActions.Reset:
-                                if (Running)
-                                {
-                                    //if (Retries <= PersonalSettings.RetryAttempts || PersonalSettings.RetryAttempts <= 0)
-                                    {
-                                        NextBext = (Strategy.RunReset(CurrentGame));
-                                        //RetryDelay();
-                                        //Retries++;
-                                        if (Running)
-                                        {
-                                            PlaceBet(NextBext, true);
-                                        }
-                                    }
-                                }
-                                break;
-                            case ErrorActions.Resume:break;
-                            case ErrorActions.Retry:
-                               /* if (Retries <= PersonalSettings.RetryAttempts || PersonalSettings.RetryAttempts <= 0)
-                                {
-                                    RetryDelay();
-                                    
-                                    Retries++;
-                                    //CalculateNextBet();
-                                    PlaceBet(NextBext, true);
-                                }*/ break;
-                        }
-                    }
+                    lock (ActiveErrors)
+                        ActiveErrors.Remove(ea);
                 }
             }
-            OnSiteError?.Invoke(sender, be);
-            try
-            {
-                ActiveErrors.Remove(be);
-            }
-            catch
-            {
-
-            }
+            OnSiteError?.Invoke(sender, new BotErrorEventArgs(ea));
         }
 
         /// <summary>
@@ -563,7 +461,7 @@ namespace Gambler.Bot.Classes
         /// </summary>
         BettingContext CreateBettingContext()
         {
-            return new BettingContext(new LiveSiteExecutor(CurrentSite, () => ActiveErrors.Count > 0), Strategy, BetSettings, Stats, CurrentGame)
+            return new BettingContext(new LiveSiteExecutor(CurrentSite, () => { lock (ActiveErrors) return ActiveErrors.Count > 0; }), Strategy, BetSettings, Stats, CurrentGame)
             {
                 StopOnWin = StopOnWin,
                 CountBet = (bet, win) => CountBet(bet),
@@ -586,31 +484,6 @@ namespace Gambler.Bot.Classes
                         await EmailProvider.SendEmail(trigger, CurrentSite.Stats, Stats);
                     break;
             }
-        }
-
-        /// <summary>
-        /// Waits until the next bet may be placed: the site's own minimum time between bets, the
-        /// bet's and strategy's bet delay, and the bot speed setting. Returns false if the bot was
-        /// stopped while waiting.
-        /// </summary>
-        bool WaitForBetDelay(PlaceBet nextBet)
-        {
-            decimal delay = BetTiming.DelayBeforeNextBet(
-                CurrentSite.TimeToBet(nextBet),
-                nextBet?.BetDelay ?? 0,
-                Strategy.GetBetDelay(),
-                BetSettings.EnableBotSpeed ? BetSettings.BotSpeed : 0,
-                (decimal)(DateTime.Now - MostRecentBetTime).TotalMilliseconds);
-
-            //sleep in small chunks so a Stop click interrupts the delay
-            int remaining = (int)delay;
-            while (remaining > 0 && Running)
-            {
-                int chunk = Math.Min(100, remaining);
-                Thread.Sleep(chunk);
-                remaining -= chunk;
-            }
-            return Running;
         }
 
         private void BaseSite_ChatReceived(object sender, GenericEventArgs e)
@@ -833,181 +706,83 @@ namespace Gambler.Bot.Classes
                 return CurrentSite.Stats.Balance;
         }
        
-        public void Start()
+        public void Start() => StartSession(resume: false);
+
+        /// <summary>Carries on from the most recent bet instead of starting the strategy afresh.</summary>
+        public void Resume() => StartSession(resume: true);
+
+        void StartSession(bool resume)
         {
-            StopOnWin = false;
             if (Running)
                 throw new Exception("Cannot start bot while it's running");
             if (RunningSimulation)
                 throw new Exception("Cannot start bot while it's running a simulation");
 
+            StopOnWin = false;
             CurrentSite.ActiveActions.Clear();
-            ActiveErrors.Clear();
+            lock (ActiveErrors)
+                ActiveErrors.Clear();
+            if (Stats == null)
+                Stats = new SessionStats();
+            Running = true;
 
-            if (!Running && !RunningSimulation)
+            var session = new BettingSession(CreateBettingContext(), new BettingSessionOptions
             {
-                Task.Run(() =>
-                {
-                    if (Strategy is IProgrammerMode prog)
-                    {
-                        prog.SetSimulation(false);
-
-                        prog.UpdateSessionStats(CopyHelper.CreateCopy<SessionStats>(Stats));
-                        prog.UpdateSiteStats(CopyHelper.CreateCopy<SiteStats>(CurrentSite.Stats));
-                        prog.UpdateSite(CurrentSite.SiteDetails, baseSite.CurrentCurrency);
-                        prog.LoadScript();
-
-                    }
-                    Running = true;
-                    if (Stats == null)
-                        Stats = new SessionStats();
-                    Stats.StartTime = DateTime.Now;
-                    //Indicate to the selected strategy to create a working set and start betting.
-                    OnStarted?.Invoke(this, new EventArgs());
-                    MostRecentBetTime = DateTime.Now;
-                    BetTimer.Enabled = true;
-                    RunningThread = RunBot();
-                });
-                
-            }
-            /*
-             * if not running
-             * and not running simulator
-             * get initial bet values (chance, high, amount)
-             * mark bot as running
-             * reset run variables
-             * continue session variables
-             * run dicebet thread to place initial bet
-             */
-        }
-        
-        private async Task RunBot(bool resume = false)
-        {
-            await Task.Run(async () =>
-            {
-                try
-                {
-                    if (!resume && Running)
-                        await PlaceBet(BettingPipeline.PrepareFirstBet(CreateBettingContext()));
-                    if (MostRecentBet == null)
-                    {
-                        StopStrategy("Initial bet failed.");
-                        return;
-                    }
-                }
-                catch (Exception E)
-                {
-                    _Logger?.LogError(E.ToString());
-                    StopStrategy($"Initial bet failed: {E.Message}");
-                    return;
-                }
-              
-                while (Running)
-                {
-                    
-                    while (MostRecentBet == null && Running)
-                    {
-                        await Task.Delay(10);
-                    }
-                    if (!Running)
-                    {
-                        break;
-                    }
-                    try
-                    {
-                        NextBext = null;
-                        if (MostRecentBet.Guid != LastBetGuid || LastBetsGuids.Contains(MostRecentBet.Guid))
-                        {
-                            StopStrategy("Last bet did not match the latest bet placed.");
-                            break;
-                        }
-                        LastBetsGuids.Enqueue(MostRecentBet.Guid);
-                        if (LastBetsGuids.Count > 10)
-                            LastBetsGuids.Dequeue();
-
-                        // stop/reset conditions, stats, triggers, site actions and the next bet:
-                        // the same pipeline the simulator and streak table use
-                        BetDecision decision = await BettingPipeline.ProcessAsync(CreateBettingContext(), MostRecentBet);
-                        if (decision.Stop)
-                        {
-                            StopStrategy(decision.StopReason);
-                            break;
-                        }
-                        //stop may have been clicked, or the strategy may have stopped, while the bet was processed
-                        if (!Running)
-                            break;
-
-                        NextBext = decision.NextBet;
-                        if (NextBext.Game != CurrentGame)
-                            CurrentGame = NextBext.Game;
-                        if (!WaitForBetDelay(NextBext))
-                            break;
-
-                        await PlaceBet(NextBext);
-                    }
-                    catch (Exception E)
-                    {
-                        _Logger?.LogError(E.ToString());
-                    }
-                }
-
-                // a bet may have finished while the stop was being processed (e.g. stop was
-                // clicked while a bet was in flight). Count it so the session stats reflect
-                // the final result, then persist the updated stats.
-                if (MostRecentBet != null)
-                {
-                    CountMostRecentBet();
-                    SaveStats();
-                }
+                ApplyBetDelays = true,
+                ErrorPolicy = CreateErrorPolicy(),
             });
+            session.BetPlaced += Session_BetPlaced;
+            session.BetFailed += Session_BetFailed;
+            ActiveSession = session;
+            Bet resumeFrom = resume ? MostRecentBet : null;
+            RunningTask = Task.Run(() => RunSession(session, resumeFrom));
         }
 
-        public void Resume()
+        async Task RunSession(BettingSession session, Bet resumeFrom)
         {
-            StopOnWin = false;
-            if (Running)
-                throw new Exception("Cannot start bot while it's running");
-            if (RunningSimulation)
-                throw new Exception("Cannot start bot while it's running a simulation");
-
-            CurrentSite.ActiveActions.Clear();
-            ActiveErrors.Clear();
-
-            if (!Running && !RunningSimulation)
+            string reason;
+            try
             {
-                if (Strategy is IProgrammerMode)
+                if (Strategy is IProgrammerMode prog)
                 {
-                    (Strategy as IProgrammerMode).LoadScript();
-                    (Strategy as IProgrammerMode).UpdateSessionStats(CopyHelper.CreateCopy<SessionStats>(Stats));
-                    (Strategy as IProgrammerMode).UpdateSiteStats(CopyHelper.CreateCopy<SiteStats>(CurrentSite.Stats));
-                    (Strategy as IProgrammerMode).UpdateSite((CurrentSite.SiteDetails), baseSite.CurrentCurrency);
+                    prog.SetSimulation(false);
+                    prog.LoadScript();
                 }
-                Running = true;
                 Stats.StartTime = DateTime.Now;
-                //Indicate to the selected strategy to create a working set and start betting.
-                MostRecentBetTime = DateTime.Now;
-                BetTimer.Enabled = true;
-                OnStarted?.Invoke(this, new EventArgs());
-                //CalculateNextBet();
-                RunningThread = RunBot(MostRecentBet != null);
+                OnStarted?.Invoke(this, EventArgs.Empty);
+
+                SessionResult result = await session.RunAsync(0, CancellationToken.None, resumeFrom);
+                reason = result.Message ?? "Stopped";
             }
+            catch (Exception e)
+            {
+                _Logger?.LogError(e.ToString());
+                reason = $"Betting stopped: {e.Message}";
+            }
+            finally
+            {
+                session.BetPlaced -= Session_BetPlaced;
+                session.BetFailed -= Session_BetFailed;
+                ActiveSession = null;
+            }
+            // the session processes every bet it places; this only matters if processing threw
+            CountMostRecentBet();
+            FinishRun(reason);
         }
-        
-        private void BetTimer_Elapsed(object sender, System.Timers.ElapsedEventArgs e)
+
+        void Session_BetPlaced(object sender, BetPlacedEventArgs e)
         {
-            if (!Running)
-            {
-                return;
-            }
-            if ((DateTime.Now-MostRecentBetTime).TotalSeconds> PersonalSettings.RetryDelay && (Retries< PersonalSettings.RetryAttempts || PersonalSettings.RetryAttempts<0))
-            {
-                if (NextBext != null && ((DateTime.Now - MostRecentBetTime).Milliseconds > NextBext.BetDelay))
-                {
-                    Retries++;
-                    MostRecentBetTime = DateTime.Now;                    
-                    PlaceBet(NextBext, true);
-                }
-            }
+            // pick up anything the user changed while the bot runs
+            BettingContext context = ((BettingSession)sender).Context;
+            context.Stats = Stats;
+            context.BetSettings = BetSettings;
+            context.StopOnWin = StopOnWin;
+            RecordBet(e.Bet);
+        }
+
+        void Session_BetFailed(object sender, BetFailedEventArgs e)
+        {
+            _Logger?.LogWarning("Bet failed ({Type}: {Message}), attempt {Retry}: {Action}", e.Failure.Type, e.Failure.Message, e.Retry, e.Action);
         }
 
         /// <summary>
@@ -1054,7 +829,22 @@ namespace Gambler.Bot.Classes
             }
         }
 
+        /// <summary>
+        /// Stops the bot. While a session runs it finishes the bet in flight first; the bot reports
+        /// that it stopped (<see cref="OnStopped"/>) once it has.
+        /// </summary>
         public void StopStrategy(string Reason)
+        {
+            BettingSession session = ActiveSession;
+            if (session != null)
+            {
+                session.RequestStop(Reason);
+                return;
+            }
+            FinishRun(Reason);
+        }
+
+        void FinishRun(string Reason)
         {
             try
             {
@@ -1093,63 +883,46 @@ namespace Gambler.Bot.Classes
             Stats = new SessionStats();
         }
 
-        public async Task<Bet> PlaceBet(PlaceBet Bet, bool isretry= false)
+        /// <summary>Places a single bet by hand. Ignored while the bot is betting.</summary>
+        public async Task<Bet> PlaceBet(PlaceBet bet)
         {
-            if (Retrying)
-                return null;
-            Retrying = Retrying|| isretry;
-            if (Bet == null)
+            if (bet == null)
+                throw new ArgumentNullException(nameof(bet));
+            if (Running)
             {
-                //notify of an error?
-                throw new Exception("Bet cannot be null");
+                _Logger?.LogWarning("Manual bet ignored: the bot is betting.");
+                return null;
             }
-                
-            Bet.GUID = Guid.NewGuid().ToString();
-            LastBetGuid = Bet.GUID;
-            var NewBet =  await CurrentSite.PlaceBet(Bet);
+            bet.GUID = Guid.NewGuid().ToString();
+            Bet result = await CurrentSite.PlaceBet(bet);
+            if (result == null)
+            {
+                _Logger?.LogWarning("The site did not accept the bet.");
+                return null;
+            }
+            RecordBet(result);
+            return result;
+        }
+
+        /// <summary>Saves a placed bet, makes it the most recent bet and tells the UI.</summary>
+        void RecordBet(Bet bet)
+        {
             try
             {
-                if (NewBet == null)
+                if (DBInterface != null)
                 {
-                    _Logger.LogWarning("Bet is null, nothing to save");
-                }
-                else
-                {
-                    if (DBInterface != null)
-                    {
-                        DBInterface?.Add(NewBet);
-                        await DBInterface?.SaveChangesAsync();
-                        if (Stats?.Bets % 100 == 0)
-                        {
-                            DBInterface?.ChangeTracker.Clear();
-                        }
-
-                    }
-                    else
-                    {
-                        
-                    }
+                    DBInterface.Add(bet);
+                    DBInterface.SaveChanges();
+                    if (Stats?.Bets % 100 == 0)
+                        DBInterface.ChangeTracker.Clear();
                 }
             }
             catch (Exception ex)
             {
-                //alert alert alert! bet not saved Not sure how yet.
-                _Logger.LogError(ex.ToString());
+                _Logger?.LogError(ex.ToString());
             }
-            MostRecentBet = NewBet;
-            MostRecentBetTime = DateTime.Now;
-            Retrying = false;
-            if (NewBet!=null)
-                Retries = 0;
-            OnSiteBetFinished?.Invoke(CurrentSite, new BetFinisedEventArgs(NewBet));
-            
-            return NewBet;
-        }
-
-        void DiceBetThread(object Bet)
-        {
-            PlaceDiceBet tmpBet = Bet as PlaceDiceBet;
-            CurrentSite.PlaceBet(tmpBet);
+            MostRecentBet = bet;
+            OnSiteBetFinished?.Invoke(CurrentSite, new BetFinisedEventArgs(bet));
         }
 
         public class ExportBetSettings

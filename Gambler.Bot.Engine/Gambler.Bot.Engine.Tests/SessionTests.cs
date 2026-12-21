@@ -1,3 +1,4 @@
+using Gambler.Bot.Common.Enums;
 using Gambler.Bot.Engine.Executors;
 using Gambler.Bot.Common.Games;
 using Gambler.Bot.Common.Games.Dice;
@@ -52,7 +53,7 @@ public class BettingSessionTests
     [Fact]
     public async Task FailedBet_EndsTheSession_WithTheExecutorsReason()
     {
-        var executor = new FakeExecutor(true) { LastFailureReason = "Out of funds" };
+        var executor = new FakeExecutor(true, null) { FailWith = new BetFailure(ErrorType.BalanceTooLow, "Out of funds") };
         SessionResult result = await Session(executor, new StubStrategy()).RunAsync(maxBets: 5);
 
         Assert.Equal(SessionEndReason.BetFailed, result.Reason);
