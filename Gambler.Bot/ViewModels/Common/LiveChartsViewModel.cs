@@ -268,6 +268,9 @@ namespace Gambler.Bot.ViewModels.Common
         public ICommand ResetCommand { get; }
         public ICommand FreezeCommand { get; }
 
+        /// <summary>Raised on the UI thread after the chart's points change (a bet added, history loaded, reset).</summary>
+        public event EventHandler DataChanged;
+
         #endregion
 
         static Axis BuildXAxis(LiveChartType type) => type == LiveChartType.RollDistribution
@@ -343,6 +346,7 @@ namespace Gambler.Bot.ViewModels.Common
             if (zoneChanged)
                 UpdateSections();
             Trim();
+            DataChanged?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>
@@ -360,6 +364,7 @@ namespace Gambler.Bot.ViewModels.Common
                 buffers[i] = Downsample(buffers[i], maxPoints);
             Flush(buffers);
             UpdateSections();
+            DataChanged?.Invoke(this, EventArgs.Empty);
         }
 
         RealTimeDataCollection[] AllCollections => new[]
@@ -519,6 +524,7 @@ namespace Gambler.Bot.ViewModels.Common
             foreach (var bin in rollBins)
                 bin.Y = 0;
             UpdateSections();
+            DataChanged?.Invoke(this, EventArgs.Empty);
         }
 
         void ToggleFreeze()

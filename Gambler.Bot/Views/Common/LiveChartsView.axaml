@@ -9,7 +9,8 @@
              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
              xmlns:img="https://github.com/projektanker/icons.avalonia">
     <Grid>
-        <lvc:CartesianChart Series="{Binding Series}"
+        <lvc:CartesianChart x:Name="Chart"
+                            Series="{Binding Series}"
                             Title="{Binding Title}"
                             XAxes="{Binding XAxes}"
                             YAxes="{Binding YAxes}"
