@@ -68,6 +68,7 @@
                     <Separator/>
                     <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.Simulate}" Command="{Binding SimulateCommand}"  IsEnabled="{Binding ShowBot}"/>
                     <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.StreakTable}" Command="{Binding StreakTableCommand}"  IsEnabled="{Binding ShowBot}"/>
+                    <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.HistoricCharts}" Command="{Binding HistoricChartsCommand}"  IsEnabled="{Binding ShowBot}"/>
                     <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.BetHistory}" Command="{Binding BetHistoryCommand}" IsEnabled="{Binding ShowBot}"/>
                     <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.RollVerifier}" Command="{Binding RollVerifier}"  IsEnabled="{Binding ShowBot}"/>
                     <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.Settings}" Command="{Binding OpenSettingsCommand}"/>
@@ -163,7 +164,7 @@
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         <Border IsVisible="{Binding ShowChart}" Grid.Row="0" MinHeight="50"  >
-                            <common:ProfitChartView DataContext="{Binding ChartData}"/>
+                            <common:LiveChartsView DataContext="{Binding ChartData}"/>
                         </Border>
                         <GridSplitter Margin="2" Grid.Row="1" Background="{actipro:ThemeResource Container3BorderBrush}" ResizeDirection="Rows"/>
                       <Grid Grid.Row="2">

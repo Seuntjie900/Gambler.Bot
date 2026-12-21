@@ -59,6 +59,7 @@ namespace Gambler.Bot.ViewModels.AppSettings
                 //show error message
                 return;
             }
+            Storage.ApplyChanges();
             Emails.Save();
             UISettings.Settings = General.UiSettings;
             SettingsSaved?.Invoke(this, new EventArgs());

@@ -160,32 +160,28 @@ namespace Gambler.Bot.Classes
 
         public string KeepassDatabase { get; set; }
 
+        /// <summary>
+        /// The default SQLite database file: one level above the app folder in portable mode, otherwise in AppData.
+        /// </summary>
+        public static string DefaultSqlitePath()
+        {
+            if (App.IsPortable())
+            {
+                string currentDir = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
+                string parentDir = Path.GetDirectoryName(currentDir);
+                if (!string.IsNullOrEmpty(parentDir))
+                    return Path.Combine(parentDir, "GamblerBot.db");
+            }
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Gambler.Bot", "GamblerBot.db");
+        }
+
         public static PersonalSettings Default()
         {
             PersonalSettings settings = new PersonalSettings();
             settings.EncryptConstring = false;
             settings.Provider = "SQLite";
-            
-            // Check if we're in portable mode, if so use the current directory one level up
-            if (App.IsPortable())
-            {
-                string currentDir = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
-                string parentDir = Path.GetDirectoryName(currentDir);
-                
-                if (!string.IsNullOrEmpty(parentDir))
-                {
-                    settings.EncrConnectionString = string.Format("Data Source={0};", Path.Combine(parentDir, "GamblerBot.db"));
-                }
-                else
-                {
-                    settings.EncrConnectionString = string.Format("Data Source={0};", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Gambler.Bot", "GamblerBot.db"));
-                }
-            }
-            else
-            {
-                settings.EncrConnectionString = string.Format("Data Source={0};", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Gambler.Bot", "GamblerBot.db"));
-            }
-            
+            settings.EncrConnectionString = string.Format("Data Source={0};", DefaultSqlitePath());
+
             settings.RetryAttempts = 5;
             settings.RetryDelay = 30;
             settings.EnsureErrorSettings();

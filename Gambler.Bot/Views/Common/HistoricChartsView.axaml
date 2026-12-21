@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
+             xmlns:vm="using:Gambler.Bot.ViewModels.Common"
+             xmlns:common="using:Gambler.Bot.Views.Common"
+             x:DataType="vm:HistoricChartsViewModel"
+             x:Class="Gambler.Bot.Views.Common.HistoricChartsView">
+    <Grid RowDefinitions="Auto,Auto,*" Margin="6">
+        <WrapPanel Grid.Row="0" Orientation="Horizontal" IsEnabled="{Binding NotLoading}">
+            <WrapPanel.Styles>
+                <Style Selector="StackPanel.filter">
+                    <Setter Property="Margin" Value="0,0,12,6"/>
+                    <Setter Property="Spacing" Value="2"/>
+                </Style>
+            </WrapPanel.Styles>
+            <StackPanel Classes="filter">
+                <TextBlock Text="Site"/>
+                <ComboBox ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}" MinWidth="130"/>
+            </StackPanel>
+            <StackPanel Classes="filter">
+                <TextBlock Text="Game"/>
+                <ComboBox ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame}" MinWidth="100"/>
+            </StackPanel>
+            <StackPanel Classes="filter">
+                <TextBlock Text="Currency"/>
+                <ComboBox ItemsSource="{Binding Currencies}" SelectedItem="{Binding SelectedCurrency}" MinWidth="100"/>
+            </StackPanel>
+            <StackPanel Classes="filter">
+                <TextBlock Text="Session"/>
+                <ComboBox ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}" MinWidth="200" MaxWidth="420"
+                          ToolTip.Tip="A session is charted as its last bets (by its saved bet count) up to when it ended. Pick a site so other sites' bets aren't counted."/>
+            </StackPanel>
+            <StackPanel Classes="filter" IsEnabled="{Binding UseDates}">
+                <TextBlock Text="From"/>
+                <CalendarDatePicker SelectedDate="{Binding FromDate}" Watermark="Any"/>
+            </StackPanel>
+            <StackPanel Classes="filter" IsEnabled="{Binding UseDates}">
+                <TextBlock Text="To"/>
+                <CalendarDatePicker SelectedDate="{Binding ToDate}" Watermark="Any"/>
+            </StackPanel>
+            <StackPanel Classes="filter">
+                <TextBlock Text="Last bets"/>
+                <NumericUpDown Value="{Binding LastBets}" Minimum="0" Increment="1000" FormatString="0" Watermark="All" MinWidth="120"
+                               ToolTip.Tip="Only chart the most recent this many matching bets. Leave empty for all."/>
+            </StackPanel>
+            <StackPanel Classes="filter">
+                <TextBlock Text="Max points"/>
+                <NumericUpDown Value="{Binding MaxPoints}" Minimum="100" Increment="1000" FormatString="0" MinWidth="120"
+                               ToolTip.Tip="Most points drawn per line. Longer histories are thinned out, keeping each stretch's highs and lows."/>
+            </StackPanel>
+        </WrapPanel>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
+            <Button Content="Load" Command="{Binding LoadCommand}" IsEnabled="{Binding NotLoading}"/>
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding Loading}"/>
+            <Button Content="Refresh lists" Command="{Binding RefreshFiltersCommand}" IsEnabled="{Binding NotLoading}"
+                    ToolTip.Tip="Re-read sites, currencies and sessions from bet storage"/>
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding Loading}" Width="100" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding Status}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+        </StackPanel>
+        <common:LiveChartsView Grid.Row="2" DataContext="{Binding Chart}"/>
+    </Grid>
+</UserControl>

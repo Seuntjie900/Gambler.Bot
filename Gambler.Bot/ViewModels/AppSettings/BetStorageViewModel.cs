@@ -3,6 +3,7 @@ using Gambler.Bot.Strategies.Helpers;
 using Gambler.Bot.Classes;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
+using System;
 using System.Collections.Generic;
 
 namespace Gambler.Bot.ViewModels.AppSettings
@@ -10,6 +11,10 @@ namespace Gambler.Bot.ViewModels.AppSettings
     public class BetStorageViewModel: ViewModelBase
     {
         public List<string> Storages { get; set; }
+
+        // Provider names as stored in PersonalSettings.Provider, in the same order as Storages.
+        private static readonly string[] ProviderNames = { "SQLite", "MSSQL", "MySql", "MongoDB", "PostGres", "None" };
+
         private PersonalSettings settings;
 
         public PersonalSettings Settings
@@ -17,8 +22,8 @@ namespace Gambler.Bot.ViewModels.AppSettings
             get { return settings; }
             set { settings = value; this.RaisePropertyChanged();
                 Password = settings.EncryptConstring ? settings.EncrConnectionString : "";
-                SelectedStorageTypeIndex = Storages.IndexOf(settings.Provider);
-                 
+                int index = Array.FindIndex(ProviderNames, x => string.Equals(x, settings.Provider, StringComparison.OrdinalIgnoreCase));
+                SelectedStorageTypeIndex = index < 0 ? 0 : index;
             }
         }
 
@@ -46,7 +51,7 @@ namespace Gambler.Bot.ViewModels.AppSettings
                 case 2: DBVM = new MySqlViewModel(_logger); break;
                 case 3: DBVM = new MongoDBViewModel(_logger); break;
                 case 4: DBVM = new PostGresViewModel(_logger); break;
-                case 5: DBVM = null; UpdateSettings(); break;
+                case 5: DBVM = null; break;
                 default: DBVM = new SQLiteViewModel(_logger); break;
             }
         }
@@ -66,6 +71,19 @@ namespace Gambler.Bot.ViewModels.AppSettings
             Storages = new List<string>() { "SQLite", "SQL Server", "MySQL", "MongoDb", "PostGres", "None" };
         }
 
+        /// <summary>
+        /// Writes the selected storage into Settings when it differs from the saved one,
+        /// so an unchanged provider keeps its existing connection string.
+        /// </summary>
+        public void ApplyChanges()
+        {
+            if (Settings == null)
+                return;
+            string selected = DBVM?.Provider() ?? "None";
+            if (!string.Equals(selected, Settings.Provider, StringComparison.OrdinalIgnoreCase))
+                UpdateSettings();
+        }
+
         public void UpdateSettings()
         {
             Settings.Provider = DBVM?.Provider()??"None";
@@ -78,6 +96,6 @@ namespace Gambler.Bot.ViewModels.AppSettings
             return DBVM?.Validate()??true;
         }
 
-        
+
     }
 }

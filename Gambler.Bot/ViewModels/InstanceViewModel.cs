@@ -11,6 +11,7 @@ using Gambler.Bot.Classes.SiteBrowser;
 using Gambler.Bot.Classes.SiteClient;
 using Gambler.Bot.Classes.Strategies;
 using Gambler.Bot.Common.Events;
+using Gambler.Bot.Common.Games.Dice;
 using Gambler.Bot.Core.Events;
 using Gambler.Bot.Core.Helpers;
 using Gambler.Bot.Strategies.Helpers;
@@ -86,7 +87,7 @@ namespace Gambler.Bot.ViewModels
             AdvancedSettingsVM = new AdvancedViewModel(_logger);
             ConsoleVM = new ConsoleViewModel(_logger);
             ResetSettingsVM = new ResetSettingsViewModel(_logger);
-            ChartData = new ProfitChartViewModel(_logger);
+            ChartData = new LiveChartsViewModel(_logger);
             SiteStatsData = new SiteStatsViewModel(_logger);
             SessionStatsData = new SessionStatsViewModel(_logger);
             TriggersVM = new TriggersViewModel(_logger);
@@ -104,6 +105,7 @@ namespace Gambler.Bot.ViewModels
             ChangeSiteCommand = ReactiveCommand.Create(ChangeSite);
             SimulateCommand = ReactiveCommand.Create(Simulate);
             StreakTableCommand = ReactiveCommand.Create(StreakTable);
+            HistoricChartsCommand = ReactiveCommand.CreateFromTask(HistoricCharts);
 
             ExitCommand = ReactiveCommand.Create(Exit);
             OpenCommand = ReactiveCommand.Create(Open);
@@ -118,6 +120,7 @@ namespace Gambler.Bot.ViewModels
             ShowAbout = new Interaction<AboutViewModel, Unit?>();
             ShowSimulation = new Interaction<SimulationViewModel, SimulationViewModel?>();
             ShowStreakTable = new Interaction<StreakTableViewModel, Unit?>();
+            ShowHistoricCharts = new Interaction<HistoricChartsViewModel, Unit?>();
             ShowRollVerifier = new Interaction<RollVerifierViewModel, Unit?>();
             ExitInteraction = new Interaction<Unit?, Unit?>();
             ShowSettings = new Interaction<GlobalSettingsViewModel, Unit?>();
@@ -391,7 +394,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
                 {
                     SiteStatsData.StatsUpdated(botIns.SiteStats);
                     SessionStatsData.StatsUpdated(botIns.Stats);
-                    ChartData.AddPoint(e.NewBet.Profit, e.NewBet.IsWin);
+                    ChartData.AddBet(e.NewBet, (botIns?.GetCurrentSite() as iDice)?.DiceSettings?.MaxRoll);
                     genLiveBetView.AddBet(e.NewBet);
 
                     if (LivebetVMs.TryGetValue(e.NewBet.Game, out var liveBetVM))
@@ -916,6 +919,13 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             await ShowStreakTable.Handle(streakTable);
         }
 
+        async Task HistoricCharts()
+        {
+            var charts = new HistoricChartsViewModel(_logger, botIns);
+            await ShowHistoricCharts.Handle(charts);
+            await charts.LoadFilterOptions();
+        }
+
         private void StreakTable_CanStart(object? sender, CanSimulateEventArgs e)
         {
             e.CanSimulate = !BotInstance.Running &&
@@ -1242,7 +1252,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         public ICommand ChangeSiteCommand { get; set; }
 
-        public ProfitChartViewModel ChartData { get; set; }// = new ProfitChartViewModel();
+        public LiveChartsViewModel ChartData { get; set; }// = new ProfitChartViewModel();
 
         public string[] Currencies { get { return BotInstance?.Currencies; } }
 
@@ -1407,6 +1417,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         public Interaction<SimulationViewModel, SimulationViewModel?> ShowSimulation { get; }
         public Interaction<StreakTableViewModel, Unit?> ShowStreakTable { get; }
+        public Interaction<HistoricChartsViewModel, Unit?> ShowHistoricCharts { get; }
 
 
         public string SiteName { get { return BotInstance?.SiteName ?? "Site"; } }
@@ -1434,6 +1445,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         
         public ICommand SimulateCommand { get; }
         public ICommand StreakTableCommand { get; }
+        public ICommand HistoricChartsCommand { get; }
 
         public SiteStatsViewModel SiteStatsData { get; set; }// = new SiteStatsViewModel();
 

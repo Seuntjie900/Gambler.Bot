@@ -35,6 +35,7 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
             {
                 ViewModel!.ShowSimulation.RegisterHandler(DoShowSimulation);
                 ViewModel!.ShowStreakTable.RegisterHandler(DoShowStreakTable);
+                ViewModel!.ShowHistoricCharts.RegisterHandler(DoShowHistoricCharts);
                 ViewModel!.ShowRollVerifier.RegisterHandler(ShowRollVerifier);
                 ViewModel!.ShowSettings.RegisterHandler(ShowSettings);
                 ViewModel!.ShowBetHistory.RegisterHandler(ShowBetHistory);
@@ -194,6 +195,20 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         window.Title=$"Simulation - {interaction.Input.Bot?.SiteName} - {interaction.Input.Bot.Strategy?.StrategyName}";
         window.Show();
     }
+    private void DoShowHistoricCharts(IInteractionContext<HistoricChartsViewModel, Unit?> interaction)
+    {
+        Window window = new();
+        var view = new HistoricChartsView();
+        view.DataContext = interaction.Input;
+        window.Content = view;
+        window.DataContext = interaction.Input;
+        window.Width = 1100;
+        window.Height = 700;
+        window.Title = $"Historic Charts - {ViewModel?.BotInstance?.SiteName}";
+        window.Show();
+        interaction.SetOutput(null);
+    }
+
     private void DoShowStreakTable(IInteractionContext<StreakTableViewModel, Unit?> interaction)
     {
         Window window = new();

@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             xmlns:vm="using:Gambler.Bot.ViewModels.Common"
+             x:DataType="vm:LiveChartsViewModel"
+             x:Class="Gambler.Bot.Views.Common.LiveChartsView"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+             xmlns:img="https://github.com/projektanker/icons.avalonia">
+    <Grid>
+        <lvc:CartesianChart Series="{Binding Series}"
+                            Title="{Binding Title}"
+                            XAxes="{Binding XAxes}"
+                            YAxes="{Binding YAxes}"
+                            Sections="{Binding Sections}"
+                            LegendPosition="{Binding LegendPosition}" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+            <ComboBox ItemsSource="{x:Static vm:LiveChartsViewModel.ChartOptions}"
+                      SelectedItem="{Binding SelectedChart}"
+                      MinWidth="160"
+                      ToolTip.Tip="Chart to show"/>
+            <Button Command="{Binding FreezeCommand}" IsVisible="{Binding IsLive}">
+                <StackPanel Orientation="Horizontal">
+                    <img:Icon Classes="btnIcon" Value="mdi-pause" />
+                    <TextBlock Text="{Binding FreezeText}"/>
+                </StackPanel>
+            </Button>
+            <Button Command="{Binding ResetCommand}" IsVisible="{Binding IsLive}">
+                <StackPanel Orientation="Horizontal">
+                    <img:Icon Classes="btnIcon" Value="mdi-restore" />
+                    <TextBlock Text="Reset"/>
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

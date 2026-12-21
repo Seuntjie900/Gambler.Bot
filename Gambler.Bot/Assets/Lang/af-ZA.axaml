@@ -11,6 +11,7 @@
     <system:String x:Key="Localization.InstanceView.Menu.Stats">Statistieke</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.Simulate">Simuleer</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.StreakTable">Streeptabel</system:String>
+    <system:String x:Key="Localization.InstanceView.Menu.HistoricCharts">Historiese grafieke</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.BetHistory">Weddenskap Geskiedenis</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.RollVerifier">Rol Verifieerder</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.Settings">Instellings</system:String>

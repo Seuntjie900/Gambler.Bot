@@ -24,10 +24,7 @@ namespace Gambler.Bot.ViewModels.AppSettings
 
         public SQLiteViewModel(ILogger logger):base(logger)
         {
-            if (Portable)
-                FileName = "Gambler.Bot.db";
-            else
-                FileName = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) , "Gambler.Bot","Gambler.Bot.db");
+            FileName = PersonalSettings.DefaultSqlitePath();
         }
 
         public string ConnectionString()
