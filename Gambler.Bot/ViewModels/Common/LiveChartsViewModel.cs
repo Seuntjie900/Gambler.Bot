@@ -331,14 +331,8 @@ namespace Gambler.Bot.ViewModels.Common
         {
             if (bet == null)
                 return;
-            if (!Dispatcher.UIThread.CheckAccess())
-            {
-                if (UISettings.Settings.AsyncUIUpdates)
-                    Dispatcher.UIThread.Post(() => AddBet(bet, maxRoll));
-                else
-                    Dispatcher.UIThread.Invoke(() => AddBet(bet, maxRoll));
+            if (UiThread.Redirect(() => AddBet(bet, maxRoll)))
                 return;
-            }
 
             var buffers = NewBuffers();
             bool zoneChanged = Process(ChartBet.From(bet, clock.Elapsed.TotalSeconds), maxRoll, Enabled ? buffers : null);

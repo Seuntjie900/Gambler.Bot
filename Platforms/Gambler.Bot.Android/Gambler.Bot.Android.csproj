@@ -18,10 +18,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia.Android" Version="11.2.5" />
-    <PackageReference Include="VideoLAN.LibVLC.Android" Version="3.5.3" />
-    <PackageReference Include="WebView.Avalonia.Android" Version="11.0.0.1" />
-    <PackageReference Include="Xamarin.AndroidX.Core.SplashScreen" Version="1.0.1.14" />
+    <PackageReference Include="Avalonia.Android" />
+    <PackageReference Include="VideoLAN.LibVLC.Android" />
+    <PackageReference Include="WebView.Avalonia.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Core.SplashScreen" />
   </ItemGroup>
 
   <ItemGroup>

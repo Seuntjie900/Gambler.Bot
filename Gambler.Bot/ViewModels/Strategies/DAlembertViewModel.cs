@@ -17,6 +17,7 @@ using static IronPython.Modules._ast;
 
 namespace Gambler.Bot.ViewModels.Strategies
 {
+    [EditsStrategy(typeof(Gambler.Bot.Strategies.Strategies.DAlembert))]
     internal class DAlembertViewModel:ViewModelBase, IStrategy
     {
 		private DAlembert _strategy;

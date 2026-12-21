@@ -14,13 +14,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="coverlet.collector" Version="6.0.4">
+    <PackageReference Include="coverlet.collector">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
-    <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.1">
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
@@ -28,10 +28,17 @@
 
   <ItemGroup>
     <Compile Include="..\Gambler.Bot\Classes\Charts\ChartRepaintGate.cs" Link="Linked\ChartRepaintGate.cs" />
+    <Compile Include="..\Gambler.Bot\Classes\UiThread.cs" Link="Linked\UiThread.cs" />
+    <Compile Include="..\Gambler.Bot\Classes\Strategies\StrategyEditors.cs" Link="Linked\StrategyEditors.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- the strategies, to check every one has a view model; plain .NET, no UI -->
+    <ProjectReference Include="..\Gambler.Bot.Strategies\Gambler.Bot.Strategies\Gambler.Bot.Strategies.csproj" />
   </ItemGroup>
 
 </Project>

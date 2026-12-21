@@ -14,6 +14,7 @@ using ShimSkiaSharp;
 
 namespace Gambler.Bot.ViewModels.Strategies
 {
+    [EditsStrategy(typeof(Gambler.Bot.Strategies.Strategies.Martingale))]
     internal class MartingaleViewModel : ViewModelBase, IStrategy
     {
         private Martingale _strategy;

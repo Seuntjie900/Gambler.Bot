@@ -13,9 +13,9 @@
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="GraphQL.Client" Version="6.1.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="9.0.6" />
-    <PackageReference Include="WebSocket4Net" Version="0.15.2" />
+    <PackageReference Include="GraphQL.Client" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="WebSocket4Net" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Gambler.Bot.Common\Gambler.Bot.Common.csproj" />

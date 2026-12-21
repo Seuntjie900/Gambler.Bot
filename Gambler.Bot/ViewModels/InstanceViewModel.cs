@@ -47,6 +47,9 @@ namespace Gambler.Bot.ViewModels
 {
     public class InstanceViewModel : ViewModelBase
     {
+        /// <summary>The strategy view models in this app, found once.</summary>
+        static readonly StrategyEditors StrategyEditors = StrategyEditors.Discover(typeof(InstanceViewModel).Assembly);
+
         private readonly INotificationManager _notificationManager;
         iLiveBet _liveBets;
 
@@ -386,8 +389,11 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             ConsoleVM.AddLine(e.Message);
         }
 
-        private async void BotIns_OnSiteBetFinished(object sender, BetFinisedEventArgs e)
+        private void BotIns_OnSiteBetFinished(object sender, BetFinisedEventArgs e)
         {
+            // one trip to the UI thread per bet: the stats, chart and bet lists below all update there
+            if (UiThread.Redirect(() => BotIns_OnSiteBetFinished(sender, e)))
+                return;
             try
             {
                 if (e.NewBet != null)
@@ -503,42 +509,9 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             AdvancedSettingsVM.BetSettings = botIns.BetSettings;
             ResetSettingsVM.BetSettings = botIns.BetSettings;
             TriggersVM.SetTriggers(botIns.BetSettings?.Triggers);
-            IStrategy tmpStrat = null;
-            //this needs to set the istrategy property to the appropriate viewmodel
-            switch (BotInstance.Strategy?.StrategyName)
-            {
-                case "Martingale":
-                    tmpStrat = new MartingaleViewModel(_logger);
-                    break;
-                case "D'Alembert":
-                    tmpStrat = new DAlembertViewModel(_logger);
-                    break;
-                case "Fibonacci":
-                    tmpStrat = new FibonacciViewModel(_logger);
-                    break;
-                case "Labouchere":
-                    tmpStrat = new LabouchereViewModel(_logger);
-                    break;
-                case "PresetList":
-                    tmpStrat = new PresetListViewModel(_logger);
-                    break;
-                case "ProgrammerLUA":
-                    tmpStrat = new ProgrammerModeLUAViewModel(_logger);
-                    break;
-                case "ProgrammerCS":
-                    tmpStrat = new ProgrammerModeCSViewModel(_logger);
-                    break;
-                case "ProgrammerJS":
-                    tmpStrat = new ProgrammerModeJSViewModel(_logger);
-                    break;
-                case "ProgrammerPython":
-                    tmpStrat = new ProgrammerModePYViewModel(_logger);
-                    break;
-                default:
-                    tmpStrat = null;
-                    break;
-                    ;
-            }
+            // the view model marked [EditsStrategy] for the strategy's type, if there is one
+            IStrategy tmpStrat = BotInstance.Strategy == null ? null
+                : StrategyEditors.Create(BotInstance.Strategy.GetType(), _logger) as IStrategy;
             if (tmpStrat != null)
             {
                 tmpStrat.SetStrategy(BotInstance.Strategy);
@@ -1000,54 +973,18 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         private void Tmp_OnSiteError(object sender, Bot.Common.Events.ErrorEventArgs e)
         {
-            if (!Dispatcher.UIThread.CheckAccess())
-            {
-                if (UISettings.Settings.AsyncUIUpdates)
-                    Dispatcher.UIThread
-                        .Post(
-                            () =>
-                            {
-                                Tmp_OnSiteError(sender, e);
-                            });
-                else
-                    Dispatcher.UIThread
-                        .Invoke(
-                            () =>
-                            {
-                                Tmp_OnSiteError(sender, e);
-                            });
-            }
-            else
-            {
-                StatusMessage = e.Message;
-                ConsoleVM.AddLine(e.Message);
-            }
+            if (UiThread.Redirect(() => Tmp_OnSiteError(sender, e)))
+                return;
+            StatusMessage = e.Message;
+            ConsoleVM.AddLine(e.Message);
         }
 
         private void Tmp_OnSiteNotify(object sender, GenericEventArgs e)
         {
-            if (!Dispatcher.UIThread.CheckAccess())
-            {
-                if (UISettings.Settings.AsyncUIUpdates)
-                    Dispatcher.UIThread
-                        .Post(
-                            () =>
-                            {
-                                Tmp_OnSiteNotify(sender, e);
-                            });
-                else
-                    Dispatcher.UIThread
-                        .Invoke(
-                            () =>
-                            {
-                                Tmp_OnSiteNotify(sender, e);
-                            });
-            }
-            else
-            {
-                StatusMessage = e.Message;
-                ConsoleVM.AddLine(e.Message);
-            }
+            if (UiThread.Redirect(() => Tmp_OnSiteNotify(sender, e)))
+                return;
+            StatusMessage = e.Message;
+            ConsoleVM.AddLine(e.Message);
         }
 
         public void LoadSettings(string Name)

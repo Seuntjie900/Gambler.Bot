@@ -13,6 +13,7 @@ using Gambler.Bot.Common.Games;
 
 namespace Gambler.Bot.ViewModels.Strategies
 {
+    [EditsStrategy(typeof(Gambler.Bot.Strategies.Strategies.PresetList))]
     public class PresetListViewModel : ViewModelBase, IStrategy
     {
         public string[] Options { get; set; } = new string[] { "Step","Reset","Stop" };

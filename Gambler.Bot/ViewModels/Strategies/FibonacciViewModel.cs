@@ -14,6 +14,7 @@ using Gambler.Bot.Common.Games;
 
 namespace Gambler.Bot.ViewModels.Strategies
 {
+    [EditsStrategy(typeof(Gambler.Bot.Strategies.Strategies.Fibonacci))]
     internal class FibonacciViewModel : ViewModelBase, IStrategy
     {
         private Fibonacci _strategy;

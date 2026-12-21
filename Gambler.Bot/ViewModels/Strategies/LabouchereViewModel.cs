@@ -16,6 +16,7 @@ using Gambler.Bot.Common.Games;
 
 namespace Gambler.Bot.ViewModels.Strategies
 {
+    [EditsStrategy(typeof(Gambler.Bot.Strategies.Strategies.Labouchere))]
     internal class LabouchereViewModel:ViewModelBase, IStrategy
     {
 		private Labouchere _strategy;

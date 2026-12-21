@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Gambler.Bot.Classes;
 using Gambler.Bot.ViewModels;
 using Gambler.Bot.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -149,6 +150,9 @@ namespace Gambler.Bot
 
         public override void OnFrameworkInitializationCompleted()
         {
+            // posted updates let the bot carry on at once; invoked ones make it wait for the screen
+            UiThread.Configure(new AvaloniaUiDispatcher(), () => UISettings.Settings?.AsyncUIUpdates ?? false);
+
             var services = new ServiceCollection();
             ConfigureServices(services);
 
