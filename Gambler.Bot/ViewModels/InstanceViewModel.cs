@@ -391,21 +391,33 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         private void BotIns_OnSiteBetFinished(object sender, BetFinisedEventArgs e)
         {
-            // one trip to the UI thread per bet: the stats, chart and bet lists below all update there
-            if (UiThread.Redirect(() => BotIns_OnSiteBetFinished(sender, e)))
+            if (e.NewBet == null)
                 return;
             try
             {
-                if (e.NewBet != null)
-                {
-                    SiteStatsData.StatsUpdated(botIns.SiteStats);
-                    SessionStatsData.StatsUpdated(botIns.Stats);
-                    ChartData.AddBet(e.NewBet, (botIns?.GetCurrentSite() as iDice)?.DiceSettings?.MaxRoll);
-                    genLiveBetView.AddBet(e.NewBet);
+                // copied here, on the betting thread, while they match this bet; shown later, never waited on
+                SiteStatsData.StatsUpdated(botIns.SiteStats);
+                SessionStatsData.StatsUpdated(botIns.Stats);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "BetFinished stats update failed");
+            }
+            decimal? maxRoll = (botIns?.GetCurrentSite() as iDice)?.DiceSettings?.MaxRoll;
+            ShowBet(e.NewBet, maxRoll);
+        }
 
-                    if (LivebetVMs.TryGetValue(e.NewBet.Game, out var liveBetVM))
-                        liveBetVM.AddBet(e.NewBet);
-                }
+        /// <summary>The chart and bet lists: one trip to the UI thread per bet.</summary>
+        void ShowBet(Bot.Common.Games.Bet bet, decimal? maxRoll)
+        {
+            if (UiThread.Redirect(() => ShowBet(bet, maxRoll)))
+                return;
+            try
+            {
+                ChartData.AddBet(bet, maxRoll);
+                genLiveBetView.AddBet(bet);
+                if (LivebetVMs.TryGetValue(bet.Game, out var liveBetVM))
+                    liveBetVM.AddBet(bet);
             }
             catch (Exception ex)
             {

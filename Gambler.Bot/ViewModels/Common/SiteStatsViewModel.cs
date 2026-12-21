@@ -47,7 +47,10 @@ namespace Gambler.Bot.ViewModels.Common
 
         public void StatsUpdated(SiteStats stats)
 		{
-			Stats = CopyHelper.CreateCopy(stats);
+			// copied on the betting thread; the screen update is posted, so the bot never waits for it
+			SiteStats copy = CopyHelper.CreateCopy(stats);
+			if (!Gambler.Bot.Classes.UiThread.RedirectPosted(() => Stats = copy))
+				Stats = copy;
         }
 
 		
