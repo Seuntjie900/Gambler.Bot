@@ -34,9 +34,9 @@ namespace Gambler.Bot.ViewModels.Common
         }
 
 
-        private Gambler.Bot.Strategies.Helpers.Simulation simulation;
+        private Gambler.Bot.Engine.Simulation simulation;
 
-        public Gambler.Bot.Strategies.Helpers.Simulation CurrentSimulation
+        public Gambler.Bot.Engine.Simulation CurrentSimulation
         {
             get { return simulation; }
             set { simulation = value; }
@@ -229,7 +229,7 @@ namespace Gambler.Bot.ViewModels.Common
             {
 
                 SimTimer.Stop();
-                Gambler.Bot.Strategies.Helpers.Simulation tmp = CurrentSimulation;
+                Gambler.Bot.Engine.Simulation tmp = CurrentSimulation;
                 Stats.StatsUpdated(tmp.Stats);
                 long ElapsedMilliseconds = SimTimer.ElapsedMilliseconds;
                 if ((decimal)tmp.Bets != 0)
@@ -264,7 +264,7 @@ namespace Gambler.Bot.ViewModels.Common
                 Dispatcher.UIThread.Invoke(UpdateStats);
             else
             {
-                Gambler.Bot.Strategies.Helpers.Simulation tmp = CurrentSimulation;
+                Gambler.Bot.Engine.Simulation tmp = CurrentSimulation;
                 //Console.WriteLine("Simulation Progress: " + tmp.TotalBetsPlaced + " bets of " + tmp.Bets);
 
                 if (tmp.TotalBetsPlaced > 0)

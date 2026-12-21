@@ -226,9 +226,14 @@ namespace Gambler.Bot.Strategies.Helpers
             ProfitPerBet = Profit / Bets;
             if (!trackBettingSpeed)
                 return;
-            AvgBettingSpeed = Bets / ((RunningTime + (long)(DateTime.Now - StartTime).TotalMilliseconds) / 1000m);
-            ProfitPerHour = ProfitPerBet * (AvgBettingSpeed * 60m * 60m);
-            ProfitPer24Hour = ProfitPerHour * 24m;
+            // no time may have passed yet (e.g. simulated bets in the first millisecond)
+            long elapsedMs = RunningTime + (long)(DateTime.Now - StartTime).TotalMilliseconds;
+            if (elapsedMs > 0)
+            {
+                AvgBettingSpeed = Bets / (elapsedMs / 1000m);
+                ProfitPerHour = ProfitPerBet * (AvgBettingSpeed * 60m * 60m);
+                ProfitPer24Hour = ProfitPerHour * 24m;
+            }
 
             DateTime start = DateTime.Now;
             DateTime end = start;

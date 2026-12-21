@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+
+    <IsPackable>true</IsPackable>
+    <PackageId>Gambler.Bot.Engine</PackageId>
+    <Title>Gambler.Bot.Engine</Title>
+    <Description>The automated betting engine behind Gambler.Bot: one betting pipeline shared by live betting, the simulator and the streak table.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Gambler.Bot.Engine.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Gambler.Bot.Core\Gambler.Bot.Core\Gambler.Bot.Core\Gambler.Bot.Core.csproj" />
+    <ProjectReference Include="..\..\Gambler.Bot.Strategies\Gambler.Bot.Strategies\Gambler.Bot.Strategies.csproj" />
+  </ItemGroup>
+</Project>

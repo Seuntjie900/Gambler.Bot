@@ -4,6 +4,7 @@ using Gambler.Bot.Common.Games.Limbo;
 using Gambler.Bot.Common.Helpers;
 using Gambler.Bot.Common.Interfaces;
 using Gambler.Bot.Strategies.Helpers;
+using Gambler.Bot.Engine;
 using Gambler.Bot.Strategies.Strategies;
 using Gambler.Bot.Strategies.Strategies.Abstractions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -12,7 +13,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Xunit;
 
-namespace Gambler.Bot.Strategies.Tests;
+namespace Gambler.Bot.Engine.Tests;
 
 public class FakeProvablyFair : IProvablyFair
 {
@@ -43,7 +44,7 @@ public class FailingStrategy : BaseStrategy
     public override PlaceBet RunReset(Games game) => null;
 }
 
-public class SimulationReproTests
+public class SimulationTests
 {
     [Fact]
     public void Simulation_RunsBets()

@@ -93,9 +93,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <ProjectReference Include="..\..\Gambler.Bot.Core\Gambler.Bot.Core\Gambler.Bot.Common\Gambler.Bot.Common.csproj" />
-	  <ProjectReference Include="..\..\Gambler.Bot.Core\Gambler.Bot.Core\Gambler.Bot.Core\Gambler.Bot.Core.csproj" />
-	  <ProjectReference Include="..\..\Gambler.Bot.Strategies\Gambler.Bot.Strategies\Gambler.Bot.Strategies.csproj" />
+	  <ProjectReference Include="..\Gambler.Bot.Core\Gambler.Bot.Core\Gambler.Bot.Common\Gambler.Bot.Common.csproj" />
+	  <ProjectReference Include="..\Gambler.Bot.Core\Gambler.Bot.Core\Gambler.Bot.Core\Gambler.Bot.Core.csproj" />
+	  <ProjectReference Include="..\Gambler.Bot.Strategies\Gambler.Bot.Strategies\Gambler.Bot.Strategies.csproj" />
+	  <ProjectReference Include="..\Gambler.Bot.Engine\Gambler.Bot.Engine\Gambler.Bot.Engine.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

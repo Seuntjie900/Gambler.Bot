@@ -1,28 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0</TargetFrameworks>
-    <Version>0.0.0.1</Version>
-	<PackageReadmeFile>README.md</PackageReadmeFile>
-	<PackageLicenseFile>LICENSE</PackageLicenseFile>
-	  <SignAssembly>False</SignAssembly>
-	  <AssemblyOriginatorKeyFile>BotmaSoftwaressc2019.pfx</AssemblyOriginatorKeyFile>
-	  <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-	  <Version>0.0.1-alpha</Version>
-	  <AssemblyVersion>0.0.0.1</AssemblyVersion>
-	  <FileVersion>0.0.0.1</FileVersion>
-	  <Authors>Seuntjie</Authors>
-	  <Company>Botma Software (Pty) ltd.</Company>
-	  <Description>Library for automated betting and different betting strategies using Gambler.Bot.Core</Description>
-	  <PackageProjectUrl>https://github.com/Seuntjie900/Gambler.Bot.Strategies</PackageProjectUrl>
-	  <RepositoryUrl>https://github.com/Seuntjie900/Gambler.Bot.Strategies</RepositoryUrl>
-	  <RepositoryType>Github</RepositoryType>
-	  <PackageTags>Seuntjie Gambling DiceBot Gambler.Bot.Strategies</PackageTags>
-	  <PackageReleaseNotes>Test Release for Nuget - Still in alpha.</PackageReleaseNotes>
-	  <NeutralLanguage>en-GB</NeutralLanguage>
-	  <DelaySign>false</DelaySign>
-	  <Title>Gambler.Bot.Strategies</Title>
-	  <Copyright>Copyright BotmaSoftware 2023</Copyright>
+    <TargetFramework>net8.0</TargetFramework>
+
+    <IsPackable>true</IsPackable>
+    <PackageId>Gambler.Bot.Strategies</PackageId>
+    <Title>Gambler.Bot.Strategies</Title>
+    <Description>Library for automated betting and different betting strategies using Gambler.Bot.Core</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
@@ -37,7 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\Gambler.Bot.Core\LICENSE" Link="LICENSE">
+    <None Include="..\LICENSE" Link="LICENSE">
       <PackagePath>\</PackagePath>
       <Pack>True</Pack>
     </None>

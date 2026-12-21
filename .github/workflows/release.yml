@@ -1,0 +1,236 @@
+# Release pipeline: publishes the NuGet packages and the Velopack desktop release.
+#
+# Runs ONLY when a pull request into master is merged AND the pull request carries the
+# "deploy" label. Merges without the label, closed-but-unmerged PRs and direct pushes do
+# nothing.
+#
+# Version: highest of (GamblerBotBaseVersion in Directory.Build.props, the latest published
+# GitHub release, every version of our packages already on nuget.org) with the patch number + 1.
+# e.g. floor 5.1.0 -> first release 5.1.1. The GitHub release created at the end tags the merge commit with
+# that version, so the next run continues from there.
+#
+# Required repository secrets:
+#   NUGET_API_KEY            nuget.org API key with push rights for Gambler.Bot.*
+#   AVALONIA_FEED_USERNAME   Avalonia Accelerate NuGet feed username
+#   AVALONIA_FEED_PASSWORD   Avalonia Accelerate NuGet feed password / token
+#   AVALONIA_LICENSE_KEY     Avalonia Accelerate licence key (MSBuild property AvaAcc)
+#   ACTIPRO_LICENSEE         Actipro licensee name
+#   ACTIPRO_LICENSE_KEY      Actipro licence key
+
+name: Release
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [master]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  VPK_VERSION: 0.0.1298   # keep in step with the Velopack package in Gambler.Bot.csproj
+  PACK_ID: Gambler.Bot
+  LIBRARY_PROJECTS: >-
+    Gambler.Bot.Core/Gambler.Bot.Core/Gambler.Bot.Common/Gambler.Bot.Common.csproj
+    Gambler.Bot.Core/Gambler.Bot.Core/Gambler.Bot.Core/Gambler.Bot.Core.csproj
+    Gambler.Bot.Strategies/Gambler.Bot.Strategies/Gambler.Bot.Strategies.csproj
+    Gambler.Bot.Engine/Gambler.Bot.Engine/Gambler.Bot.Engine.csproj
+  NUGET_PACKAGE_IDS: gambler.bot.common gambler.bot.core gambler.bot.strategies gambler.bot.engine
+
+jobs:
+  version:
+    name: Work out version
+    if: github.event.pull_request.merged == true && contains(github.event.pull_request.labels.*.name, 'deploy')
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      sha: ${{ github.event.pull_request.merge_commit_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+          fetch-tags: true
+
+      - id: next
+        name: Next version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          semver='^[0-9]+\.[0-9]+\.[0-9]+$'
+
+          base=$(sed -n 's:.*<GamblerBotBaseVersion>\(.*\)</GamblerBotBaseVersion>.*:\1:p' Directory.Build.props)
+          echo "Base version from Directory.Build.props: $base"
+          candidates=("$base")
+
+          # Published GitHub releases (not raw git tags: the repo has stray tags such as 5.0.245
+          # that were never released and would otherwise push the version far ahead).
+          releases=$(gh api "repos/${{ github.repository }}/releases" --paginate --jq '.[] | select(.draft == false) | .tag_name' | grep -E "$semver" || true)
+          echo "Latest GitHub release: $(echo "$releases" | sort -V | tail -1)"
+          while read -r tag; do [ -n "$tag" ] && candidates+=("$tag"); done <<< "$releases"
+
+          for id in $NUGET_PACKAGE_IDS; do
+            if json=$(curl -sf "https://api.nuget.org/v3-flatcontainer/$id/index.json"); then
+              latest=$(echo "$json" | jq -r '.versions[]' | grep -E "$semver" | sort -V | tail -1 || true)
+              echo "nuget.org $id: ${latest:-none}"
+              [ -n "$latest" ] && candidates+=("$latest")
+            else
+              echo "nuget.org $id: not published yet"
+            fi
+          done
+
+          current=$(printf '%s\n' "${candidates[@]}" | sort -V | tail -1)
+          IFS=. read -r major minor patch <<< "$current"
+          next="$major.$minor.$((patch + 1))"
+
+          if git rev-parse -q --verify "refs/tags/$next" >/dev/null; then
+            echo "::error::Tag $next already exists"; exit 1
+          fi
+          echo "Current: $current  ->  releasing: $next"
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+          echo "### Releasing $next" >> "$GITHUB_STEP_SUMMARY"
+
+  test:
+    name: Unit tests
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      # Gambler.Bot.Core.Tests is not run here: it logs in to live casino sites with real accounts.
+      - run: dotnet test Gambler.Bot.Strategies/Gambler.Bot.Strategies.Tests -c Release
+      - run: dotnet test Gambler.Bot.Engine/Gambler.Bot.Engine.Tests -c Release
+
+  nuget:
+    name: Publish NuGet packages
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Pack
+        shell: bash
+        run: |
+          for p in $LIBRARY_PROJECTS; do
+            dotnet pack "$p" -c Release -p:Version=${{ needs.version.outputs.version }} -o out
+          done
+          ls -l out
+      - name: Push
+        # --skip-duplicate lets a failed run be re-run without failing on packages that already went up.
+        run: dotnet nuget push "out/*.nupkg" --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+  desktop:
+    name: Desktop ${{ matrix.rid }}
+    needs: [version, test]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { os: windows-latest, rid: win-x64,     exe: Gambler.Bot.Desktop.exe, extra: '--icon Platforms/Gambler.Bot.Desktop/app.ico' }
+          - { os: ubuntu-latest,  rid: linux-x64,   exe: Gambler.Bot.Desktop,     extra: '' }
+          - { os: macos-latest,   rid: osx-x64,     exe: Gambler.Bot.Desktop,     extra: '' }
+          - { os: macos-latest,   rid: osx-arm64,   exe: Gambler.Bot.Desktop,     extra: '' }
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Avalonia Accelerate feed credentials
+        shell: pwsh
+        run: dotnet nuget update source avalonia-accelerate --configfile nuget.config --username "${{ secrets.AVALONIA_FEED_USERNAME }}" --password "${{ secrets.AVALONIA_FEED_PASSWORD }}" --store-password-in-clear-text
+
+      - name: Inject Actipro licence
+        shell: pwsh
+        env:
+          ACTIPRO_LICENSEE: ${{ secrets.ACTIPRO_LICENSEE }}
+          ACTIPRO_LICENSE_KEY: ${{ secrets.ACTIPRO_LICENSE_KEY }}
+        run: |
+          $path = 'Platforms/Gambler.Bot.Desktop/Program.cs'
+          $src = Get-Content $path -Raw
+          $src = $src.Replace('config.GetValue<string>("ActiproLicense:Licensee")', '"' + $env:ACTIPRO_LICENSEE + '"')
+          $src = $src.Replace('config.GetValue<string>("ActiproLicense:LisenceKey")', '"' + $env:ACTIPRO_LICENSE_KEY + '"')
+          Set-Content -Path $path -Value $src -NoNewline
+
+      - name: Publish
+        shell: bash
+        env:
+          AvaAcc: ${{ secrets.AVALONIA_LICENSE_KEY }}
+        run: >-
+          dotnet publish Platforms/Gambler.Bot.Desktop/Gambler.Bot.Desktop.csproj
+          -c Release -r ${{ matrix.rid }} --self-contained true
+          -p:Version=$VERSION -o publish
+
+      - name: Install vpk
+        run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
+
+      - name: Download previous release (for delta packages)
+        shell: bash
+        run: vpk download github --repoUrl "${{ github.server_url }}/${{ github.repository }}" --channel ${{ matrix.rid }} --token "${{ secrets.GITHUB_TOKEN }}" || echo "No previous release for ${{ matrix.rid }}"
+
+      - name: Pack
+        shell: bash
+        run: >-
+          vpk pack --packId $PACK_ID --packVersion $VERSION --packDir publish
+          --mainExe ${{ matrix.exe }} --channel ${{ matrix.rid }} --runtime ${{ matrix.rid }} ${{ matrix.extra }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: releases-${{ matrix.rid }}
+          path: Releases
+          retention-days: 7
+
+  github-release:
+    name: Publish GitHub release
+    needs: [version, nuget, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+      - run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: releases-*
+      # Uploaded one channel at a time so they all merge into a single release (and tag).
+      - name: Upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          for rid in win-x64 linux-x64 osx-x64 osx-arm64; do
+            vpk upload github --outputDir "releases-$rid" --channel "$rid" \
+              --repoUrl "${{ github.server_url }}/${{ github.repository }}" \
+              --token "${{ secrets.GITHUB_TOKEN }}" \
+              --tag "$VERSION" --releaseName "$PACK_ID $VERSION" \
+              --targetCommitish "${{ needs.version.outputs.sha }}" \
+              --merge --publish
+          done
