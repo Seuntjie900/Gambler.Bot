@@ -10,7 +10,7 @@ using Gambler.Bot.Core.Helpers;
 using Gambler.Bot.Core.Sites;
 using Gambler.Bot.Core.Sites.Classes;
 using Gambler.Bot.Core.SiteClient;
-using Gambler.Bot.Core.Storage;
+using Gambler.Bot.Storage;
 using Gambler.Bot.Engine;
 using Gambler.Bot.Engine.Executors;
 using Gambler.Bot.Helpers;
@@ -56,7 +56,17 @@ namespace Gambler.Bot.Classes
         }
 
 
-        public BotContext DBInterface { get; private set; }
+        /// <summary>The database settings in use, or null when bets are not stored.</summary>
+        public StorageSettings Storage { get; private set; }
+
+        /// <summary>Reads stored bets, or null when bets are not stored.</summary>
+        public BetHistory History { get; private set; }
+
+        /// <summary>Where bets and stats are saved. Never blocks betting.</summary>
+        public IBetStore BetStore { get; private set; } = NullBetStore.Instance;
+
+        // the details of every site found, for the database's Sites table
+        static readonly List<SiteDetails> siteDetails = new List<SiteDetails>();
 
         string LastCountedBetGuid = null;
 
@@ -166,11 +176,7 @@ namespace Gambler.Bot.Classes
                                 url = SiteInst.SiteURL;
                                 Sites.Add(new SitesList { Name = SiteInst.SiteName, Currencies = currenices, SupportedGames = games, URL = url }.SetType(x));
 
-                                if (DBInterface != null)
-                                {
-                                    DBInterface.Sites.Add(SiteInst.SiteDetails);
-
-                                }
+                                siteDetails.Add(SiteInst.SiteDetails);
                             }
                             catch (Exception e)
                             {
@@ -183,22 +189,7 @@ namespace Gambler.Bot.Classes
                 }
                 _Logger?.LogInformation("Populated Sites");
 
-                if (DBInterface != null)
-                {
-                    try
-                    {
-                        _Logger?.LogInformation("Updating Sites Table");
-                        DBInterface.SaveChanges();
-                    }
-                    catch (Exception ex)
-                    {
-                        _Logger?.LogError(ex.ToString());
-                    }
-                }
-                else
-                {
-                    _Logger?.LogInformation("Not Updating Sites Table");
-                }
+                RegisterSites();
             }
             return Sites.ToArray();  
         }
@@ -811,25 +802,8 @@ namespace Gambler.Bot.Classes
         /// </summary>
         void SaveStats()
         {
-            if (DBInterface == null || Stats == null)
-                return;
-            if (Stats.SessionStatsId <= 0)
-            {
-                DBInterface.Add(Stats);
-            }
-            else if (DBInterface.Entry(Stats).State == Microsoft.EntityFrameworkCore.EntityState.Detached)
-            {
-                DBInterface.Attach(Stats);
-                DBInterface.Entry(Stats).State = Microsoft.EntityFrameworkCore.EntityState.Modified;
-            }
-            try
-            {
-                DBInterface.SaveChanges();
-            }
-            catch (Exception e)
-            {
-                _Logger.LogError(e.ToString());
-            }
+            if (Stats != null)
+                BetStore.Save(Stats);
         }
 
         /// <summary>
@@ -910,20 +884,8 @@ namespace Gambler.Bot.Classes
         /// <summary>Saves a placed bet, makes it the most recent bet and tells the UI.</summary>
         void RecordBet(Bet bet)
         {
-            try
-            {
-                if (DBInterface != null)
-                {
-                    DBInterface.Add(bet);
-                    DBInterface.SaveChanges();
-                    if (Stats?.Bets % 100 == 0)
-                        DBInterface.ChangeTracker.Clear();
-                }
-            }
-            catch (Exception ex)
-            {
-                _Logger?.LogError(ex.ToString());
-            }
+            // queued: the store writes in the background, so the database never holds up betting
+            BetStore.Save(bet);
             MostRecentBet = bet;
             OnSiteBetFinished?.Invoke(CurrentSite, new BetFinisedEventArgs(bet));
         }
@@ -1089,36 +1051,86 @@ namespace Gambler.Bot.Classes
                     OnSiteNotify?.Invoke(this, new GenericEventArgs { Message="Failed to open KeePass Database." });
                 }
             }
+            OpenStorage(StorageSettings.From(tmp.Provider, tmp.GetConnectionString(pw)));
+            LoadEmailProvider(InstanceViewModel.SettingsDirectory);
+        }
+
+        /// <summary>
+        /// Switches to the given database: sets it up, starts a writer for it and registers the
+        /// known sites. Anything the previous writer still had queued is written first. With
+        /// storage off, or if the database cannot be opened, nothing is saved.
+        /// </summary>
+        void OpenStorage(StorageSettings settings)
+        {
+            IBetStore previous = BetStore;
+            BetStore = NullBetStore.Instance;
+            Storage = null;
+            History = null;
+            _ = CloseStoreAsync(previous);
+            if (!settings.Enabled)
+            {
+                _Logger?.LogInformation("Bet storage is off");
+                return;
+            }
             try
             {
-                _Logger?.LogInformation("Attempting DB Interface Creation: {DBProvider}", PersonalSettings.Provider);
-                if (PersonalSettings.Provider != "None")
-                {
-                    DBInterface = new BotContext(_Logger);//create a bot context here. 
-
-                    DBInterface.Settings = PersonalSettings;
-                    //if (!DBInterface.Database.EnsureCreated())
-                    {
-                        try
-                        {
-                            DBInterface.Database.Migrate();
-                        }
-                        catch (Exception e)
-                        {
-                            _Logger?.LogError(e.ToString());
-                        }
-                    }
-                    _Logger?.LogInformation("DB Interface Created: {DBProvider}", PersonalSettings.Provider);
-                }
-                else
-                    DBInterface = null;
+                _Logger?.LogInformation("Opening bet storage: {DBProvider}", settings.Provider);
+                settings.Initialise();
+                Storage = settings;
+                History = new BetHistory(settings);
+                var writer = new BetWriter(settings, _Logger);
+                writer.Error += (s, e) => OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = e.Message });
+                BetStore = writer;
+                RegisterSites();
+                _Logger?.LogInformation("Bet storage open: {DBProvider}", settings.Provider);
             }
             catch (Exception e)
             {
-                _Logger?.LogError(e.ToString()); 
-                DBInterface = null;
+                _Logger?.LogError(e, "Could not open bet storage; bets will not be saved.");
+                OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = "Could not open bet storage; bets will not be saved: " + e.Message });
+                Storage = null;
+                History = null;
             }
-            LoadEmailProvider(InstanceViewModel.SettingsDirectory);
+        }
+
+        async Task CloseStoreAsync(IBetStore store)
+        {
+            try
+            {
+                await store.DisposeAsync();
+            }
+            catch (Exception e)
+            {
+                _Logger?.LogError(e, "Closing bet storage failed");
+            }
+        }
+
+        /// <summary>Writes everything still queued and closes the database. Call when the app closes.</summary>
+        public async Task CloseStorageAsync()
+        {
+            // let a running session finish its last bet and stats, so they are queued before the store closes
+            Task running = RunningTask;
+            if (running != null)
+                await Task.WhenAny(running, Task.Delay(TimeSpan.FromSeconds(10)));
+            IBetStore store = BetStore;
+            BetStore = NullBetStore.Instance;
+            await CloseStoreAsync(store);
+        }
+
+        /// <summary>Adds the sites the bot knows to the database, if missing.</summary>
+        void RegisterSites()
+        {
+            if (History == null || siteDetails.Count == 0)
+                return;
+            try
+            {
+                int added = History.RegisterSites(siteDetails);
+                _Logger?.LogInformation("Registered {Count} new sites in storage", added);
+            }
+            catch (Exception e)
+            {
+                _Logger?.LogError(e, "Registering sites in storage failed");
+            }
         }
 
         void LoadEmailProvider(string SettingsFolder)

@@ -3,6 +3,7 @@ using Gambler.Bot.Common.Games;
 using Gambler.Bot.Common.Games.Dice;
 using Gambler.Bot.Common.Helpers;
 using Gambler.Bot.Core.Storage;
+using Gambler.Bot.Storage;
 using Gambler.Bot.Strategies.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -126,9 +127,9 @@ namespace Gambler.Bot.ViewModels.Common
         public ICommand CancelCommand { get; }
         public ICommand RefreshFiltersCommand { get; }
 
-        bool StorageOff => bot?.PersonalSettings == null || bot.PersonalSettings.Provider == "None";
+        bool StorageOff => bot?.Storage == null;
 
-        BotContext NewContext() => new BotContext(_logger) { Settings = bot.PersonalSettings };
+        BotContext NewContext() => bot.Storage.CreateContext();
 
         /// <summary>Fills the site, currency and session lists from storage.</summary>
         public async Task LoadFilterOptions()
@@ -140,6 +141,7 @@ namespace Gambler.Bot.ViewModels.Common
             }
             try
             {
+                await bot.BetStore.FlushAsync();
                 var (sites, currencies, stored) = await Task.Run(() =>
                 {
                     using var db = NewContext();
@@ -226,6 +228,8 @@ namespace Gambler.Bot.ViewModels.Common
             Status = "Loading bets…";
             try
             {
+                // bets are saved in the background: make sure the latest ones are in the database first
+                await bot.BetStore.FlushAsync(token);
                 var filter = new Filter(SelectedSite, SelectedGame, SelectedCurrency, SelectedSession,
                     FromDate, ToDate, (long)(LastBets ?? 0));
                 var bets = await Task.Run(() => Query(filter, token), token);

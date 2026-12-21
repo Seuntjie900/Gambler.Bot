@@ -24,6 +24,12 @@ namespace Gambler.Bot.Strategies.Helpers
             RunningTime = 0;
             this.Simulation = Simulation;
         }
+        /// <summary>
+        /// A copy of the stats as they are now, for saving while the bot keeps updating the original.
+        /// Collections are shared with the original, so read only the copy's plain values.
+        /// </summary>
+        public SessionStats Snapshot() => (SessionStats)MemberwiseClone();
+
         [Key]
         public int SessionStatsId { get; set; }
 

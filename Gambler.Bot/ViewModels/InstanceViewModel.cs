@@ -1090,6 +1090,9 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         public void OnClosing()
         {
             botIns.StopStrategy("Application Closing");
+            // write the bets still queued before the app goes; a slow database gets 15 seconds
+            if (!Task.Run(botIns.CloseStorageAsync).Wait(TimeSpan.FromSeconds(15)))
+                _logger.LogWarning("Bet storage did not finish writing before the app closed.");
             botIns.Disconnect();
             siteClientFactory?.Dispose();
             BypassSession?.Dispose();
@@ -1502,7 +1505,8 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             BetHistoryViewModel settingsControl = new BetHistoryViewModel(_logger);
             settingsControl.Site = botIns?.SiteName;
             settingsControl.Game = botIns.CurrentGame;
-            settingsControl.Context = botIns.DBInterface;
+            await botIns.BetStore.FlushAsync();
+            settingsControl.History = botIns.History;
 
             await ShowBetHistory.Handle(settingsControl);
         }
