@@ -328,3 +328,5 @@ ASALocalRun/
 
 # MFractors (Xamarin productivity tool) working folder 
 .mfractor/
+/Gambler.Bot.Core/Gambler.Bot.Core/Sites/Bspin.cs
+/Gambler.Bot.Core/Gambler.Bot.Core.Tests/SiteClient/BspinTests.cs
