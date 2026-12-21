@@ -3,6 +3,7 @@ using Gambler.Bot.Common.Events;
 using Gambler.Bot.Common.Games;
 using Gambler.Bot.Common.Games.Crash;
 using Gambler.Bot.Common.Games.Dice;
+using Gambler.Bot.Common.Games.Handlers;
 using Gambler.Bot.Common.Games.HiLo;
 using Gambler.Bot.Common.Games.Limbo;
 using Gambler.Bot.Common.Games.Plinko;
@@ -387,83 +388,20 @@ namespace Gambler.Bot.Core.Sites
         #region Betting methods
         public async Task <Bet> PlaceBet(PlaceBet BetDetails)
         {
-            Bet result = null;
-            await Task.Run(async () =>
+            IGameHandler handler = BetDetails == null ? null : GameHandlers.TryGet(BetDetails.Game);
+            if (handler == null || !handler.IsSupportedBy(this))
             {
-                if (BetDetails is PlaceDiceBet dicebet && this is iDice DiceSite)
-                {
-                    if (dicebet.Amount < 0)
-                    {
-                        callError("Bet cannot be < 0.", false, ErrorType.BetTooLow);
-                        return;
-                    }
-                    else if (dicebet.Chance <= 0)
-                    {
-                        callError("Chance to win must be > 0", false, ErrorType.InvalidBet);
-                        return;
-                    }
-                    callNotify($"Placing Dice Bet: {dicebet.Amount:0.00######} at {dicebet.Chance:0.0000}% chance to win, {(dicebet.High ? "High" : "Low")}");
-                    result = await DiceSite.PlaceDiceBet(dicebet);
-                }
-                if (BetDetails is PlaceCrashBet crashBet && this is iCrash crashsite)
-                {
-                    if (crashBet.Amount < 0)
-                    {
-                        callError("Bet cannot be < 0.", false, ErrorType.BetTooLow);
-                        return;
-                    }
-                    result = await crashsite.PlaceCrashBet(BetDetails as PlaceCrashBet);
-                }
-                if (BetDetails is PlacePlinkoBet plinkoBet && this is iPlinko PlinkoSite)
-                {
-                    if (plinkoBet.Amount < 0)
-                    {
-                        callError("Bet cannot be < 0.", false, ErrorType.BetTooLow);
-                        return;
-                    }
-                    result = await PlinkoSite.PlacePlinkoBet(BetDetails as PlacePlinkoBet);
-                }
-                if (BetDetails is PlaceRouletteBet rouletteBet && this is iRoulette RouletteSite)
-                {
-                    if (rouletteBet.Amount < 0)
-                    {
-                        callError("Bet cannot be < 0.", false, ErrorType.BetTooLow);
-                        return;
-                    }
-                    result = await RouletteSite.PlaceRouletteBet(BetDetails as PlaceRouletteBet);
-                }
-                if (BetDetails is PlaceLimboBet limbobet && this is iLimbo limbosite)
-                {
-                    if (limbobet.Amount < 0)
-                    {
-                        callError("Bet cannot be < 0.", false, ErrorType.BetTooLow);
-                        return;
-                    }
-                    callNotify($"Placing Limbo Bet: {limbobet.Amount:0.00######} with {limbobet.Payout:0.0000} payout");
-                    result = await limbosite.PlaceLimboBet(limbobet);
-                }
-                if (BetDetails is PlaceTwistBet twistbet && this is iTwist twistsite)
-                {
-                    if (twistbet.Amount < 0)
-                    {
-                        callError("Bet cannot be < 0.", false, ErrorType.BetTooLow);
-                        return;
-                    }
-                    callNotify($"Placing Twist Bet: {twistbet.Amount:0.00######} with {twistbet.Chance:0.0000}% payout");
-                    result = await twistsite.PlaceTwistBet(twistbet);
-                }
-                if (BetDetails is PlaceRangeDiceBet rangeBet && this is iRangeDice rangeSite)
-                {
-                    if (rangeBet.Amount < 0)
-                    {
-                        callError("Bet cannot be < 0.", false, ErrorType.BetTooLow);
-                        return;
-                    }
-                    result = await rangeSite.PlaceRangeDiceBet(rangeBet);
-                }
-            });
-            return result;
-        } 
+                callError($"{BetDetails?.Game.ToString() ?? "This game"} is not supported by {GetType().Name}.", false, ErrorType.NotImplemented);
+                return null;
+            }
+            if (handler.Validate(BetDetails) is (ErrorType type, string message))
+            {
+                callError(message, false, type);
+                return null;
+            }
+            callNotify($"Placing {handler.Describe(BetDetails)}");
+            return await Task.Run(() => handler.PlaceAsync(this, BetDetails));
+        }
         
       
         #endregion

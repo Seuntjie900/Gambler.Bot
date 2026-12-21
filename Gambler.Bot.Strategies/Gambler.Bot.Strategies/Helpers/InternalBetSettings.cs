@@ -1,4 +1,5 @@
 ﻿using Gambler.Bot.Common.Games;
+using Gambler.Bot.Common.Games.Handlers;
 using Gambler.Bot.Common.Games.Dice;
 using Gambler.Bot.Common.Games.Twist;
 using Gambler.Bot.Common.Helpers;
@@ -443,13 +444,11 @@ namespace Gambler.Bot.Strategies.Helpers
         public bool CheckHighLow(Bet NewBet, bool win, SessionStats Stats, out bool NewHigh, SiteStats siteStats)
         {
             NewHigh = false;
-            bool High = false;
-            if (NewBet is DiceBet db)
-                High = db.High;
-            else if (NewBet is TwistBet twistBet)
-                High = twistBet.High;
-            else
-                return false; //not supported bet type
+            // only games with a high/low direction can switch it
+            bool? currentHigh = GameHandlers.TryGet(NewBet.Game)?.GetHigh(NewBet);
+            if (currentHigh == null)
+                return false;
+            bool High = currentHigh.Value;
 
             if (EnableSwitchWins && SwitchWins > 0 && Stats.Wins % SwitchWins == 0 && win)
             {

@@ -1,4 +1,5 @@
 using Gambler.Bot.Common.Games;
+using Gambler.Bot.Common.Games.Handlers;
 using Gambler.Bot.Common.Games.Dice;
 using Gambler.Bot.Common.Games.Limbo;
 using Gambler.Bot.Common.Games.Twist;
@@ -71,23 +72,10 @@ namespace Gambler.Bot.Engine
                     CumulativeProfit = profit,
                     Balance = executor.Balance,
                 };
-                switch (e.Bet)
-                {
-                    case DiceBet d:
-                        result.Chance = d.Chance;
-                        result.High = d.High;
-                        result.Payout = d.Chance > 0 ? (100m - ((DiceConfig)config).Edge) / d.Chance : null;
-                        break;
-                    case TwistBet t:
-                        result.Chance = t.Chance;
-                        result.High = t.High;
-                        result.Payout = t.Chance > 0 ? (100m - ((TwistConfig)config).Edge) / t.Chance : null;
-                        break;
-                    case LimboBet l:
-                        result.Payout = l.Payout;
-                        result.Chance = l.Payout > 0 ? (100m - ((LimboConfig)config).Edge) / l.Payout : null;
-                        break;
-                }
+                IGameHandler handler = GameHandlers.For(e.Bet);
+                result.Chance = handler.ChanceToWin(e.Bet, config);
+                result.Payout = handler.Payout(e.Bet, config);
+                result.High = handler.GetHigh(e.Bet);
                 var notes = new List<string>();
                 if (executor.Balance < 0)
                     notes.Add("Balance below 0");

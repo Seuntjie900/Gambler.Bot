@@ -146,16 +146,7 @@ namespace Gambler.Bot.Strategies.Strategies
                         Lastbet = LabList[0] + LabList[LabList.Count - 1];
                 }
             }
-            if (PreviousBet is DiceBet diceb && PreviousBet.Game == Games.Dice)
-                return new PlaceDiceBet(Lastbet, High, diceb.Chance);
-            if (PreviousBet is LimboBet limbob && PreviousBet.Game == Games.Limbo)
-                return new PlaceLimboBet(Lastbet, limbob.Payout);
-            if (PreviousBet is TwistBet twistbet && PreviousBet.Game == Games.Twist)
-                return new PlaceTwistBet(Lastbet, High, twistbet.Chance);
-            if (PreviousBet is CrashBet crashb && PreviousBet.Game == Games.Crash)
-                return new PlaceCrashBet(Lastbet, crashb.Payout);
-            else 
-                throw new NotImplementedException("Strategy does not support this game.");
+            return RepeatBet(PreviousBet, Lastbet, High);
         }
 
         public override PlaceBet RunReset(Games Game)
@@ -167,19 +158,7 @@ namespace Gambler.Bot.Strategies.Strategies
             else if (LabList.Count > 1)
                 Amount= LabList[0] + LabList[LabList.Count - 1];
             High = starthigh;
-            if (Game == Games.Dice)
-                return new PlaceDiceBet(Amount, High, Chance);
-            if (Game == Games.Limbo)
-                return new PlaceLimboBet(Amount, (100 - Config.Edge) / Chance);
-            if (Game == Games.Twist)
-            {
-                return new PlaceTwistBet((decimal)Amount, High, Chance);
-            }
-            if (Game == Games.Crash)
-            {
-                return new PlaceCrashBet((decimal)Amount, Chance);
-            }
-            else throw new NotImplementedException("Strategy does not support this game");
+            return CreateBet(Game, Amount, Chance, High);
            
         }
 

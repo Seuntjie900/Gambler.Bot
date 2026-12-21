@@ -258,21 +258,8 @@ namespace Gambler.Bot.Strategies.Strategies
         }
 
         protected virtual PlaceBet CreatePlaceBet(Bet previousBet, decimal amount)
-        {
-            if (previousBet is DiceBet && previousBet.Game == Games.Dice)
-                return new PlaceDiceBet(amount, High, Chance);
-
-            if (previousBet is LimboBet && previousBet.Game == Games.Limbo)
-                return new PlaceLimboBet(amount, (100 - Config.Edge) / Chance);
-
-            if (previousBet is TwistBet twistBet && previousBet.Game == Games.Twist)
-                return new PlaceTwistBet(amount, High, twistBet.Chance);
-
-            if (previousBet is CrashBet crashBet && previousBet.Game == Games.Crash)
-                return new PlaceCrashBet(amount, crashBet.Payout);
-
-            throw new NotImplementedException("Strategy does not support this game.");
-        }
+            // the strategy's own chance (it may change it after streaks), for whatever game was played
+            => CreateBet(previousBet.Game, amount, Chance, High);
 
         public override PlaceBet RunReset(Games Game)
         {
@@ -281,23 +268,7 @@ namespace Gambler.Bot.Strategies.Strategies
             Chance = BaseChance;
             Multiplier = BaseMultiplier;
             WinMultiplier = WinBaseMultiplier;
-            if (Game == Games.Dice)
-            {
-                return new PlaceDiceBet((decimal)MinBet, High, (decimal)Chance);
-            }
-            if (Game == Games.Limbo)
-            {
-                return new PlaceLimboBet((decimal)MinBet, (100-Config.Edge) / (decimal)Chance);
-            }
-            if (Game == Games.Twist)
-            {
-                return new PlaceTwistBet((decimal)MinBet, High, Chance);
-            }            
-            if (Game == Games.Crash)
-            {
-                return new PlaceCrashBet((decimal)MinBet, Chance);
-            }
-            else throw new NotImplementedException("Strategy does not support this game");
+            return CreateBet(Game, MinBet, Chance, High);
         }
 
      

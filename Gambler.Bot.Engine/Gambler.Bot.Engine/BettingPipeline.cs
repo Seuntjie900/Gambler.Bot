@@ -1,4 +1,5 @@
 using Gambler.Bot.Common.Games;
+using Gambler.Bot.Common.Games.Handlers;
 using Gambler.Bot.Common.Games.Dice;
 using Gambler.Bot.Common.Games.RangeDice;
 using Gambler.Bot.Common.Games.Twist;
@@ -215,19 +216,7 @@ namespace Gambler.Bot.Engine
         /// between inside and outside the range.
         /// </summary>
         public static void SetDirection(PlaceBet bet, bool high)
-        {
-            switch (bet)
-            {
-                case PlaceDiceBet dice: dice.High = high; break;
-                case PlaceTwistBet twist: twist.High = high; break;
-                case PlaceRangeDiceBet range:
-                    if (range.Type == RangeDiceType.Out)
-                        range.Type = RangeDiceType.In;
-                    else if (range.Type == RangeDiceType.In)
-                        range.Type = RangeDiceType.Out;
-                    break;
-            }
-        }
+            => GameHandlers.TryGet(bet.Game)?.SetDirection(bet, high);
 
         /// <summary>Clamps the bet amount to the enabled min/max bet settings.</summary>
         public static void ApplyBetLimits(PlaceBet bet, InternalBetSettings settings)

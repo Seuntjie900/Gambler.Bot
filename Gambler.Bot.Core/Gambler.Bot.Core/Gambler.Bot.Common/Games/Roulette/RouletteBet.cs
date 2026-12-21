@@ -26,6 +26,10 @@ namespace Gambler.Bot.Common.Games.Roulette
 
     public class PlaceRouletteBet : PlaceBet
     {
+        public PlaceRouletteBet()
+        {
+            Game = Games.Roulette;
+        }
     }
 
     public interface iRoulette

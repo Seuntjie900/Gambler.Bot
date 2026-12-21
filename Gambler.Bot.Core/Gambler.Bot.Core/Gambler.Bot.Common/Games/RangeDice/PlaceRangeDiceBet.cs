@@ -10,7 +10,7 @@ public class PlaceRangeDiceBet : PlaceBet
 
     public PlaceRangeDiceBet()
     {
-        
+        Game = Games.RangeDice;
     }
 
     public PlaceRangeDiceBet(RangeDiceType type, decimal amount, decimal min, decimal max, string guid):this(type,amount, min, max)

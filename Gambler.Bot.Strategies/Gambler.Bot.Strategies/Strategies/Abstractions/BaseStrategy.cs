@@ -1,5 +1,6 @@
 ﻿using Gambler.Bot.Strategies.Helpers;
 using Gambler.Bot.Common.Games;
+using Gambler.Bot.Common.Games.Handlers;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Threading;
@@ -49,20 +50,21 @@ namespace Gambler.Bot.Strategies.Strategies.Abstractions
             return null;
         }
 
-        protected PlaceBet CreateEmptyPlaceBet(Games game)
-        {
-            switch (game)
-            {
-                case Games.Dice:
-                    return new PlaceDiceBet(0, false, 0);                    
-                case Games.Limbo:
-                    return new PlaceLimboBet(0, 0);
-                case Games.Twist:
-                    return new PlaceTwistBet(0, false, 0);
-              
-            };
-            return null;
-        }
+        /// <summary>A blank bet of the game for scripts to fill in, or null if scripts cannot bet on it.</summary>
+        protected PlaceBet CreateEmptyPlaceBet(Games game) => GameHandlers.TryGet(game)?.CreateEmpty();
+
+        /// <summary>
+        /// A bet of the game from the strategy's settings: amount, chance to win in percent and
+        /// direction. Games paid by multiplier (limbo, crash) get the payout for that chance.
+        /// </summary>
+        /// <exception cref="NotSupportedException">The game cannot be bet on this way.</exception>
+        protected PlaceBet CreateBet(Games game, decimal amount, decimal chance, bool high)
+            => GameHandlers.For(game).Create(amount, chance, high, Config);
+
+        /// <summary>The previous bet again (same chance or payout) with a new amount and direction.</summary>
+        /// <exception cref="NotSupportedException">The game cannot be bet on this way.</exception>
+        protected PlaceBet RepeatBet(Bet previous, decimal amount, bool high)
+            => GameHandlers.For(previous).Repeat(previous, amount, high);
 
         protected abstract PlaceBet NextBet(Bet PreviousBet, bool Win);
 

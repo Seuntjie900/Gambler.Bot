@@ -64,37 +64,13 @@ namespace Gambler.Bot.Strategies.Strategies
             if (Lastbet < MinBet)
                 Lastbet = MinBet;
 
-            if (PreviousBet is DiceBet diceb && PreviousBet.Game== Games.Dice)
-                return new PlaceDiceBet(Lastbet, High, diceb.Chance);
-            if (PreviousBet is LimboBet limbob && PreviousBet.Game == Games.Limbo)
-                return new PlaceLimboBet(Lastbet, limbob.Payout);
-            if (PreviousBet is TwistBet twistbet && PreviousBet.Game == Games.Twist)
-                return new PlaceTwistBet(Lastbet, High, twistbet.Chance);
-            if (PreviousBet is CrashBet crashb && PreviousBet.Game == Games.Crash)
-                return new PlaceCrashBet(Lastbet, crashb.Payout);
-            else throw new NotImplementedException("Strategy does not support this game.");
+            return RepeatBet(PreviousBet, Lastbet, High);
         }
 
        
         public override PlaceBet RunReset(Games game)
         {
-            if (game == Games.Dice)
-            {
-                return new PlaceDiceBet((decimal)MinBet, High, (decimal)Chance);
-            }
-            if (game == Games.Limbo)
-            {
-                return new PlaceLimboBet((decimal)MinBet, (100 - Config.Edge) / Chance);
-            }
-            if (game == Games.Twist)
-            {
-                return new PlaceTwistBet((decimal)MinBet, High, Chance);
-            }
-            if (game == Games.Boom)
-            {
-                return new PlaceLimboBet((decimal)MinBet, Chance);
-            }
-            else throw new NotImplementedException("Strategy does not support this game");
+            return CreateBet(game, MinBet, Chance, High);
         }
 
         

@@ -148,39 +148,66 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
         }
 
         [Fact]
-        public void CalculateNextBet_Twist_UsesPreviousTwistChance()
+        public void CalculateNextBet_Twist_UsesStrategyChance_LikeDice()
         {
             var strategy = CreateStrategy(new SessionStats { WinStreak = 1 });
             strategy.High = true;
+            strategy.Chance = 30m;
+            strategy.BaseChance = 30m; // a win may reset the chance to the base chance
 
             var previousBet = new TwistBet { TotalAmount = 3m, Chance = 12.34m, High = false };
 
             var result = strategy.CalculateNextBet(previousBet, true);
 
             var twistResult = Assert.IsType<PlaceTwistBet>(result);
-            Assert.Equal(12.34m, twistResult.Chance);
+            Assert.Equal(30m, twistResult.Chance);
+            Assert.True(twistResult.High);
         }
 
         [Fact]
-        public void CalculateNextBet_Crash_CreatesPlaceCrashBet_WithCurrentMapping()
+        public void CalculateNextBet_Crash_DoublesAmount_AndPaysOutForStrategyChance()
         {
-            var strategy = CreateStrategy(new SessionStats { LossStreak = 1 });
+            var strategy = CreateStrategy(new SessionStats { LossStreak = 1 }, edge: 1m);
+            strategy.Chance = 49.5m;
             var previousBet = new CrashBet { TotalAmount = 4m, Payout = 1.5m };
 
             var result = strategy.CalculateNextBet(previousBet, false);
 
             var crashResult = Assert.IsType<PlaceCrashBet>(result);
-            Assert.Equal(8m, crashResult.Payout);
-            Assert.Equal(1.5m, crashResult.Amount);
+            Assert.Equal(8m, crashResult.Amount);
+            Assert.Equal(2m, crashResult.Payout);
         }
 
         [Fact]
-        public void CalculateNextBet_WhenGameIsUnsupported_ThrowsNotImplementedException()
+        public void RunReset_Crash_UsesPayoutForChance_NotChanceAsPayout()
+        {
+            var strategy = CreateStrategy(new SessionStats(), edge: 1m);
+            strategy.BaseChance = 33m;
+
+            var crash = Assert.IsType<PlaceCrashBet>(strategy.RunReset(Games.Crash));
+
+            Assert.Equal(strategy.MinBet, crash.Amount);
+            Assert.Equal(3m, crash.Payout);
+        }
+
+        [Fact]
+        public void CalculateNextBet_WhenGameIsUnsupported_ThrowsNotSupportedException()
         {
             var strategy = CreateStrategy(new SessionStats { WinStreak = 1 });
             var previousBet = new UnknownBet { TotalAmount = 1m, Game = (Games)999 };
 
-            Assert.Throws<NotImplementedException>(() => strategy.CalculateNextBet(previousBet, true));
+            Assert.Throws<NotSupportedException>(() => strategy.CalculateNextBet(previousBet, true));
+        }
+
+        [Theory]
+        [InlineData(Games.RangeDice)]
+        [InlineData(Games.Plinko)]
+        [InlineData(Games.Boom)]
+        public void RunReset_GameWithoutChanceBets_ThrowsNotSupported(Games game)
+        {
+            var strategy = CreateStrategy(new SessionStats());
+
+            Assert.Throws<NotSupportedException>(() => strategy.RunReset(game));
         }
 
         [Fact]

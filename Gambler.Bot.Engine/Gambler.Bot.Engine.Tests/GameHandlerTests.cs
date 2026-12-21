@@ -1,0 +1,437 @@
+using Gambler.Bot.Common.Enums;
+using Gambler.Bot.Common.Games;
+using Gambler.Bot.Common.Games.Crash;
+using Gambler.Bot.Common.Games.Dice;
+using Gambler.Bot.Common.Games.Handlers;
+using Gambler.Bot.Common.Games.Limbo;
+using Gambler.Bot.Common.Games.Plinko;
+using Gambler.Bot.Common.Games.RangeDice;
+using Gambler.Bot.Common.Games.Roulette;
+using Gambler.Bot.Common.Games.Twist;
+using Xunit;
+
+namespace Gambler.Bot.Engine.Tests
+{
+    public class GameHandlerRegistryTests
+    {
+        [Theory]
+        [InlineData(Games.Dice, typeof(DiceHandler))]
+        [InlineData(Games.Twist, typeof(TwistHandler))]
+        [InlineData(Games.Limbo, typeof(LimboHandler))]
+        [InlineData(Games.Crash, typeof(CrashHandler))]
+        [InlineData(Games.RangeDice, typeof(RangeDiceHandler))]
+        [InlineData(Games.Plinko, typeof(PlinkoHandler))]
+        [InlineData(Games.Roulette, typeof(RouletteHandler))]
+        public void For_ReturnsTheGamesHandler(Games game, Type expected)
+        {
+            IGameHandler handler = GameHandlers.For(game);
+
+            Assert.IsType(expected, handler);
+            Assert.Equal(game, handler.Game);
+        }
+
+        [Theory]
+        [InlineData(Games.Boom)]
+        [InlineData(Games.HiLo)]
+        [InlineData((Games)999)]
+        public void UnhandledGame_TryGetIsNull_ForThrows(Games game)
+        {
+            Assert.Null(GameHandlers.TryGet(game));
+            Assert.Throws<NotSupportedException>(() => GameHandlers.For(game));
+        }
+
+        [Fact]
+        public void All_HasOneHandlerPerGame()
+        {
+            var games = GameHandlers.All.Select(h => h.Game).ToList();
+            Assert.Equal(games.Distinct().Count(), games.Count);
+            Assert.Equal(7, games.Count);
+        }
+
+        [Fact]
+        public void For_BetOrPlaceBet_UsesItsGame()
+        {
+            Assert.IsType<LimboHandler>(GameHandlers.For(new LimboBet()));
+            Assert.IsType<TwistHandler>(GameHandlers.For(new PlaceTwistBet(1, true, 50)));
+        }
+
+        [Theory]
+        [InlineData(Games.Dice, true, true, true)]
+        [InlineData(Games.Twist, true, true, true)]
+        [InlineData(Games.Limbo, false, true, true)]
+        [InlineData(Games.Crash, false, true, false)]
+        [InlineData(Games.RangeDice, true, false, false)]
+        [InlineData(Games.Plinko, false, false, false)]
+        [InlineData(Games.Roulette, false, false, false)]
+        public void Capabilities(Games game, bool direction, bool create, bool simulate)
+        {
+            IGameHandler handler = GameHandlers.For(game);
+
+            Assert.Equal(direction, handler.HasDirection);
+            Assert.Equal(create, handler.CanCreate);
+            Assert.Equal(simulate, handler.CanSimulate);
+        }
+
+        [Theory]
+        [InlineData(Games.Plinko)]
+        [InlineData(Games.Roulette)]
+        [InlineData(Games.RangeDice)]
+        public void GamesWithoutChanceBets_RefuseCreateAndSimulation(Games game)
+        {
+            IGameHandler handler = GameHandlers.For(game);
+
+            Assert.Throws<NotSupportedException>(() => handler.Create(1, 50, true, null));
+            Assert.Throws<NotSupportedException>(() => handler.Profit(handler.CreateEmpty() ?? EmptyBet(game), true, new DiceConfig()));
+        }
+
+        [Fact]
+        public void PlaceBetsKnowTheirGame()
+        {
+            Assert.Equal(Games.Plinko, new PlacePlinkoBet().Game);
+            Assert.Equal(Games.Roulette, new PlaceRouletteBet().Game);
+            Assert.Equal(Games.RangeDice, new PlaceRangeDiceBet().Game);
+        }
+
+        static PlaceBet EmptyBet(Games game) => game switch
+        {
+            Games.Plinko => new PlacePlinkoBet(),
+            Games.Roulette => new PlaceRouletteBet(),
+            _ => throw new ArgumentOutOfRangeException(nameof(game)),
+        };
+    }
+
+    public class DiceAndTwistHandlerTests
+    {
+        static readonly DiceConfig Dice = new() { Edge = 1, MaxRoll = 99.99m };
+        static readonly TwistConfig Twist = new() { Edge = 1, MaxRoll = 99.99m };
+
+        [Fact]
+        public void Dice_Create_KeepsAmountChanceAndDirection()
+        {
+            var bet = Assert.IsType<PlaceDiceBet>(GameHandlers.For(Games.Dice).Create(2m, 33m, true, Dice));
+
+            Assert.Equal(2m, bet.Amount);
+            Assert.Equal(33m, bet.Chance);
+            Assert.True(bet.High);
+        }
+
+        [Fact]
+        public void Dice_Repeat_KeepsPreviousChance_TakesNewAmountAndDirection()
+        {
+            var bet = Assert.IsType<PlaceDiceBet>(GameHandlers.For(Games.Dice).Repeat(new DiceBet { Chance = 12m, High = true }, 5m, false));
+
+            Assert.Equal(5m, bet.Amount);
+            Assert.Equal(12m, bet.Chance);
+            Assert.False(bet.High);
+        }
+
+        [Fact]
+        public void Twist_CreateAndRepeat()
+        {
+            IGameHandler handler = GameHandlers.For(Games.Twist);
+
+            var created = Assert.IsType<PlaceTwistBet>(handler.Create(1m, 20m, false, Twist));
+            var repeated = Assert.IsType<PlaceTwistBet>(handler.Repeat(new TwistBet { Chance = 70m }, 3m, true));
+
+            Assert.Equal((1m, 20m, false), (created.Amount, created.Chance, created.High));
+            Assert.Equal((3m, 70m, true), (repeated.Amount, repeated.Chance, repeated.High));
+        }
+
+        [Fact]
+        public void Repeat_WithAnotherGamesBet_Throws()
+        {
+            Assert.Throws<ArgumentException>(() => GameHandlers.For(Games.Dice).Repeat(new LimboBet(), 1m, true));
+        }
+
+        [Fact]
+        public void Direction_ReadAndSet()
+        {
+            IGameHandler dice = GameHandlers.For(Games.Dice);
+            var bet = new PlaceDiceBet(1, false, 50);
+
+            dice.SetDirection(bet, true);
+
+            Assert.True(bet.High);
+            Assert.True(dice.GetHigh(new DiceBet { High = true }));
+            Assert.False(GameHandlers.For(Games.Twist).GetHigh(new TwistBet { High = false }));
+        }
+
+        [Fact]
+        public void Direction_IgnoresOtherGamesBets()
+        {
+            var limbo = new PlaceLimboBet(1, 2);
+
+            GameHandlers.For(Games.Dice).SetDirection(limbo, true);
+
+            Assert.Null(GameHandlers.For(Games.Dice).GetHigh(new LimboBet()));
+        }
+
+        [Fact]
+        public void ChanceAndPayout()
+        {
+            IGameHandler dice = GameHandlers.For(Games.Dice);
+            var bet = new DiceBet { Chance = 49.5m };
+
+            Assert.Equal(49.5m, dice.ChanceToWin(bet, Dice));
+            Assert.Equal(2m, dice.Payout(bet, Dice));
+            Assert.Null(dice.Payout(new DiceBet { Chance = 0 }, Dice));
+        }
+
+        [Theory]
+        [InlineData(true, 1)]
+        [InlineData(false, -1)]
+        public void Profit_AtEvenMoney(bool win, decimal expected)
+        {
+            Assert.Equal(expected, GameHandlers.For(Games.Dice).Profit(new PlaceDiceBet(1, true, 49.5m), win, Dice));
+            Assert.Equal(expected, GameHandlers.For(Games.Twist).Profit(new PlaceTwistBet(1, true, 49.5m), win, Twist));
+        }
+
+        [Theory]
+        [InlineData(true, true)]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        [InlineData(false, false)]
+        public void Forced_RollMatchesTheOutcome(bool high, bool win)
+        {
+            var place = new PlaceDiceBet(1, high, 25m);
+
+            var bet = Assert.IsType<DiceBet>(GameHandlers.For(Games.Dice).Forced(place, win, Dice));
+
+            Assert.Equal(win, bet.IsWin);
+            Assert.Equal(win, bet.GetWin(Dice));
+            Assert.Equal(win ? 2.96m : -1m, bet.Profit);
+            Assert.Equal(1m, bet.TotalAmount);
+        }
+
+        [Fact]
+        public void Twist_Forced_RollMatchesTheOutcome()
+        {
+            var bet = Assert.IsType<TwistBet>(GameHandlers.For(Games.Twist).Forced(new PlaceTwistBet(1, false, 10m), true, Twist));
+
+            Assert.True(bet.GetWin(Twist));
+            Assert.True(bet.IsWin);
+        }
+
+        [Fact]
+        public void FromResult_UsesTheRollAndSeeds()
+        {
+            var bet = Assert.IsType<DiceBet>(GameHandlers.For(Games.Dice).FromResult(
+                new PlaceDiceBet(1, true, 49.5m), new DiceResult { Roll = 80m }, Dice, "server", "hash", "client", 7));
+
+            Assert.Equal(80m, bet.Roll);
+            Assert.True(bet.IsWin);
+            Assert.Equal(("server", "hash", "client", 7L), (bet.ServerSeed, bet.ServerHash, bet.ClientSeed, bet.Nonce));
+        }
+
+        [Fact]
+        public void FromResult_WithAnotherGamesResult_Throws()
+        {
+            Assert.Throws<InvalidOperationException>(() => GameHandlers.For(Games.Dice).FromResult(
+                new PlaceDiceBet(1, true, 49.5m), new LimboResult { Result = 2 }, Dice, "", "", "", 0));
+        }
+
+        [Theory]
+        [InlineData(-1, 50, ErrorType.BetTooLow)]
+        [InlineData(1, 0, ErrorType.InvalidBet)]
+        [InlineData(1, -5, ErrorType.InvalidBet)]
+        public void Validate_RejectsBadBets(decimal amount, decimal chance, ErrorType expected)
+        {
+            Assert.Equal(expected, GameHandlers.For(Games.Dice).Validate(new PlaceDiceBet(amount, true, chance))?.Type);
+            Assert.Equal(expected, GameHandlers.For(Games.Twist).Validate(new PlaceTwistBet(amount, true, chance))?.Type);
+        }
+
+        [Fact]
+        public void Validate_AcceptsAGoodBet()
+        {
+            Assert.Null(GameHandlers.For(Games.Dice).Validate(new PlaceDiceBet(0, true, 49.5m)));
+        }
+
+        [Fact]
+        public void Describe()
+        {
+            Assert.Equal("Dice bet: 0.001 at 49.5000% chance to win, High", GameHandlers.For(Games.Dice).Describe(new PlaceDiceBet(0.001m, true, 49.5m)));
+        }
+    }
+
+    public class LimboAndCrashHandlerTests
+    {
+        static readonly LimboConfig Limbo = new() { Edge = 1 };
+        static readonly CrashConfig Crash = new() { Edge = 1 };
+
+        [Fact]
+        public void Limbo_Create_TurnsChanceIntoPayoutAfterEdge()
+        {
+            var bet = Assert.IsType<PlaceLimboBet>(GameHandlers.For(Games.Limbo).Create(2m, 49.5m, true, Limbo));
+
+            Assert.Equal(2m, bet.Amount);
+            Assert.Equal(2m, bet.Payout);
+        }
+
+        [Fact]
+        public void Limbo_Repeat_KeepsPayout()
+        {
+            var bet = Assert.IsType<PlaceLimboBet>(GameHandlers.For(Games.Limbo).Repeat(new LimboBet { Payout = 7m }, 3m, true));
+
+            Assert.Equal((3m, 7m), (bet.Amount, bet.Payout));
+        }
+
+        [Fact]
+        public void Crash_Create_PutsAmountAndPayoutInTheRightPlaces()
+        {
+            var bet = Assert.IsType<PlaceCrashBet>(GameHandlers.For(Games.Crash).Create(5m, 33m, false, Crash));
+
+            Assert.Equal(5m, bet.Amount);
+            Assert.Equal(3m, bet.Payout);
+        }
+
+        [Fact]
+        public void Crash_Repeat_KeepsPayout()
+        {
+            var bet = Assert.IsType<PlaceCrashBet>(GameHandlers.For(Games.Crash).Repeat(new CrashBet { Payout = 1.5m }, 8m, true));
+
+            Assert.Equal((8m, 1.5m), (bet.Amount, bet.Payout));
+        }
+
+        [Fact]
+        public void Create_WithZeroChance_GivesZeroPayout_AndNoConfigMeansNoEdge()
+        {
+            Assert.Equal(0m, ((PlaceLimboBet)GameHandlers.For(Games.Limbo).Create(1, 0, true, Limbo)).Payout);
+            Assert.Equal(2m, ((PlaceLimboBet)GameHandlers.For(Games.Limbo).Create(1, 50, true, null)).Payout);
+        }
+
+        [Fact]
+        public void NoDirection()
+        {
+            IGameHandler limbo = GameHandlers.For(Games.Limbo);
+
+            Assert.Null(limbo.GetHigh(new LimboBet()));
+            limbo.SetDirection(new PlaceLimboBet(1, 2), true); // does nothing, does not throw
+        }
+
+        [Fact]
+        public void ChanceAndPayout()
+        {
+            Assert.Equal(49.5m, GameHandlers.For(Games.Limbo).ChanceToWin(new LimboBet { Payout = 2m }, Limbo));
+            Assert.Equal(2m, GameHandlers.For(Games.Limbo).Payout(new LimboBet { Payout = 2m }, Limbo));
+            Assert.Null(GameHandlers.For(Games.Limbo).ChanceToWin(new LimboBet { Payout = 0 }, Limbo));
+            Assert.Equal(33m, GameHandlers.For(Games.Crash).ChanceToWin(new CrashBet { Payout = 3m }, Crash));
+        }
+
+        [Fact]
+        public void Profit()
+        {
+            Assert.Equal(4m, GameHandlers.For(Games.Limbo).Profit(new PlaceLimboBet(2, 3), true, Limbo));
+            Assert.Equal(-2m, GameHandlers.For(Games.Limbo).Profit(new PlaceLimboBet(2, 3), false, Limbo));
+            Assert.Equal(1m, GameHandlers.For(Games.Crash).Profit(new PlaceCrashBet(1.5m, 2), true, Crash));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Limbo_Forced_ResultMatchesTheOutcome(bool win)
+        {
+            var bet = Assert.IsType<LimboBet>(GameHandlers.For(Games.Limbo).Forced(new PlaceLimboBet(1, 3), win, Limbo));
+
+            Assert.Equal(win, bet.GetWin(Limbo));
+            Assert.Equal(win ? 2m : -1m, bet.Profit);
+        }
+
+        [Fact]
+        public void Limbo_FromResult()
+        {
+            var bet = Assert.IsType<LimboBet>(GameHandlers.For(Games.Limbo).FromResult(
+                new PlaceLimboBet(1, 2), new LimboResult { Result = 1.5m }, Limbo, "s", "h", "c", 3));
+
+            Assert.False(bet.IsWin);
+            Assert.Equal(1.5m, bet.Result);
+            Assert.Equal(3, bet.Nonce);
+        }
+
+        [Fact]
+        public void Crash_CannotBeSimulated()
+        {
+            Assert.Throws<NotSupportedException>(() => GameHandlers.For(Games.Crash).Forced(new PlaceCrashBet(2, 1), true, Crash));
+        }
+    }
+
+    public class RangeDiceHandlerTests
+    {
+        [Theory]
+        [InlineData(RangeDiceType.In, RangeDiceType.Out)]
+        [InlineData(RangeDiceType.Out, RangeDiceType.In)]
+        public void SetDirection_FlipsInsideAndOutside(RangeDiceType from, RangeDiceType to)
+        {
+            var bet = new PlaceRangeDiceBet(from, 1, 10, 20);
+
+            GameHandlers.For(Games.RangeDice).SetDirection(bet, true);
+
+            Assert.Equal(to, bet.Type);
+        }
+
+        [Fact]
+        public void HasNoHighLowToRead()
+        {
+            Assert.Null(GameHandlers.For(Games.RangeDice).GetHigh(new RangeDiceBet()));
+        }
+
+        [Fact]
+        public void CreateEmpty_IsARangeDiceBet()
+        {
+            Assert.IsType<PlaceRangeDiceBet>(GameHandlers.For(Games.RangeDice).CreateEmpty());
+        }
+    }
+
+    public class GameHandlerSiteTests
+    {
+        [Fact]
+        public void IsSupportedBy_ChecksTheSitesGameInterface()
+        {
+            var site = new FakeSite();
+
+            Assert.True(GameHandlers.For(Games.Dice).IsSupportedBy(site));
+            Assert.False(GameHandlers.For(Games.Limbo).IsSupportedBy(site));
+        }
+
+        [Fact]
+        public async Task PlaceAsync_SendsTheBetToTheSite()
+        {
+            var site = new FakeSite();
+
+            Bet? bet = await GameHandlers.For(Games.Dice).PlaceAsync(site, new PlaceDiceBet(1, true, 49.5m));
+
+            Assert.IsType<DiceBet>(bet);
+        }
+
+        [Fact]
+        public async Task PlaceAsync_SiteWithoutTheGame_Throws()
+        {
+            await Assert.ThrowsAsync<NotSupportedException>(() => GameHandlers.For(Games.Limbo).PlaceAsync(new FakeSite(), new PlaceLimboBet(1, 2)));
+        }
+
+        [Fact]
+        public async Task SitePlaceBet_UnsupportedGame_RaisesErrorAndReturnsNull()
+        {
+            var site = new FakeSite();
+            var errors = new List<ErrorType>();
+            site.Error += (s, e) => errors.Add(e.Type);
+
+            Bet bet = await site.PlaceBet(new PlaceLimboBet(1, 2));
+
+            Assert.Null(bet);
+            Assert.Equal(new[] { ErrorType.NotImplemented }, errors);
+        }
+
+        [Fact]
+        public async Task SitePlaceBet_InvalidBet_RaisesErrorAndReturnsNull()
+        {
+            var site = new FakeSite();
+            var errors = new List<ErrorType>();
+            site.Error += (s, e) => errors.Add(e.Type);
+
+            Bet bet = await site.PlaceBet(new PlaceDiceBet(1, true, 0));
+
+            Assert.Null(bet);
+            Assert.Equal(new[] { ErrorType.InvalidBet }, errors);
+        }
+    }
+}

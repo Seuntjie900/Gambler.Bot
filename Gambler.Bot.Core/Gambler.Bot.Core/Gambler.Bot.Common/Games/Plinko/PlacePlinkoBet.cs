@@ -2,5 +2,9 @@
 {
     public class PlacePlinkoBet : PlaceBet
     {
+        public PlacePlinkoBet()
+        {
+            Game = Games.Plinko;
+        }
     }
 }

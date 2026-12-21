@@ -82,34 +82,13 @@ namespace Gambler.Bot.Strategies.Strategies
                 }
             }
             LastBet = CalculateFibonacci(FibonacciLevel);
-            if (PreviousBet is DiceBet diceb && PreviousBet.Game == Games.Dice)
-                return new PlaceDiceBet(LastBet, High, diceb.Chance);
-            if (PreviousBet is LimboBet limbob && PreviousBet.Game == Games.Limbo)
-                return new PlaceLimboBet(LastBet, limbob.Payout);
-            if (PreviousBet is TwistBet twistbet && PreviousBet.Game == Games.Twist)
-                return new PlaceTwistBet(LastBet, High, twistbet.Chance);
-            if (PreviousBet is CrashBet crashb && PreviousBet.Game == Games.Crash)
-                return new PlaceCrashBet(LastBet, crashb.Payout);
-            else throw new NotImplementedException("Strategy does not support this game.");
+            return RepeatBet(PreviousBet, LastBet, High);
         }
 
         public override PlaceBet RunReset(Games game)
         {
             FibonacciLevel = 1;
-            //return new PlaceDiceBet(CalculateFibonacci(FibonacciLevel),High,(decimal)Chance);
-            if (game == Games.Dice)
-                return new PlaceDiceBet(CalculateFibonacci(FibonacciLevel), High, Chance);
-            if (game == Games.Limbo)
-                return new PlaceLimboBet(CalculateFibonacci(FibonacciLevel), (100 - Config.Edge) / Chance);            
-            if (game == Games.Twist)
-            {
-                return new PlaceTwistBet(CalculateFibonacci(FibonacciLevel), High, Chance);
-            }
-            if (game == Games.Boom)
-            {
-                return new PlaceLimboBet(CalculateFibonacci(FibonacciLevel), (100 - Config.Edge) / Chance);
-            }
-            else throw new NotImplementedException("Strategy does not support this game.");
+            return CreateBet(game, CalculateFibonacci(FibonacciLevel), Chance, High);
         }
         int Fib(int n)
         {
