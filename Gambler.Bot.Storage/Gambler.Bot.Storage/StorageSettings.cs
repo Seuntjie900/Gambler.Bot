@@ -47,14 +47,34 @@ namespace Gambler.Bot.Storage
             _ => StorageProvider.Sqlite,
         };
 
-        public BotContext CreateContext() => new(this);
+        /// <summary>A context for this database, with its own type's migrations.</summary>
+        public BotContext CreateContext() => Provider switch
+        {
+            StorageProvider.SqlServer => new SqlServerBotContext(this),
+            StorageProvider.MySql => new MySqlBotContext(this),
+            StorageProvider.PostgreSql => new PostgresBotContext(this),
+            _ => new BotContext(this),
+        };
+
+        /// <summary>The connection string the EF tools use: never connected to.</summary>
+        internal const string DesignTimeConnection = "Server=design-time;Database=GamblerBot";
+
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<string, ServerVersion> mySqlVersions = new();
+
+        /// <summary>
+        /// The MySQL or MariaDB version, which the provider writes its SQL for: asked of the server once
+        /// per connection string. The EF tools get MySQL 8.0 without connecting.
+        /// </summary>
+        ServerVersion MySqlVersion() => ConnectionString == DesignTimeConnection
+            ? new MySqlServerVersion(new Version(8, 0, 36))
+            : mySqlVersions.GetOrAdd(ConnectionString, ServerVersion.AutoDetect);
 
         internal void Configure(DbContextOptionsBuilder options)
         {
             switch (Provider)
             {
                 case StorageProvider.SqlServer: options.UseSqlServer(ConnectionString); break;
-                case StorageProvider.MySql: options.UseMySQL(ConnectionString); break;
+                case StorageProvider.MySql: options.UseMySql(ConnectionString, MySqlVersion()); break;
                 case StorageProvider.PostgreSql: options.UseNpgsql(ConnectionString); break;
                 case StorageProvider.None:
                     throw new InvalidOperationException("Bet storage is turned off.");
@@ -70,12 +90,34 @@ namespace Gambler.Bot.Storage
         public void Initialise()
         {
             using BotContext db = CreateContext();
+            if (db is ServerBotContext)
+                RefuseSqliteLayout(db.Database.GetAppliedMigrations());
             db.Database.Migrate();
             if (Provider == StorageProvider.Sqlite)
             {
                 db.Database.ExecuteSqlRaw("PRAGMA journal_mode=WAL;");
             }
         }
+
+        /// <summary>
+        /// Stops before migrating a server database that an older version set up with the SQLite
+        /// migrations: its columns have SQLite types (amounts as text, flags as integers), and the
+        /// server migrations would fail partway trying to create its tables again.
+        /// </summary>
+        internal static void RefuseSqliteLayout(IEnumerable<string> appliedMigrations)
+        {
+            if (!appliedMigrations.Intersect(SqliteMigrationIds.Value).Any())
+                return;
+            throw new InvalidOperationException(
+                "This database was set up by an older version of the bot with the SQLite table layout, which this database type cannot use. " +
+                "Point bet storage at a new, empty database. The old one is left as it is.");
+        }
+
+        static readonly Lazy<HashSet<string>> SqliteMigrationIds = new(() =>
+        {
+            using var db = new BotContext(new StorageSettings(StorageProvider.Sqlite, "Data Source=:memory:"));
+            return db.Database.GetMigrations().ToHashSet();
+        });
 
         /// <summary>The SQLite database file, or null for other providers or an in-memory database.</summary>
         public string? SqliteFile

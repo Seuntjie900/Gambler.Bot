@@ -51,7 +51,7 @@ namespace Gambler.Bot.Core.Storage
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            modelBuilder.Entity<SiteDetails>().Ignore(t => t.GameSettings);
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(BotContext).Assembly); // see BotModel.cs
             base.OnModelCreating(modelBuilder);
         }
     }
