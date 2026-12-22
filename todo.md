@@ -16,8 +16,6 @@
 - [X] Add browser based integration/betting for when CF is being dumb
 - [ ] Opposite side tracking
 - [ ] Conditions strategy
-- [x] Block app and show update progress if user selected to upgrade immediately
-- [x] Give option to download update and update on close
 
 	
 ### Tabs
@@ -55,6 +53,7 @@
 - [ ] Test feasibility of removing Actipro.
 - [x] Block app and show update progress if user selected to upgrade immediately
 - [x] Give option to download update and update on close
+- [ ] freeze chart shoulkd only prevent rendering
 
 ### Sites
 - [x] *wolfbet

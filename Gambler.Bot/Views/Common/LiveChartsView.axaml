@@ -21,6 +21,12 @@
                       SelectedItem="{Binding SelectedChart}"
                       MinWidth="160"
                       ToolTip.Tip="Chart to show"/>
+            <Button Click="OnSaveImageClick" ToolTip.Tip="Save the chart as it looks now as an image">
+                <StackPanel Orientation="Horizontal">
+                    <img:Icon Classes="btnIcon" Value="mdi-content-save" />
+                    <TextBlock Text="Save image"/>
+                </StackPanel>
+            </Button>
             <Button Command="{Binding FreezeCommand}" IsVisible="{Binding IsLive}">
                 <StackPanel Orientation="Horizontal">
                     <img:Icon Classes="btnIcon" Value="mdi-pause" />
