@@ -30,9 +30,27 @@ namespace Gambler.Bot.ViewModels.Common
 
         public IReadOnlyList<StreakLengthRow> StreakRows { get; set; } = new List<StreakLengthRow>();
 
-        public ISeries[] StreakSeries { get; set; } = Array.Empty<ISeries>();
+        // The streak chart keeps one pair of series and one axis and only swaps their values.
+        // Building new series, paints and axes made the chart start over every time a streak ended.
+        readonly ColumnSeries<BarPoint> winsSeries = new()
+        {
+            Values = new List<BarPoint>(),
+            Name = "Wins",
+            Fill = new SolidColorPaint(SKColors.Green),
+            AnimationsSpeed = TimeSpan.Zero
+        };
+        readonly ColumnSeries<BarPoint> lossesSeries = new()
+        {
+            Values = new List<BarPoint>(),
+            Name = "Losses",
+            Fill = new SolidColorPaint(SKColors.Red),
+            AnimationsSpeed = TimeSpan.Zero
+        };
+        readonly Axis streakAxis = new() { Labels = new List<string>() };
 
-        public Axis[] StreakAxes { get; set; } = Array.Empty<Axis>();
+        public ISeries[] StreakSeries { get; }
+
+        public Axis[] StreakAxes { get; }
 
         public string name { get; set; }
 
@@ -40,76 +58,70 @@ namespace Gambler.Bot.ViewModels.Common
         {
             name = Guid.NewGuid().ToString();
             ResetStatsCommand = ReactiveCommand.Create(ResetStats);
-            StreakAxes = Array.Empty<Axis>();
+            StreakSeries = new ISeries[] { winsSeries, lossesSeries };
+            StreakAxes = new[] { streakAxis };
         }
 
         private long _lastStreakVersion = long.MinValue;
 
+        /// <summary>
+        /// Shows the stats. Called on the betting thread: the copy and the streak figures are made
+        /// there, and the screen update is posted, so the bot never waits for the stats panel.
+        /// </summary>
         public void StatsUpdated(SessionStats stats)
         {
-            this.Stats = CopyHelper.CreateCopy(stats);
-            long version = stats.NumStreaks;
-            if (version != _lastStreakVersion)
+            SessionStats copy = CopyHelper.CreateCopy(stats);
+            StreakView streaks = null;
+            if (copy.NumStreaks != _lastStreakVersion)
             {
-                _lastStreakVersion = version;
-                StreakRows = BuildStreakRows(stats.Streaks);
-                StreakSeries = BuildStreakChart(stats.Streaks);
-                StreakAxes = new Axis[]
-                {
-                    new Axis
-                    {
-                        Labels = new List<string>(BuildStreakLabels(stats.Streaks))
-                    }
-                };
-                this.RaisePropertyChanged(nameof(StreakRows));
-                this.RaisePropertyChanged(nameof(StreakSeries));
-                this.RaisePropertyChanged(nameof(StreakAxes));
+                _lastStreakVersion = copy.NumStreaks;
+                streaks = StreakView.From(copy.Streaks);
+            }
+
+            void Show()
+            {
+                Stats = copy;
+                if (streaks != null)
+                    ShowStreaks(streaks);
+            }
+            if (!Gambler.Bot.Classes.UiThread.RedirectPosted(Show))
+                Show();
+        }
+
+        void ShowStreaks(StreakView streaks)
+        {
+            StreakRows = streaks.Rows;
+            this.RaisePropertyChanged(nameof(StreakRows));
+            winsSeries.Values = streaks.Wins;
+            lossesSeries.Values = streaks.Losses;
+            streakAxis.Labels = streaks.Labels;
+        }
+
+        /// <summary>The streak table and chart figures, worked out off the UI thread.</summary>
+        internal sealed record StreakView(IReadOnlyList<StreakLengthRow> Rows, List<BarPoint> Wins, List<BarPoint> Losses, List<string> Labels)
+        {
+            public static StreakView From(Dictionary<long, long> streaks)
+            {
+                streaks ??= new Dictionary<long, long>();
+                var (wins, losses) = BuildStreakPoints(streaks);
+                return new StreakView(BuildStreakRows(streaks), wins, losses, BuildStreakLabels(streaks).ToList());
             }
         }
 
-        internal static ISeries[] BuildStreakChart(Dictionary<long, long> streaks)
+        /// <summary>The chart's bars: one categorical position per streak, ascending, matching <see cref="BuildStreakLabels"/>.</summary>
+        internal static (List<BarPoint> Wins, List<BarPoint> Losses) BuildStreakPoints(Dictionary<long, long> streaks)
         {
-            if (streaks == null || streaks.Count == 0)
-                return (Array.Empty<ISeries>());
-
-            
-
-            var orderedKeys = streaks.Keys.OrderBy(k => k).ToArray();
-            var positions = Enumerable.Range(0, orderedKeys.Length)
-                .ToDictionary(index => orderedKeys[index], index => index);
-
             var wins = new List<BarPoint>();
             var losses = new List<BarPoint>();
-
-            foreach (var streak in orderedKeys)
+            if (streaks == null)
+                return (wins, losses);
+            long[] orderedKeys = streaks.Keys.OrderBy(k => k).ToArray();
+            for (int position = 0; position < orderedKeys.Length; position++)
             {
-                var position = positions[streak];
-
-                if (streak > 0)
-                {
-                    wins.Add(new BarPoint(position, streaks[streak]));
-                }
-                else
-                {
-                    losses.Add(new BarPoint(position, streaks[streak]));
-                }
+                long streak = orderedKeys[position];
+                (streak > 0 ? wins : losses).Add(new BarPoint(position, streaks[streak]));
             }
-
-            var winsSeries = new ColumnSeries<BarPoint>
-            {
-                Values = wins,
-                Name = "Wins",
-                Fill = new SolidColorPaint(SKColors.Green),
-                AnimationsSpeed = TimeSpan.Zero
-            };
-            var lossesSeries = new ColumnSeries<BarPoint>
-            {
-                Values = losses,
-                Name = "Losses",
-                Fill = new SolidColorPaint(SKColors.Red),
-                AnimationsSpeed = TimeSpan.Zero
-            };
-            return (new ISeries[] { winsSeries, lossesSeries });
+            return (wins, losses);
         }
 
         internal static string[] BuildStreakLabels(Dictionary<long, long> streaks)

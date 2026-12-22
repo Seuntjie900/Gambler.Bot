@@ -1,136 +1,115 @@
-﻿using Avalonia.Collections;
-using Gambler.Bot.Core.Storage;
+﻿using Gambler.Bot.Common.Games;
+using Gambler.Bot.Storage;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using System;
-using System.Linq;
+using System.Collections;
+using System.Collections.Generic;
 
 namespace Gambler.Bot.ViewModels.Common
 {
-    public  class BetHistoryViewModel: ViewModelBase
+    /// <summary>
+    /// Pages through a site's stored bets, newest first. Only the page on screen is read from
+    /// the database, through its own short-lived connection, so the window costs nothing while betting.
+    /// </summary>
+    public class BetHistoryViewModel : ViewModelBase
     {
-        private DataGridCollectionView bets;
-
-        public DataGridCollectionView Bets
+        public BetHistoryViewModel(ILogger logger) : base(logger)
         {
-            get { return bets; }
-            private set { bets = value; this.RaisePropertyChanged(); }
         }
 
-        private BotContext context;
-
-        public BotContext Context
+        IList bets = new List<Bet>();
+        /// <summary>The bets on the current page, in a list of the game's own bet type so the grid shows its columns.</summary>
+        public IList Bets
         {
-            get { return context; }
-            set { context = value; LoadData(); this.RaisePropertyChanged(); }
+            get => bets;
+            private set => this.RaiseAndSetIfChanged(ref bets, value);
         }
 
-        private string site;
+        BetHistory history;
+        public BetHistory History
+        {
+            get => history;
+            set { history = value; pageIndex = 0; LoadData(); }
+        }
 
+        string site;
         public string Site
         {
-            get { return site; }
-            set { site = value; LoadData(); this.RaisePropertyChanged(); }
+            get => site;
+            set { site = value; pageIndex = 0; LoadData(); this.RaisePropertyChanged(); }
         }
 
-        private int currentPage;
-
-        public int CurrentPage
+        Bot.Common.Games.Games game = Bot.Common.Games.Games.Dice;
+        public Bot.Common.Games.Games Game
         {
-            get { return currentPage; }
-            set { currentPage = value; this.RaisePropertyChanged(); }
+            get => game;
+            set { game = value; pageIndex = 0; LoadData(); this.RaisePropertyChanged(); }
         }
 
-
-        private void LoadData()
+        int pageSize = 20;
+        public int PageSize
         {
-            if (Context== null)
+            get => pageSize;
+            set { pageSize = Math.Max(1, value); pageIndex = 0; LoadData(); this.RaisePropertyChanged(); }
+        }
+
+        int pageIndex;
+        /// <summary>The page shown, counting from 1.</summary>
+        public int CurrentPage => pageIndex + 1;
+
+        int totalPages;
+        public int TotalPages
+        {
+            get => totalPages;
+            private set => this.RaiseAndSetIfChanged(ref totalPages, value);
+        }
+
+        int totalBets;
+        public int TotalBets
+        {
+            get => totalBets;
+            private set => this.RaiseAndSetIfChanged(ref totalBets, value);
+        }
+
+        public void FirstPage() => GoTo(0);
+        public void NextPage() => GoTo(pageIndex + 1);
+        public void PreviousPage() => GoTo(pageIndex - 1);
+        public void LastPage() => GoTo(int.MaxValue);
+
+        void GoTo(int index)
+        {
+            pageIndex = Math.Max(0, index);
+            LoadData();
+        }
+
+        void LoadData()
+        {
+            if (History == null)
                 return;
             try
             {
-                DataGridCollectionView tmpBets=null;
-                switch (Game)
-                {
-                    case Bot.Common.Games.Games.Crash:
-                        tmpBets = new DataGridCollectionView(Context.CrashBets.Where(x => x.Site == Site));
-                        break;
-                    case Bot.Common.Games.Games.Dice:
-                        tmpBets = new DataGridCollectionView(Context.DiceBets.Where(x => x.Site == Site));
-                        break;
-                    case Bot.Common.Games.Games.Roulette:
-                        tmpBets = new DataGridCollectionView(Context.RouletteBets.Where(x => x.Site == Site));
-                        break;
-                    case Bot.Common.Games.Games.Plinko:
-                        tmpBets = new DataGridCollectionView(Context.PlinkoBets.Where(x => x.Site == Site));
-                        break;
-                }
-                tmpBets.PageSize = PageSize;
-                Bets = tmpBets;
-                
-                
+                BetPage page = History.GetPage(Game, Site, pageIndex, PageSize);
+                pageIndex = page.PageIndex;
+                TotalBets = page.TotalCount;
+                TotalPages = Math.Max(1, page.PageCount);
+                Bets = TypedList(page.Bets);
+                this.RaisePropertyChanged(nameof(CurrentPage));
             }
             catch (Exception e)
             {
-                _logger?.LogError(e, "Error loading data");
+                _logger?.LogError(e, "Error loading bet history");
             }
         }
 
-        private Bot.Common.Games.Games game = Bot.Common.Games.Games.Dice;
-
-        public Bot.Common.Games.Games Game
+        /// <summary>The bets in a List of their own type, so the grid generates that type's columns.</summary>
+        static IList TypedList(IReadOnlyList<Bet> page)
         {
-            get { return game; }
-            set { game = value; LoadData(); this.RaisePropertyChanged();  }
-        }
-        private int pageSize=20;
-
-        public int PageSize
-        {
-            get { return pageSize; }
-            set { pageSize = value; Bets.PageSize = pageSize; this.RaisePropertyChanged(nameof(TotalPages)) ; this.RaisePropertyChanged(); }
-        }
-
-        private int totalPages;
-
-        public int TotalPages
-        {
-            get { return (Bets?.TotalItemCount??0)/PageSize; }
-            
-        }
-
-
-        public BetHistoryViewModel(ILogger logger):base(logger)
-        {
-            
-        }
-
-        public void FirstPage()
-        {
-            if (Bets.MoveToFirstPage())
-            {
-                CurrentPage = Bets.PageIndex;
-            }
-        }
-        public void NextPage()
-        {
-            if (Bets.MoveToNextPage())
-            {
-                CurrentPage = Bets.PageIndex;
-            }
-        }
-        public void PreviousPage()
-        {
-            if (Bets.MoveToPreviousPage())
-            {
-                CurrentPage = Bets.PageIndex;
-            }
-        }
-        public void LastPage()
-        {
-            if (Bets.MoveToLastPage())
-            {
-                CurrentPage = Bets.PageIndex;
-            }
+            Type itemType = page.Count > 0 ? page[0].GetType() : typeof(Bet);
+            var list = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(itemType));
+            foreach (Bet bet in page)
+                list.Add(bet);
+            return list;
         }
     }
 }

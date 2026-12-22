@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Gambler.Bot.ViewModels.Games.Twist"
+             xmlns:dice="using:Gambler.Bot.Views.Games.Dice"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="300"
+             x:Class="Gambler.Bot.Views.Games.Twist.TwistPlaceBetView"
+             x:DataType="vm:TwistPlaceBetViewModel">
+    <!-- twist is set up the same way as dice -->
+    <dice:DicePlaceBetView/>
+</UserControl>

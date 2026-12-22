@@ -11,6 +11,7 @@ using Gambler.Bot.Classes.SiteBrowser;
 using Gambler.Bot.Classes.SiteClient;
 using Gambler.Bot.Classes.Strategies;
 using Gambler.Bot.Common.Events;
+using Gambler.Bot.Common.Games.Dice;
 using Gambler.Bot.Core.Events;
 using Gambler.Bot.Core.Helpers;
 using Gambler.Bot.Strategies.Helpers;
@@ -20,6 +21,8 @@ using Gambler.Bot.ViewModels.AppSettings;
 using Gambler.Bot.ViewModels.Common;
 using Gambler.Bot.ViewModels.Games;
 using Gambler.Bot.ViewModels.Games.Dice;
+using Gambler.Bot.ViewModels.Games.Crash;
+using Gambler.Bot.ViewModels.Games.HiLo;
 using Gambler.Bot.ViewModels.Games.Limbo;
 using Gambler.Bot.ViewModels.Games.RangeDice;
 using Gambler.Bot.ViewModels.Games.Twist;
@@ -46,6 +49,9 @@ namespace Gambler.Bot.ViewModels
 {
     public class InstanceViewModel : ViewModelBase
     {
+        /// <summary>The strategy view models in this app, found once.</summary>
+        static readonly StrategyEditors StrategyEditors = StrategyEditors.Discover(typeof(InstanceViewModel).Assembly);
+
         private readonly INotificationManager _notificationManager;
         iLiveBet _liveBets;
 
@@ -83,13 +89,13 @@ namespace Gambler.Bot.ViewModels
             tmrStats.Interval = TimeSpan.FromSeconds(1);
             tmrStats.Tick += TmrStats_Tick;
 
-            AdvancedSettingsVM = new AdvancedViewModel(_logger);
-            ConsoleVM = new ConsoleViewModel(_logger);
-            ResetSettingsVM = new ResetSettingsViewModel(_logger);
-            ChartData = new ProfitChartViewModel(_logger);
-            SiteStatsData = new SiteStatsViewModel(_logger);
-            SessionStatsData = new SessionStatsViewModel(_logger);
-            TriggersVM = new TriggersViewModel(_logger);
+            AdvancedSettingsVM = ViewModelFactory.Current.Create<AdvancedViewModel>();
+            ConsoleVM = ViewModelFactory.Current.Create<ConsoleViewModel>();
+            ResetSettingsVM = ViewModelFactory.Current.Create<ResetSettingsViewModel>();
+            ChartData = ViewModelFactory.Current.Create<LiveChartsViewModel>();
+            SiteStatsData = ViewModelFactory.Current.Create<SiteStatsViewModel>();
+            SessionStatsData = ViewModelFactory.Current.Create<SessionStatsViewModel>();
+            TriggersVM = ViewModelFactory.Current.Create<TriggersViewModel>();
 
             SessionStatsData.OnResetStats += SessionStatsData_OnResetStats;
 
@@ -104,6 +110,7 @@ namespace Gambler.Bot.ViewModels
             ChangeSiteCommand = ReactiveCommand.Create(ChangeSite);
             SimulateCommand = ReactiveCommand.Create(Simulate);
             StreakTableCommand = ReactiveCommand.Create(StreakTable);
+            HistoricChartsCommand = ReactiveCommand.CreateFromTask(HistoricCharts);
 
             ExitCommand = ReactiveCommand.Create(Exit);
             OpenCommand = ReactiveCommand.Create(Open);
@@ -111,13 +118,14 @@ namespace Gambler.Bot.ViewModels
 
             ManualBetCommand = ReactiveCommand.Create(ManualBet);
 
-            var tmp = new Classes.AutoBet(_logger);
-            SelectSite = new SelectSiteViewModel(_logger);
+            var tmp = ViewModelFactory.Current.Create<Classes.AutoBet>();
+            SelectSite = ViewModelFactory.Current.Create<SelectSiteViewModel>();
             SelectSite.SelectedSiteChanged += SelectSite_SelectedSiteChanged;
             IsSelectSiteViewVisible = true;
             ShowAbout = new Interaction<AboutViewModel, Unit?>();
             ShowSimulation = new Interaction<SimulationViewModel, SimulationViewModel?>();
             ShowStreakTable = new Interaction<StreakTableViewModel, Unit?>();
+            ShowHistoricCharts = new Interaction<HistoricChartsViewModel, Unit?>();
             ShowRollVerifier = new Interaction<RollVerifierViewModel, Unit?>();
             ExitInteraction = new Interaction<Unit?, Unit?>();
             ShowSettings = new Interaction<GlobalSettingsViewModel, Unit?>();
@@ -142,10 +150,10 @@ namespace Gambler.Bot.ViewModels
             }
 
             tmp.Strategy = new Martingale(_logger);
-            PlaceBetVM = new DicePlaceBetViewModel(_logger);
-            LoginVM = new LoginViewModel(_logger) { Site = tmp, LoginFinished = LoginFinished };
+            LoginVM = ViewModelFactory.Current.Create<LoginViewModel>();
+            LoginVM.Site = tmp;
+            LoginVM.LoginFinished = LoginFinished;
             LoginVM.ChangeSite += LoginVM_ChangeSite;
-            PlaceBetVM.PlaceBet += PlaceBetVM_PlaceBet;
             tmp.OnGameChanged += BotIns_OnGameChanged;
             tmp.OnNotification += BotIns_OnNotification;
             tmp.OnSiteAction += BotIns_OnSiteAction;
@@ -165,7 +173,7 @@ namespace Gambler.Bot.ViewModels
             BotInstance = tmp;
             botIns.CurrentGame = Bot.Common.Games.Games.Dice;
             _logger.LogDebug("Instance viewmodel created");
-            genLiveBetView = new GenericLiveBetViewModel(_logger);
+            genLiveBetView = ViewModelFactory.Current.Create<GenericLiveBetViewModel>();
         }
 
         public static string SettingsDirectory { get => UISettings.Portable ? "" : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Gambler.Bot"); }
@@ -286,33 +294,40 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             {
                 switch (game)
                 {
-                    case Bot.Common.Games.Games.Crash:
                     case Bot.Common.Games.Games.Roulette:
                     case Bot.Common.Games.Games.Plinko:
                         break;
                     case
                         Bot.Common.Games.Games.Dice:
                         {
-                            LivebetVMs[game??default] = new DiceLiveBetViewModel(_logger);
+                            LivebetVMs[game??default] = ViewModelFactory.Current.Create<DiceLiveBetViewModel>();
                             tmpLive = LivebetVMs[game ?? default];
                             break;
                         }
                     case
                     Bot.Common.Games.Games.Twist:
                         {
-                            LivebetVMs[game ?? default] = new TwistLiveBetViewModel(_logger);
+                            LivebetVMs[game ?? default] = ViewModelFactory.Current.Create<TwistLiveBetViewModel>();
                             tmpLive = LivebetVMs[game ?? default];
 
                             break;
                         }
                     case
                         Bot.Common.Games.Games.Limbo:
-                        LivebetVMs[game ?? default] = new LimboLiveBetViewModel(_logger);
+                        LivebetVMs[game ?? default] = ViewModelFactory.Current.Create<LimboLiveBetViewModel>();
                         tmpLive = LivebetVMs[game ?? default];
 
                         break;
+                    case Bot.Common.Games.Games.Crash:
+                        LivebetVMs[game ?? default] = ViewModelFactory.Current.Create<CrashLiveBetViewModel>();
+                        tmpLive = LivebetVMs[game ?? default];
+                        break;
+                    case Bot.Common.Games.Games.HiLo:
+                        LivebetVMs[game ?? default] = ViewModelFactory.Current.Create<HiLoLiveBetViewModel>();
+                        tmpLive = LivebetVMs[game ?? default];
+                        break;
                     case Bot.Common.Games.Games.RangeDice:
-                             LivebetVMs[game ?? default] = new RangeDiceLiveBetViewModel(_logger);
+                             LivebetVMs[game ?? default] = ViewModelFactory.Current.Create<RangeDiceLiveBetViewModel>();
                         tmpLive = LivebetVMs[game ?? default];
 
                         break;
@@ -328,6 +343,25 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
                 LiveBets = genLiveBetView;
         }
 
+        // The manual bet panels by game, kept so that switching games does not lose what was entered.
+        readonly Dictionary<Bot.Common.Games.Games, iPlaceBet> manualBetPanels = new();
+
+        /// <summary>Shows the current game's manual bet panel, with the current site's settings.</summary>
+        private void ShowManualBetPanel()
+        {
+            var game = botIns.CurrentGame;
+            if (!manualBetPanels.TryGetValue(game, out iPlaceBet panel))
+            {
+                manualBetPanels[game] = panel = iPlaceBet.GetFromGame(game, _logger);
+                if (panel != null)
+                    panel.PlaceBet += PlaceBetVM_PlaceBet;
+            }
+            if (panel != null)
+                panel.GameSettings = botIns.GetCurrentSite()?.GetGameSettings(game);
+            if (PlaceBetVM != panel)
+                PlaceBetVM = panel;
+        }
+
         private void BotIns_OnGameChanged(object? sender, EventArgs e)
         {
             if (!Dispatcher.UIThread.CheckAccess())
@@ -335,16 +369,8 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
                 Dispatcher.UIThread.Invoke(() => BotIns_OnGameChanged(sender, e));
                 return;
             }
-            if (PlaceBetVM != null)
-                PlaceBetVM.PlaceBet -= PlaceBetVM_PlaceBet;
-
-            PlaceBetVM= iPlaceBet.GetFromGame(botIns.CurrentGame, _logger);
+            ShowManualBetPanel();
             SetGameVM(botIns.CurrentGame);
-            if (PlaceBetVM != null)
-            {
-                PlaceBetVM.PlaceBet += PlaceBetVM_PlaceBet;
-                PlaceBetVM.GameSettings = botIns?.GetCurrentSite()?.GetGameSettings(botIns.CurrentGame);
-            }
             if (StrategyVM != null)
                 StrategyVM.GameChanged(botIns.CurrentGame, botIns?.GetCurrentSite()?.GetGameSettings(botIns.CurrentGame));
             setTitle();
@@ -383,20 +409,35 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             ConsoleVM.AddLine(e.Message);
         }
 
-        private async void BotIns_OnSiteBetFinished(object sender, BetFinisedEventArgs e)
+        private void BotIns_OnSiteBetFinished(object sender, BetFinisedEventArgs e)
         {
+            if (e.NewBet == null)
+                return;
             try
             {
-                if (e.NewBet != null)
-                {
-                    SiteStatsData.StatsUpdated(botIns.SiteStats);
-                    SessionStatsData.StatsUpdated(botIns.Stats);
-                    ChartData.AddPoint(e.NewBet.Profit, e.NewBet.IsWin);
-                    genLiveBetView.AddBet(e.NewBet);
+                // copied here, on the betting thread, while they match this bet; shown later, never waited on
+                SiteStatsData.StatsUpdated(botIns.SiteStats);
+                SessionStatsData.StatsUpdated(botIns.Stats);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "BetFinished stats update failed");
+            }
+            decimal? maxRoll = (botIns?.GetCurrentSite() as iDice)?.DiceSettings?.MaxRoll;
+            ShowBet(e.NewBet, maxRoll);
+        }
 
-                    if (LivebetVMs.TryGetValue(e.NewBet.Game, out var liveBetVM))
-                        liveBetVM.AddBet(e.NewBet);
-                }
+        /// <summary>The chart and bet lists: one trip to the UI thread per bet.</summary>
+        void ShowBet(Bot.Common.Games.Bet bet, decimal? maxRoll)
+        {
+            if (UiThread.Redirect(() => ShowBet(bet, maxRoll)))
+                return;
+            try
+            {
+                ChartData.AddBet(bet, maxRoll);
+                genLiveBetView.AddBet(bet);
+                if (LivebetVMs.TryGetValue(bet.Game, out var liveBetVM))
+                    liveBetVM.AddBet(bet);
             }
             catch (Exception ex)
             {
@@ -500,42 +541,9 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             AdvancedSettingsVM.BetSettings = botIns.BetSettings;
             ResetSettingsVM.BetSettings = botIns.BetSettings;
             TriggersVM.SetTriggers(botIns.BetSettings?.Triggers);
-            IStrategy tmpStrat = null;
-            //this needs to set the istrategy property to the appropriate viewmodel
-            switch (BotInstance.Strategy?.StrategyName)
-            {
-                case "Martingale":
-                    tmpStrat = new MartingaleViewModel(_logger);
-                    break;
-                case "D'Alembert":
-                    tmpStrat = new DAlembertViewModel(_logger);
-                    break;
-                case "Fibonacci":
-                    tmpStrat = new FibonacciViewModel(_logger);
-                    break;
-                case "Labouchere":
-                    tmpStrat = new LabouchereViewModel(_logger);
-                    break;
-                case "PresetList":
-                    tmpStrat = new PresetListViewModel(_logger);
-                    break;
-                case "ProgrammerLUA":
-                    tmpStrat = new ProgrammerModeLUAViewModel(_logger);
-                    break;
-                case "ProgrammerCS":
-                    tmpStrat = new ProgrammerModeCSViewModel(_logger);
-                    break;
-                case "ProgrammerJS":
-                    tmpStrat = new ProgrammerModeJSViewModel(_logger);
-                    break;
-                case "ProgrammerPython":
-                    tmpStrat = new ProgrammerModePYViewModel(_logger);
-                    break;
-                default:
-                    tmpStrat = null;
-                    break;
-                    ;
-            }
+            // the view model marked [EditsStrategy] for the strategy's type, if there is one
+            IStrategy tmpStrat = BotInstance.Strategy == null ? null
+                : StrategyEditors.EditorFor(BotInstance.Strategy.GetType()) is Type editor ? ViewModelFactory.Current.Create(editor) as IStrategy : null;
             if (tmpStrat != null)
             {
                 tmpStrat.SetStrategy(BotInstance.Strategy);
@@ -581,7 +589,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             }
             else
             {
-                simControl = simControl ?? new SimulationViewModel(_logger);
+                simControl = simControl ?? ViewModelFactory.Current.Create<SimulationViewModel>();
                 simControl.Bot = BotInstance;
                 simControl.CanStart += SimControl_CanStart;
                 simControl.NumberOfBets = e.Bets;
@@ -636,7 +644,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             try
             {
                 
-                UserInputViewModel tmp = new UserInputViewModel(_logger);
+                UserInputViewModel tmp = ViewModelFactory.Current.Create<UserInputViewModel>();
                 tmp.Args = e;
 
                 await ShowUserInput.Handle(tmp);
@@ -786,7 +794,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         void ManualBet()
         {
-            PlaceBetVM.BetCommand();
+            PlaceBetVM?.BetCommand();
         }
 
         void SaveINstanceSettings(string FileLocation)
@@ -895,7 +903,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         {
             if (!(simControl?.Running ?? false))
             {
-                simControl = new SimulationViewModel(_logger);
+                simControl = ViewModelFactory.Current.Create<SimulationViewModel>();
                 simControl.Bot = botIns;
                 simControl.CanStart += SimControl_CanStart;
                 await ShowSimulation.Handle(simControl);
@@ -910,10 +918,17 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         async Task StreakTable()
         {
-            var streakTable = new StreakTableViewModel(_logger);
+            var streakTable = ViewModelFactory.Current.Create<StreakTableViewModel>();
             streakTable.Bot = botIns;
             streakTable.CanStart += StreakTable_CanStart;
             await ShowStreakTable.Handle(streakTable);
+        }
+
+        async Task HistoricCharts()
+        {
+            var charts = ViewModelFactory.Current.Create<HistoricChartsViewModel>(botIns);
+            await ShowHistoricCharts.Handle(charts);
+            await charts.LoadFilterOptions();
         }
 
         private void StreakTable_CanStart(object? sender, CanSimulateEventArgs e)
@@ -934,6 +949,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         public async Task RollVerifier()
         {
+            // created directly: the site can be null, and the factory matches arguments by type
             RollVerifierViewModel simControl = new RollVerifierViewModel(
                 _logger,
                 BotInstance?.GetCurrentSite(),
@@ -952,7 +968,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
                 Enum.TryParse(typeof(Bot.Common.Games.Games), game, out curGame) &&
                 Array.IndexOf(botIns.SiteGames, (Bot.Common.Games.Games)curGame) >= 0)
                 botIns.CurrentGame = (Bot.Common.Games.Games)curGame;
-            PlaceBetVM.GameSettings = botIns.GetCurrentSite().GetGameSettings(botIns.CurrentGame);
+            ShowManualBetPanel();
             string tmpCurrency = CurrentCurrency;
             var tmpGame = botIns.CurrentGame;
             this.RaisePropertyChanged(nameof(Currencies));
@@ -990,54 +1006,18 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         private void Tmp_OnSiteError(object sender, Bot.Common.Events.ErrorEventArgs e)
         {
-            if (!Dispatcher.UIThread.CheckAccess())
-            {
-                if (UISettings.Settings.AsyncUIUpdates)
-                    Dispatcher.UIThread
-                        .Post(
-                            () =>
-                            {
-                                Tmp_OnSiteError(sender, e);
-                            });
-                else
-                    Dispatcher.UIThread
-                        .Invoke(
-                            () =>
-                            {
-                                Tmp_OnSiteError(sender, e);
-                            });
-            }
-            else
-            {
-                StatusMessage = e.Message;
-                ConsoleVM.AddLine(e.Message);
-            }
+            if (UiThread.Redirect(() => Tmp_OnSiteError(sender, e)))
+                return;
+            StatusMessage = e.Message;
+            ConsoleVM.AddLine(e.Message);
         }
 
         private void Tmp_OnSiteNotify(object sender, GenericEventArgs e)
         {
-            if (!Dispatcher.UIThread.CheckAccess())
-            {
-                if (UISettings.Settings.AsyncUIUpdates)
-                    Dispatcher.UIThread
-                        .Post(
-                            () =>
-                            {
-                                Tmp_OnSiteNotify(sender, e);
-                            });
-                else
-                    Dispatcher.UIThread
-                        .Invoke(
-                            () =>
-                            {
-                                Tmp_OnSiteNotify(sender, e);
-                            });
-            }
-            else
-            {
-                StatusMessage = e.Message;
-                ConsoleVM.AddLine(e.Message);
-            }
+            if (UiThread.Redirect(() => Tmp_OnSiteNotify(sender, e)))
+                return;
+            StatusMessage = e.Message;
+            ConsoleVM.AddLine(e.Message);
         }
 
         public void LoadSettings(string Name)
@@ -1077,9 +1057,42 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             //do all of this async to the gui somewhow?
         }
 
-        public void OnClosing()
+        /// <summary>
+        /// Ends betting, saves everything and releases the site and browser. The UI thread stays free
+        /// meanwhile: in browser mode the result of the bet in flight arrives on it.
+        /// </summary>
+        public async Task CloseAsync()
         {
             botIns.StopStrategy("Application Closing");
+            try
+            {
+                await botIns.CloseStorageAsync(grace: TimeSpan.FromSeconds(10), disconnectLimit: TimeSpan.FromSeconds(10));
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Closing bet storage failed");
+            }
+            ReleaseAndSaveSettings();
+        }
+
+        /// <summary>As <see cref="CloseAsync"/>, but blocks and waits less: for when the computer shuts down.</summary>
+        public void CloseNow()
+        {
+            botIns.StopStrategy("Application Closing");
+            try
+            {
+                if (!Task.Run(() => botIns.CloseStorageAsync(grace: TimeSpan.FromSeconds(1), disconnectLimit: TimeSpan.FromSeconds(2))).Wait(TimeSpan.FromSeconds(20)))
+                    _logger.LogWarning("Bet storage did not finish writing before the app closed.");
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Closing bet storage failed");
+            }
+            ReleaseAndSaveSettings();
+        }
+
+        void ReleaseAndSaveSettings()
+        {
             botIns.Disconnect();
             siteClientFactory?.Dispose();
             BypassSession?.Dispose();
@@ -1104,11 +1117,26 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
                 botIns.SavePersonalSettings(PersonalSettingsFile);
             }
             botIns.LoadPersonalSettings(PersonalSettingsFile);
+            _ = UnlockStorage();
             LoadSettings("default");
             this.RaisePropertyChanged(nameof(Currencies));
             this.RaisePropertyChanged(nameof(Games));
             this.RaisePropertyChanged(nameof(CurrentCurrency));
             this.RaisePropertyChanged(nameof(CurrentGame));
+        }
+
+        /// <summary>Asks for the password of an encrypted storage connection string until it opens or the user cancels.</summary>
+        async Task UnlockStorage()
+        {
+            while (botIns.StorageLocked)
+            {
+                var question = new ReadEventArgs { Prompt = "Bet storage encryption password", DataType = 4, btnoktext = "Ok", btncanceltext = "Cancel" };
+                await Read(question);
+                if (question.Result is not string password || password.Length == 0)
+                    return;
+                botIns.StoragePassword = password;
+                botIns.OpenSavedStorage();
+            }
         }
 
         public AdvancedViewModel AdvancedSettingsVM { get; set; }// = new AdvancedViewModel();
@@ -1242,7 +1270,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         public ICommand ChangeSiteCommand { get; set; }
 
-        public ProfitChartViewModel ChartData { get; set; }// = new ProfitChartViewModel();
+        public LiveChartsViewModel ChartData { get; set; }// = new ProfitChartViewModel();
 
         public string[] Currencies { get { return BotInstance?.Currencies; } }
 
@@ -1407,6 +1435,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         public Interaction<SimulationViewModel, SimulationViewModel?> ShowSimulation { get; }
         public Interaction<StreakTableViewModel, Unit?> ShowStreakTable { get; }
+        public Interaction<HistoricChartsViewModel, Unit?> ShowHistoricCharts { get; }
 
 
         public string SiteName { get { return BotInstance?.SiteName ?? "Site"; } }
@@ -1434,6 +1463,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         
         public ICommand SimulateCommand { get; }
         public ICommand StreakTableCommand { get; }
+        public ICommand HistoricChartsCommand { get; }
 
         public SiteStatsViewModel SiteStatsData { get; set; }// = new SiteStatsViewModel();
 
@@ -1479,25 +1509,28 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         public async Task OpenSettingsCommand()
         {
-            GlobalSettingsViewModel settingsControl = new GlobalSettingsViewModel(_logger);
-            settingsControl.SetSettings(botIns.PersonalSettings);
+            GlobalSettingsViewModel settingsControl = ViewModelFactory.Current.Create<GlobalSettingsViewModel>();
+            settingsControl.SetSettings(botIns.PersonalSettings, botIns.StoragePassword);
             settingsControl.SettingsSaved += GlobalSettingsViewModel_SettingsSaved;
             await ShowSettings.Handle(settingsControl);
         }
 
         public async Task BetHistoryCommand()
         {
-            BetHistoryViewModel settingsControl = new BetHistoryViewModel(_logger);
+            BetHistoryViewModel settingsControl = ViewModelFactory.Current.Create<BetHistoryViewModel>();
             settingsControl.Site = botIns?.SiteName;
             settingsControl.Game = botIns.CurrentGame;
-            settingsControl.Context = botIns.DBInterface;
+            await botIns.BetStore.FlushAsync();
+            settingsControl.History = botIns.History;
 
             await ShowBetHistory.Handle(settingsControl);
         }
 
         private void GlobalSettingsViewModel_SettingsSaved(object? sender, EventArgs e)
         {
-            BotInstance.PersonalSettings = (sender as GlobalSettingsViewModel).Settings;
+            var saved = (GlobalSettingsViewModel)sender;
+            BotInstance.PersonalSettings = saved.Settings;
+            BotInstance.StoragePassword = saved.Storage.SavedPassword;
             BotInstance.SavePersonalSettings(PersonalSettingsFile);
             BotInstance.LoadPersonalSettings(PersonalSettingsFile);
         }
@@ -1564,7 +1597,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             }
         }
 
-        public async Task AboutClicked() { await ShowAbout.Handle(new AboutViewModel(_logger)); }
+        public async Task AboutClicked() { await ShowAbout.Handle(ViewModelFactory.Current.Create<AboutViewModel>()); }
 
     }
 }

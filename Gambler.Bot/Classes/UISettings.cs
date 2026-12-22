@@ -15,6 +15,9 @@ namespace Gambler.Bot.Classes
         int chartBets = 1000;
         public int ChartBets { get => chartBets; set { chartBets = value; RaisePropertyChanged(); } }
 
+        string selectedLiveChart = "Profit";
+        public string SelectedLiveChart { get => selectedLiveChart; set { selectedLiveChart = value; RaisePropertyChanged(); } }
+
         int liveBets = 100;
         public int LiveBets { get => liveBets; set { liveBets = value; RaisePropertyChanged(); } }
         int consoleLines = 1000;

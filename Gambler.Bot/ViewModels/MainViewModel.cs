@@ -32,7 +32,7 @@ namespace Gambler.Bot.ViewModels
             {
                 uiSettingsFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Gambler.Bot");
             }
-            Instance = new InstanceViewModel(logger);
+            Instance = ViewModelFactory.Current.Create<InstanceViewModel>();
             uiSettingsFile = Path.Combine(uiSettingsFile, "UISettings.json");
             if (File.Exists(uiSettingsFile))
             {
@@ -107,9 +107,17 @@ namespace Gambler.Bot.ViewModels
                 File.Delete(uiSettingsFile);
         }
 
-        internal void OnClosing()
+        internal async Task CloseAsync()
         {
-            Instance?.OnClosing();
+            if (Instance != null)
+                await Instance.CloseAsync();
+            SaveUISettings();
+        }
+
+        /// <summary>As <see cref="CloseAsync"/>, but blocks and waits less: for when the computer shuts down.</summary>
+        internal void CloseNow()
+        {
+            Instance?.CloseNow();
             SaveUISettings();
         }
     }

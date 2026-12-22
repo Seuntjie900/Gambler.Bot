@@ -1,0 +1,29 @@
+<Project>
+  <!--
+    Shared settings for every project in the repository.
+
+    Versioning: GamblerBotBaseVersion is the release floor (5.1.0 marks the refactor; the last
+    hand-made release was 5.0.62). The release workflow takes the
+    highest of this value, the latest published GitHub release and the versions already on NuGet,
+    adds 1 to the patch number and passes the result in with -p:Version=...
+    Local builds use the base version unchanged.
+  -->
+  <PropertyGroup>
+    <GamblerBotBaseVersion>5.1.0</GamblerBotBaseVersion>
+    <Version Condition="'$(Version)' == ''">$(GamblerBotBaseVersion)</Version>
+
+    <Authors>Seuntjie</Authors>
+    <Company>Botma Software (Pty) ltd.</Company>
+    <Copyright>Copyright Botma Software $([System.DateTime]::Now.Year)</Copyright>
+    <NeutralLanguage>en-GB</NeutralLanguage>
+    <PackageProjectUrl>https://github.com/Seuntjie900/Gambler.Bot</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Seuntjie900/Gambler.Bot</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>Seuntjie Gambling DiceBot Gambler.Bot</PackageTags>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+
+    <!-- Only the libraries opt in to packing (see their .csproj files). -->
+    <!-- Each packable project includes its own LICENSE file (the originals differ in their copyright line). -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

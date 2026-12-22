@@ -1,76 +1,59 @@
-﻿using Gambler.Bot.Classes;
-using Gambler.Bot.ViewModels;
+using Gambler.Bot.Classes;
+using Gambler.Bot.Storage;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Gambler.Bot.ViewModels.AppSettings
 {
-    public class SQLServerViewModel:ViewModelBase, iDatabaseForm
+    public class SQLServerViewModel : ViewModelBase, iDatabaseForm
     {
-        public SQLServerViewModel(ILogger logger):base (logger)
-        {
-            
-        }
+        private ConnectionForm form;
 
-        private string dataSource;
+        public SQLServerViewModel(ILogger logger) : base(logger)
+        {
+            Load(null);
+        }
 
         public string DataSource
         {
-            get { return dataSource; }
-            set { dataSource = value; this.RaisePropertyChanged(nameof(DataSource)); }
+            get { return form.Fields.Server; }
+            set { form.Fields = form.Fields with { Server = value }; this.RaisePropertyChanged(); }
         }
-
-        private string dbName;
 
         public string Database
         {
-            get { return dbName; }
-            set { dbName = value; this.RaisePropertyChanged(nameof(Database)); }
+            get { return form.Fields.Database; }
+            set { form.Fields = form.Fields with { Database = value }; this.RaisePropertyChanged(); }
         }
-
-        private string username;
 
         public string Username
         {
-            get { return username; }
-            set { username = value; this.RaisePropertyChanged(nameof(Username)); }
+            get { return form.Fields.Username; }
+            set { form.Fields = form.Fields with { Username = value }; this.RaisePropertyChanged(); }
         }
-
-        private string pw;
 
         public string Pw
         {
-            get { return pw; }
-            set { pw = value; this.RaisePropertyChanged(nameof(Pw)); }
+            get { return form.Fields.Password; }
+            set { form.Fields = form.Fields with { Password = value }; this.RaisePropertyChanged(); }
         }
-        public string ConnectionString()
+
+        public void Load(string savedConnection)
         {
-            return $"Data Source={DataSource};Initial Catalog={dbName};User Id={Username};Password={pw};persist security info=true;";
+            form = new ConnectionForm(StorageSettings.ParseProvider(Provider()), savedConnection);
+            this.RaisePropertyChanged(nameof(DataSource));
+            this.RaisePropertyChanged(nameof(Database));
+            this.RaisePropertyChanged(nameof(Username));
+            this.RaisePropertyChanged(nameof(Pw));
         }
 
-        public virtual string Provider()
-        {
-            return "MSSQL";
-        }
+        public bool Changed => form.Changed;
 
-        public bool Validate()
-        {
-            if (DataSource != null && dbName != null && Username != null && pw != null)
-            {
-                //attempt to make a connection
-                return false;//if not valid
-                //else return true;
-            }
-            return false;
+        public string ConnectionString() => form.ConnectionString();
 
-        }
+        public virtual string Provider() => "MSSQL";
 
-
+        public string Validate() => form.Validate();
     }
 
     public class MySqlViewModel : SQLServerViewModel
@@ -79,31 +62,15 @@ namespace Gambler.Bot.ViewModels.AppSettings
         {
         }
 
-        public override string Provider()
-        {
-            return "MySql";
-        }
+        public override string Provider() => "MySql";
     }
-    public class MongoDBViewModel : SQLServerViewModel
-    {
-        public MongoDBViewModel(ILogger logger) : base(logger)
-        {
-        }
 
-        public override string Provider()
-        {
-            return "MongoDB";
-        }
-    }
     public class PostGresViewModel : SQLServerViewModel
     {
         public PostGresViewModel(ILogger logger) : base(logger)
         {
         }
 
-        public override string Provider()
-        {
-            return "PostGres";
-        }
+        public override string Provider() => "PostGres";
     }
 }

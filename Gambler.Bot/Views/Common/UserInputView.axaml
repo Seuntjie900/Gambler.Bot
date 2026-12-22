@@ -24,6 +24,9 @@
                     <DataTemplate x:Key="3" x:DataType="vm:UserInputViewModel">
                         <TextBox Text="{Binding Args.Result}" />
                     </DataTemplate>
+                    <DataTemplate x:Key="4" x:DataType="vm:UserInputViewModel">
+                        <TextBox Text="{Binding Args.Result}" PasswordChar="*" />
+                    </DataTemplate>
                 </bot:UserInputSelector>
             </ContentControl.DataTemplates>
         </ContentControl>

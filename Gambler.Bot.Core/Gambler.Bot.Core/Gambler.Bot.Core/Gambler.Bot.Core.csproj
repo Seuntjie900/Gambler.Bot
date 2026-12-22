@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+
+    <IsPackable>true</IsPackable>
+    <PackageId>Gambler.Bot.Core</PackageId>
+    <Title>Gambler.Bot.Core</Title>
+    <Description>A wrapper for crypto-casinos to standardize access and bet at said casinos.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="GraphQL.Client" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="WebSocket4Net" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Gambler.Bot.Common\Gambler.Bot.Common.csproj" />
+  </ItemGroup>
+</Project>

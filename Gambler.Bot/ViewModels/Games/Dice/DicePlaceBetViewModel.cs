@@ -87,7 +87,7 @@ namespace Gambler.Bot.ViewModels.Games.Dice
         public decimal Profit
         {
             get { return profit; }
-            set { profit = value; this.RaisePropertyChanged(nameof(Profit)); Calculate(nameof(Profit)); }
+            set { profit = value; this.RaisePropertyChanged(nameof(Profit)); }
         }
 
 
@@ -142,36 +142,26 @@ namespace Gambler.Bot.ViewModels.Games.Dice
         {
             Payout *= 2m;
         }
-        void Calculate(string s)
+        bool calculating;
+
+        /// <summary>Works out the other fields from the one that was changed, which itself is left as entered.</summary>
+        void Calculate(string changed)
         {
-            switch (s)
+            if (calculating)
+                return;
+            calculating = true;
+            try
             {
-                case nameof(Amount):
-                    if (Profit != (Amount * Payout) - Amount)
-                    {
-                        Profit = (Amount * Payout) - Amount;
-                    }
-                    break;
-                case nameof(Chance):
-                    if (Chance != 0)
-                    {
-                        if (Payout != (100m - (GameSettings?.Edge??1)) / Chance)
-                        {
-                            Payout = (100m - (GameSettings?.Edge ?? 1)) / Chance;
-                        }
-                    }
-                    break;
-                case nameof(Payout):
-                    if (Payout != 0)
-                    {
-                        if (Chance != (100m - (GameSettings?.Edge ?? 1)) / Payout)
-                        {
-                            Chance = (100m - (GameSettings?.Edge ?? 1)) / Payout;
-                        }
-                        if (Profit != Amount * Payout - Amount)
-                            Profit = Amount * Payout - Amount;
-                    }
-                    break;
+                decimal returned = 100m - (GameSettings?.Edge ?? 1);
+                if (changed == nameof(Chance) && Chance != 0)
+                    Payout = returned / Chance;
+                else if (changed == nameof(Payout) && Payout != 0)
+                    Chance = returned / Payout;
+                Profit = Amount * Payout - Amount;
+            }
+            finally
+            {
+                calculating = false;
             }
         }
 
@@ -184,7 +174,19 @@ namespace Gambler.Bot.ViewModels.Games.Dice
         }
 
         public bool ShowButton { get=>!ShowToggle && showHighLow; }
-        public IGameConfig GameSettings { get; set; }
+        private IGameConfig gameSettings;
+
+        public IGameConfig GameSettings
+        {
+            get { return gameSettings; }
+            set { gameSettings = value; this.RaisePropertyChanged(); Calculate(KeepsPayout ? nameof(Payout) : nameof(Chance)); }
+        }
+
+        /// <summary>
+        /// The game is bet on by payout, so that is what stays the same when the site's edge changes;
+        /// otherwise the chance does.
+        /// </summary>
+        protected virtual bool KeepsPayout => false;
 
         public virtual Bot.Common.Games.Games Game => Bot.Common.Games.Games.Dice;
 

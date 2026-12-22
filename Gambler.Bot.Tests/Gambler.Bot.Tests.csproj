@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tests for UI-free logic in the Gambler.Bot app project.
+    The app is not referenced: that would pull in Avalonia (and its licence check for executables),
+    EF and the rest. Instead, each plain source file under test is compiled in here directly.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Gambler.Bot\Classes\Charts\ChartRepaintGate.cs" Link="Linked\ChartRepaintGate.cs" />
+    <Compile Include="..\Gambler.Bot\Classes\UiThread.cs" Link="Linked\UiThread.cs" />
+    <Compile Include="..\Gambler.Bot\Classes\Strategies\StrategyEditors.cs" Link="Linked\StrategyEditors.cs" />
+    <Compile Include="..\Gambler.Bot\Classes\ViewModelFactory.cs" Link="Linked\ViewModelFactory.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- the strategies, to check every one has a view model; plain .NET, no UI -->
+    <ProjectReference Include="..\Gambler.Bot.Strategies\Gambler.Bot.Strategies\Gambler.Bot.Strategies.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -25,36 +25,18 @@ namespace Gambler.Bot.ViewModels.Games
 
         public void AddBet(Bet newBet)
         {
+            if (UiThread.Redirect(() => AddBet(newBet)))
+                return;
             try
             {
-                if (Dispatcher.UIThread.CheckAccess())
-                {
-
-
-                    //if (Bets.CanRemove)
-                    while (Bets.Count > UISettings.Settings.LiveBets + 1)
-                    {
-
-                        //System.Threading.Thread.Sleep(10);
-                        //Bets.Remove(Bets.list);
-                        Bets.RemoveAt(Bets.Count - 1);
-                    }
-
-                    Bets.Insert(0, newBet);
-                }
-                else
-                {
-                    if (UISettings.Settings.AsyncUIUpdates)
-                        Dispatcher.UIThread.Post(() => AddBet(newBet));
-                    else
-                        Dispatcher.UIThread.Invoke(() => AddBet(newBet));
-                }
+                while (Bets.Count > UISettings.Settings.LiveBets + 1)
+                    Bets.RemoveAt(Bets.Count - 1);
+                Bets.Insert(0, newBet);
             }
             catch (Exception e)
             {
                 _logger?.LogError(e.ToString());
             }
-
         }
     }
 }

@@ -16,24 +16,14 @@ using Gambler.Bot.Common.Games;
 
 namespace Gambler.Bot.ViewModels.Strategies
 {
-    internal class LabouchereViewModel:ViewModelBase, IStrategy
+    [EditsStrategy(typeof(Gambler.Bot.Strategies.Strategies.Labouchere))]
+    internal class LabouchereViewModel : StartingBetViewModel<Labouchere>
     {
-		private Labouchere _strategy;
-
-		public Labouchere Strategy
-		{
-			get { return _strategy; }
-			set { _strategy = value; this.RaisePropertyChanged(); }
-		}
-        private Bot.Common.Games.Games _game;
-
-        private iPlaceBet _placeBetVM;
-
-        public iPlaceBet PlaceBetVM
-        {
-            get { return _placeBetVM; }
-            set { _placeBetVM = value; SyncStartControl(); this.RaisePropertyChanged(); }
-        }
+        // the amounts come from the list
+        protected override bool HasStartAmount => false;
+        protected override decimal StartAmount { get => 0; set { } }
+        protected override decimal StartChance { get => Strategy.Chance; set => Strategy.Chance = value; }
+        protected override bool StartHigh { get => Strategy.starthigh; set => Strategy.starthigh = value; }
 
         private ObservableCollection<LabListItem> _betList;
 
@@ -41,12 +31,6 @@ namespace Gambler.Bot.ViewModels.Strategies
         {
             get { return _betList; }
             set { _betList = value; }
-        }
-
-        public Bot.Common.Games.Games Game
-        {
-            get { return _game; }
-            set { _game = value; this.RaisePropertyChanged(); }
         }
 
         private int _selectedIndex;
@@ -68,63 +52,14 @@ namespace Gambler.Bot.ViewModels.Strategies
             SaveCommand = ReactiveCommand.Create(Save);
         }
 
-        public void GameChanged(Bot.Common.Games.Games newGame, IGameConfig config)
+        public override void SetStrategy(BaseStrategy Strategy)
         {
-            if (PlaceBetVM != null && PlaceBetVM is INotifyPropertyChanged notify)
-            {
-                notify.PropertyChanged -= Notify2_PropertyChanged;
-            }
-            Game = newGame;
-            PlaceBetVM = iPlaceBet.GetFromGame(newGame, _logger);
-            if (PlaceBetVM != null && PlaceBetVM is INotifyPropertyChanged notify2)
-            {
-                notify2.PropertyChanged += Notify2_PropertyChanged;
-            }
+            base.SetStrategy(Strategy);
+            BetList = new ObservableCollection<LabListItem>(this.Strategy.BetList.Select(x=> new LabListItem(_logger) { Item=x }));
         }
-
-        private void Notify2_PropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (string.IsNullOrWhiteSpace(e.PropertyName))
-                return;
-            object value = sender.GetType().GetProperty(e.PropertyName).GetValue(sender);
-            switch (e.PropertyName)
-            {
-                case "Amount":
-                    Strategy.Amount = (decimal)value;
-                    break;
-                case "Chance":
-                    Strategy.Chance = (decimal)value;
-                    break;
-            }
-        }
-
-        public void SetStrategy(BaseStrategy Strategy)
-        {
-            if (Strategy == null)
-                throw new ArgumentNullException();
-            if (!(Strategy is Labouchere mart))
-                throw new ArgumentException("Must be martingale to use thise viewmodel");
-
-            this.Strategy = mart;
-            SyncStartControl();
-            BetList = new ObservableCollection<LabListItem>(mart.BetList.Select(x=> new LabListItem(_logger) { Item=x }));
-        }
-        public void Saving()
+        public override void Saving()
         {
             Strategy.BetList = BetList.Select(x=>x.Item).ToList();
-        }
-        public bool TopAlign()
-        {
-            return true;
-        }
-        void SyncStartControl()
-        {
-            if (PlaceBetVM is DicePlaceBetViewModel dice)
-            {
-                //dice.Amount = Strategy.MinBet;
-                dice.Chance = Strategy.Chance;
-                dice.ShowAmount = false;
-            }
         }
 
         public ICommand MoveUpCommand { get; set; }
@@ -179,10 +114,6 @@ namespace Gambler.Bot.ViewModels.Strategies
         void Save()
         {
 
-        }
-        public void Dispose()
-        {
-            _placeBetVM = null;
         }
     }
 

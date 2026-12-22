@@ -137,24 +137,8 @@ new LabelVisual
         {
             if(Enabled)
             {
-                if(!Dispatcher.UIThread.CheckAccess())
-                {
-                    if (UISettings.Settings.AsyncUIUpdates)
-                        Dispatcher.UIThread
-                            .Post(
-                                () =>
-                                {
-                                    AddPoint(BetProfit, win);
-                                });
-                    else
-                        Dispatcher.UIThread
-                            .Invoke(
-                                () =>
-                                {
-                                    AddPoint(BetProfit, win);
-                                });
-                }
-                else
+                if (UiThread.Redirect(() => AddPoint(BetProfit, win)))
+                    return;
                 {
                     ChartProfit += BetProfit;
                     DataPoints.Add(new SimpleDataPoint(ChartItems++, (double)ChartProfit, win));

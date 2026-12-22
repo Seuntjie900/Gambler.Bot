@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Gambler.Bot.Classes;
 using Gambler.Bot.ViewModels;
 using Gambler.Bot.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -149,19 +150,23 @@ namespace Gambler.Bot
 
         public override void OnFrameworkInitializationCompleted()
         {
+            // posted updates let the bot carry on at once; invoked ones make it wait for the screen
+            UiThread.Configure(new AvaloniaUiDispatcher(), () => UISettings.Settings?.AsyncUIUpdates ?? false);
+
             var services = new ServiceCollection();
             ConfigureServices(services);
 
             ServiceProvider = services.BuildServiceProvider();
+            ViewModelFactory.Current = ServiceProvider.GetRequiredService<IViewModelFactory>();
             if(ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
                 //var logger = ServiceProvider.GetService<ILogger<MainWindowViewModel>>();
-                desktop.MainWindow = new MainWindow { DataContext = ServiceProvider.GetService<MainWindowViewModel>(), };
+                desktop.MainWindow = new MainWindow { DataContext = ViewModelFactory.Current.Create<MainWindowViewModel>(), };
             } else if(ApplicationLifetime is ISingleViewApplicationLifetime singleViewPlatform)
             {
                 singleViewPlatform.MainView = new MainView
                 {
-                    DataContext = ServiceProvider.GetService<MainWindowViewModel>()
+                    DataContext = ViewModelFactory.Current.Create<MainWindowViewModel>()
                 };
             }
 
@@ -173,10 +178,9 @@ namespace Gambler.Bot
             
             IconProvider.Current.Register<MaterialDesignIconProvider>();
             services.AddLogging(configure => configure.AddSerilog().AddConsole().SetMinimumLevel(LogLevel.Debug).AddDebug());
-            services.AddTransient<MainWindowViewModel>();
-            services.AddTransient<MainViewModel>();
-            services.AddTransient<SelectSiteViewModel>();
-            // Register other ViewModels and services
+            // view models and the bot are created through the factory: one logger per class, and
+            // any other constructor parameters come from this container
+            services.AddSingleton<IViewModelFactory, ViewModelFactory>();
         }
     }
 }

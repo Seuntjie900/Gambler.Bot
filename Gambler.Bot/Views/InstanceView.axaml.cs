@@ -35,6 +35,7 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
             {
                 ViewModel!.ShowSimulation.RegisterHandler(DoShowSimulation);
                 ViewModel!.ShowStreakTable.RegisterHandler(DoShowStreakTable);
+                ViewModel!.ShowHistoricCharts.RegisterHandler(DoShowHistoricCharts);
                 ViewModel!.ShowRollVerifier.RegisterHandler(ShowRollVerifier);
                 ViewModel!.ShowSettings.RegisterHandler(ShowSettings);
                 ViewModel!.ShowBetHistory.RegisterHandler(ShowBetHistory);
@@ -49,7 +50,6 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         }
 
         this.AttachedToVisualTree += OnAttachedToVisualTree;
-        this.DetachedFromVisualTree += OnDetachedFromVisualTree;
 
     }
 
@@ -194,6 +194,20 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         window.Title=$"Simulation - {interaction.Input.Bot?.SiteName} - {interaction.Input.Bot.Strategy?.StrategyName}";
         window.Show();
     }
+    private void DoShowHistoricCharts(IInteractionContext<HistoricChartsViewModel, Unit?> interaction)
+    {
+        Window window = new();
+        var view = new HistoricChartsView();
+        view.DataContext = interaction.Input;
+        window.Content = view;
+        window.DataContext = interaction.Input;
+        window.Width = 1100;
+        window.Height = 700;
+        window.Title = $"Historic Charts - {ViewModel?.BotInstance?.SiteName}";
+        window.Show();
+        interaction.SetOutput(null);
+    }
+
     private void DoShowStreakTable(IInteractionContext<StreakTableViewModel, Unit?> interaction)
     {
         Window window = new();
@@ -212,24 +226,6 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
     {
         parentWindow = this.FindAncestorOfType<Window>();
         this.notificationManager = new WindowNotificationManager(TopLevel.GetTopLevel(this));
-        if (parentWindow != null)
-        {
-            parentWindow.Closing += OnWindowClosing;
-        }
-    }
-
-    private void OnDetachedFromVisualTree(object sender, VisualTreeAttachmentEventArgs e)
-    {
-        if (parentWindow != null)
-        {
-            parentWindow.Closing -= OnWindowClosing;
-        }
-    }
-
-    private void OnWindowClosing(object sender, System.ComponentModel.CancelEventArgs e)
-    {
-        // Handle window closing logic here
-        ViewModel.OnClosing();
     }
 
     private void OnMenuItemClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

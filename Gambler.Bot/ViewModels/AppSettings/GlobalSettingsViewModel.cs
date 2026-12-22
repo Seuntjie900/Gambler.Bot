@@ -28,11 +28,20 @@ namespace Gambler.Bot.ViewModels.AppSettings
         public PersonalSettings Settings { get => _settings; }
         public bool Cancelled { get; set; } = false;
 
-        public void SetSettings(PersonalSettings settings)
+        private string error;
+
+        /// <summary>Why the settings could not be saved, or null.</summary>
+        public string Error
+        {
+            get => error;
+            private set => this.RaiseAndSetIfChanged(ref error, value);
+        }
+
+        public void SetSettings(PersonalSettings settings, string storagePassword)
         {
             _settings = CopyHelper.CreateCopy(settings);
             General.Settings = _settings;
-            Storage.Settings = _settings;
+            Storage.Load(_settings, storagePassword);
             Emails.Settings = _settings;
             Triggers.SetTriggers(_settings?.Notifications);
             Errors.Clear();
@@ -45,20 +54,20 @@ namespace Gambler.Bot.ViewModels.AppSettings
         public GlobalSettingsViewModel(ILogger logger) : base(logger)
         {
             CloseWindow = new Interaction<Unit?, Unit?>();
-            General = new GeneralSettingsViewModel(logger);
-            Errors = new ErrorsViewModel(logger);
-            Storage = new BetStorageViewModel(logger);
-            Triggers = new TriggersViewModel(logger) { Notifications = true };
-            Emails = new EmailSettingsViewModel(logger);
+            General = ViewModelFactory.Current.Create<GeneralSettingsViewModel>();
+            Errors = ViewModelFactory.Current.Create<ErrorsViewModel>();
+            Storage = ViewModelFactory.Current.Create<BetStorageViewModel>();
+            Triggers = ViewModelFactory.Current.Create<TriggersViewModel>();
+            Triggers.Notifications = true;
+            Emails = ViewModelFactory.Current.Create<EmailSettingsViewModel>();
         }
 
         public async Task Save()
         {
-            if (!Storage.Verify())
-            {
-                //show error message
+            Error = Storage.Verify();
+            if (Error != null)
                 return;
-            }
+            Storage.ApplyChanges();
             Emails.Save();
             UISettings.Settings = General.UiSettings;
             SettingsSaved?.Invoke(this, new EventArgs());

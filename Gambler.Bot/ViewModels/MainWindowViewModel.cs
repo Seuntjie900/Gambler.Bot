@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using Gambler.Bot.Classes;
+using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using System.Collections.Generic;
 
@@ -19,7 +20,7 @@ namespace Gambler.Bot.ViewModels
         public MainWindowViewModel(Microsoft.Extensions.Logging.ILogger<MainWindowViewModel> logger) : base(logger)
         {
             logger.LogDebug("Mainwindow created");
-            MainVM = new MainViewModel(logger);
+            MainVM = ViewModelFactory.Current.Create<MainViewModel>();
             
         }
     }

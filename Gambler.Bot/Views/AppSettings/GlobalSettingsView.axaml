@@ -30,6 +30,7 @@
         </TabControl>
         <Border Padding="5" HorizontalAlignment="Right" VerticalAlignment="Bottom" Grid.Row="1" >
             <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding Error}" Foreground="Red" TextWrapping="Wrap" MaxWidth="450" VerticalAlignment="Center" Margin="5"/>
                 <Button Content="{DynamicResource Localization.Common.Canel}" Margin="2" Command="{Binding Cancel}" />
                 <Button Content="{DynamicResource Localization.InstanceView.Menu.Save}" Margin="2" Command="{Binding Save}"/>
 

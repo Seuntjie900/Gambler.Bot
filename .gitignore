@@ -348,3 +348,7 @@ MigrationBackup/
 
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
+/Gambler.Bot/Assets/Images/Sites/bspin.png
+
+# Rider
+.idea/

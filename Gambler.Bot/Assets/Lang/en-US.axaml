@@ -11,6 +11,7 @@
     <system:String x:Key="Localization.InstanceView.Menu.Stats">Stats</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.Simulate">Simulate</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.StreakTable">Streak Table</system:String>
+    <system:String x:Key="Localization.InstanceView.Menu.HistoricCharts">Historic Charts</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.BetHistory">Bet History</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.RollVerifier">Roll Verifier</system:String>
     <system:String x:Key="Localization.InstanceView.Menu.Settings">Settings</system:String>
@@ -221,6 +222,10 @@
             <system:String x:Key="Localization.Games.Dice.Chance">Chance</system:String>
             <system:String x:Key="Localization.Games.Dice.Roll">Roll</system:String>
             <system:String x:Key="Localization.Games.Limbo.Result">Result</system:String>
+            <system:String x:Key="Localization.Games.HiLo.Card">Card</system:String>
+            <system:String x:Key="Localization.Games.Crash.CashOutAt">Cash out at</system:String>
+            <system:String x:Key="Localization.Games.HiLo.WinningCards">Winning cards</system:String>
+            <system:String x:Key="Localization.Games.HiLo.StartCard">Starting card</system:String>
     <system:String x:Key="Localization.Games.RangeDice.Range">Range</system:String>
     <system:String x:Key="Localization.Games.RangeDice.Type">Type</system:String>
 

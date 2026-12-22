@@ -6,23 +6,18 @@ using Gambler.Bot.ViewModels.Games.Dice;
 using ReactiveUI;
 using System;
 using System.ComponentModel;
-using static Gambler.Bot.Core.Sites.WolfBet;
 using System.Collections.Generic;
 using Gambler.Bot.Helpers;
 using Gambler.Bot.Common.Games;
-using ShimSkiaSharp;
 
 namespace Gambler.Bot.ViewModels.Strategies
 {
-    internal class MartingaleViewModel : ViewModelBase, IStrategy
+    [EditsStrategy(typeof(Gambler.Bot.Strategies.Strategies.Martingale))]
+    internal class MartingaleViewModel : StartingBetViewModel<Martingale>
     {
-        private Martingale _strategy;
-
-        public Martingale Strategy
-        {
-            get { return _strategy; }
-            set { _strategy = value; this.RaisePropertyChanged(); }
-        }
+        protected override decimal StartAmount { get => Strategy.MinBet; set => Strategy.MinBet = value; }
+        protected override decimal StartChance { get => Strategy.BaseChance; set => Strategy.BaseChance = value; }
+        protected override bool StartHigh { get => Strategy.starthigh; set => Strategy.starthigh = value; }
 
         public List<MartingaleMultiplierMode> MultiplierModes { get; set; }
 
@@ -63,22 +58,6 @@ namespace Gambler.Bot.ViewModels.Strategies
             }
         }
 
-        private Bot.Common.Games.Games  _game;
-
-        private iPlaceBet _placeBetVM;
-
-        public iPlaceBet PlaceBetVM
-        {
-            get { return _placeBetVM; }
-            set 
-            { 
-                _placeBetVM = value;
-                SyncStartControl();
-                this.RaisePropertyChanged(); 
-                
-            }
-        }
-
         public MartingaleMultiplierMode MultiMode {  get=>Strategy.MultiplierMode; set { Strategy.MultiplierMode = value; this.RaisePropertyChanged(nameof(MultiMode)); this.RaisePropertyChanged(nameof(ShowMax)); this.RaisePropertyChanged(nameof(ShowModifier)); } }
         public MartingaleMultiplierMode WinMultiMode { get => Strategy.WinMultiplierMode; set { Strategy.WinMultiplierMode = value; this.RaisePropertyChanged(nameof(WinMultiMode)); this.RaisePropertyChanged(nameof(ShowWinMax)); this.RaisePropertyChanged(nameof(ShowWinModifier)); } }
 
@@ -90,12 +69,6 @@ namespace Gambler.Bot.ViewModels.Strategies
 
         public bool ShowWinModifier { get => Strategy.WinMultiplierMode == MartingaleMultiplierMode.Variable || Strategy.WinMultiplierMode == MartingaleMultiplierMode.ChangeOnce; }
 
-        public Bot.Common.Games.Games Game
-        {
-            get { return _game; }
-            set { _game = value; this.RaisePropertyChanged(); }
-        }
-
         public MartingaleViewModel(Microsoft.Extensions.Logging.ILogger logger) : base(logger)
         {
             MultiplierModes = new List<MartingaleMultiplierMode>();
@@ -103,84 +76,6 @@ namespace Gambler.Bot.ViewModels.Strategies
             {
                 MultiplierModes.Add(x);
             }
-        }
-        public void GameChanged(Bot.Common.Games.Games newGame, IGameConfig config)
-        {
-            if (PlaceBetVM!=null && PlaceBetVM is INotifyPropertyChanged notify)
-            {
-                notify.PropertyChanged -= Notify2_PropertyChanged;
-            }
-            Game = newGame;
-            PlaceBetVM = iPlaceBet.GetFromGame(newGame, _logger);
-            if (PlaceBetVM != null && PlaceBetVM is INotifyPropertyChanged notify2)
-            {
-                notify2.PropertyChanged += Notify2_PropertyChanged;
-            }
-            if (PlaceBetVM!=null)
-            {
-                PlaceBetVM.GameSettings = config;
-            }
-        }
-
-        private void Notify2_PropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (string.IsNullOrWhiteSpace(e.PropertyName))
-                return;
-            object value = sender.GetType().GetProperty(e.PropertyName).GetValue(sender);
-            switch (e.PropertyName)
-            {
-                case "Amount":
-                    Strategy.MinBet = (decimal)value;
-                    break;
-                case "Chance":
-                    Strategy.BaseChance = (decimal)value;
-                    break;
-                case "HighChecked":
-                    Strategy.starthigh = (bool)value;
-                    break;
-            }
-        }
-
-        public void SetStrategy(BaseStrategy Strategy)
-        {
-            if (Strategy == null) 
-                throw new ArgumentNullException();
-            if (!(Strategy is Martingale mart))
-                throw new ArgumentException("Must be martingale to use thise viewmodel");
-
-            this.Strategy = mart;
-            SyncStartControl();
-        }
-
-        void SyncStartControl()
-        {
-            if (PlaceBetVM is DicePlaceBetViewModel dice)
-            {
-                dice.Amount = Strategy.MinBet;
-                dice.HighChecked = Strategy.starthigh;
-                dice.Chance = Strategy.BaseChance;
-
-                //dice.ShowAmount = false;
-            }
-        }
-
-        public void Saving()
-        {
-            if (PlaceBetVM is DicePlaceBetViewModel dice)
-            {
-                Strategy.MinBet = dice.Amount;
-                Strategy.starthigh = dice.HighChecked;
-                Strategy.BaseChance = dice.Chance;
-                
-            }
-        }
-        public bool TopAlign()
-        {
-            return true;
-        }
-        public void Dispose()
-        {
-            _placeBetVM = null;
         }
     }
 }

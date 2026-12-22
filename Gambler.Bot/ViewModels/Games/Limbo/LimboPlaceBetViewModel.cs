@@ -17,6 +17,7 @@ namespace Gambler.Bot.ViewModels.Games.Limbo
         {
         }
         public override Bot.Common.Games.Games Game => Bot.Common.Games.Games.Limbo;
+        protected override bool KeepsPayout => true;
         protected override void Bet(bool High)
         {
             PlaceBet?.Invoke(this, new PlaceBetEventArgs(new PlaceLimboBet(Amount, Payout)));
