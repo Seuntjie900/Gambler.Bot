@@ -21,7 +21,7 @@ namespace Gambler.Bot.Common.Games.Limbo
         {
             this.Amount = Amount;
             this.Payout = Payout;
-            GUID = GUID;
+            GUID = Guid;
             Game = Games.Limbo;
         }
         public PlaceLimboBet(decimal Amount, decimal Payout)
