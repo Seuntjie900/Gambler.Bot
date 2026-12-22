@@ -23,7 +23,7 @@ namespace Gambler.Bot.Common.Games.Twist
             this.Amount = Amount;
             this.High = High;
             this.Chance = Chance;
-            GUID = GUID;
+            GUID = Guid;
             Game = Games.Twist;
         }
         public PlaceTwistBet(decimal Amount, bool High, decimal Chance)
