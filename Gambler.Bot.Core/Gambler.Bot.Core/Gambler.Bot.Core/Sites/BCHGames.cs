@@ -72,7 +72,7 @@ namespace Gambler.Bot.Core.Sites
             this.TipUsingName = true;
             this.AutoInvest = false;
             this.AutoWithdraw = false;
-            this.CanChangeSeed = true;
+            this.CanChangeSeed = false; // the site wants a captcha for it since December 2026
             this.CanChat = false;
             this.CanGetSeed = false;
             this.CanRegister = false;
@@ -93,6 +93,7 @@ namespace Gambler.Bot.Core.Sites
             this.Mirrors.Add("https://bch.games");
             AffiliateCode = "/play/Seuntjie";
             SupportsBrowserLogin = true;
+            NeedsBrowserBypass = true;
             SupportsNormalLogin = false;
         }
 
@@ -522,6 +523,64 @@ namespace Gambler.Bot.Core.Sites
 
         #region stats / seeds
 
+        // The site pushes the balance twice for a winning bet (after the stake is taken and after it pays), and
+        // often only after the bet's result. Bets therefore add their own profit, and what is pushed
+        // is used once no bet has been placed for a moment, to pick up deposits and the like.
+        static readonly TimeSpan BalanceSettleTime = TimeSpan.FromSeconds(3);
+        readonly object balanceLock = new object();
+        decimal? pushedBalance;
+        int betsInFlight;
+        long betsFinished;
+
+        async Task<T> HoldBalance<T>(Func<Task<T>> placeBet)
+        {
+            lock (balanceLock)
+            {
+                betsInFlight++;
+                pushedBalance = null;
+            }
+            try
+            {
+                return await placeBet();
+            }
+            finally
+            {
+                lock (balanceLock)
+                {
+                    betsInFlight--;
+                    betsFinished++;
+                }
+                // also corrects the balance after a bet whose result never came
+                _ = ApplyPushedBalanceOnceQuiet();
+            }
+        }
+
+        async Task ApplyPushedBalanceOnceQuiet()
+        {
+            long finished;
+            lock (balanceLock)
+                finished = betsFinished;
+            await Task.Delay(BalanceSettleTime);
+            lock (balanceLock)
+            {
+                if (betsInFlight > 0 || finished != betsFinished)
+                    return;
+            }
+            ApplyPushedBalance();
+        }
+
+        void ApplyPushedBalance()
+        {
+            lock (balanceLock)
+            {
+                if (pushedBalance is not decimal balance)
+                    return;
+                Stats.Balance = balance;
+                pushedBalance = null;
+            }
+            callStatsUpdated(Stats);
+        }
+
         async Task SubscribeBalance()
         {
             var firstUpdate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -530,8 +589,17 @@ namespace Gambler.Bot.Core.Sites
                 var bal = data.GetProperty("balance");
                 if (bal.TryGetProperty("after", out var after) && after.ValueKind == JsonValueKind.Number)
                 {
-                    Stats.Balance = after.GetDecimal() / SatoshisPerBch;
-                    callStatsUpdated(Stats);
+                    decimal balance = after.GetDecimal() / SatoshisPerBch;
+                    bool betting;
+                    lock (balanceLock)
+                    {
+                        pushedBalance = balance;
+                        betting = betsInFlight > 0;
+                    }
+                    if (!firstUpdate.Task.IsCompleted && !betting)
+                        ApplyPushedBalance();
+                    else
+                        _ = ApplyPushedBalanceOnceQuiet();
                 }
                 firstUpdate.TrySetResult(true);
             });
@@ -581,7 +649,9 @@ namespace Gambler.Bot.Core.Sites
             catch (BchGraphqlException e)
             {
                 // The mutation takes an optional captcha argument; the server may insist on it.
-                callError("Could not rotate seed: " + e.Message, false, ErrorType.ResetSeed);
+                callError(e.Message.Contains("CAPTCHA")
+                    ? "bch.games wants a captcha before it changes the server seed, so it has to be done on the site."
+                    : "Could not rotate seed: " + e.Message, false, ErrorType.ResetSeed);
             }
             catch (Exception e)
             {
@@ -630,7 +700,9 @@ namespace Gambler.Bot.Core.Sites
             " details { __typename ... on DiceGameDetails { result dividingPoint mode } }" +
             " provablyFair { clientSeed nonce serverSeed { hash } } } }";
 
-        public async Task<DiceBet> PlaceDiceBet(PlaceDiceBet BetDetails)
+        public Task<DiceBet> PlaceDiceBet(PlaceDiceBet BetDetails) => HoldBalance(() => PlayDice(BetDetails));
+
+        async Task<DiceBet> PlayDice(PlaceDiceBet BetDetails)
         {
             try
             {
@@ -688,8 +760,7 @@ namespace Gambler.Bot.Core.Sites
                 Stats.Bets++;
                 Stats.Wagered += bet.TotalAmount;
                 Stats.Profit += bet.Profit;
-                // Stats.Balance is not touched here: the balance subscription pushes the new balance for
-                // every bet, so adding profit as well would count it twice.
+                Stats.Balance += bet.Profit;
                 callBetFinished(bet);
                 return bet;
             }
@@ -742,7 +813,9 @@ namespace Gambler.Bot.Core.Sites
             " provablyFair { clientSeed nonce serverSeed { hash } } } }";
 
         /// <summary>The site's "Target" game is a limbo game.</summary>
-        public async Task<LimboBet> PlaceLimboBet(PlaceLimboBet BetDetails)
+        public Task<LimboBet> PlaceLimboBet(PlaceLimboBet BetDetails) => HoldBalance(() => PlayLimbo(BetDetails));
+
+        async Task<LimboBet> PlayLimbo(PlaceLimboBet BetDetails)
         {
             try
             {
@@ -790,6 +863,7 @@ namespace Gambler.Bot.Core.Sites
                 Stats.Bets++;
                 Stats.Wagered += bet.TotalAmount;
                 Stats.Profit += bet.Profit;
+                Stats.Balance += bet.Profit;
                 callBetFinished(bet);
                 return bet;
             }
@@ -885,7 +959,9 @@ namespace Gambler.Bot.Core.Sites
         }
 
         /// <summary>Joins the next round that takes bets with an automatic cashout, and waits for it to crash.</summary>
-        public async Task<CrashBet> PlaceCrashBet(PlaceCrashBet BetDetails)
+        public Task<CrashBet> PlaceCrashBet(PlaceCrashBet BetDetails) => HoldBalance(() => PlayCrash(BetDetails));
+
+        async Task<CrashBet> PlayCrash(PlaceCrashBet BetDetails)
         {
             bool sent = false;
             try
@@ -943,7 +1019,8 @@ namespace Gambler.Bot.Core.Sites
                     Currency = CurrentCurrency,
                     Edge = CrashSettings.Edge
                 };
-                AddToStats(bet); // the balance subscription keeps the balance
+                AddToStats(bet);
+                Stats.Balance += bet.Profit;
                 callBetFinished(bet);
                 return bet;
             }
@@ -983,7 +1060,9 @@ namespace Gambler.Bot.Core.Sites
         /// Plays one round: start from the card that gives the chosen chance, guess once, and cash out if
         /// the guess was right.
         /// </summary>
-        public async Task<HiLoBet> PlaceHiLoBet(PlaceHiLoBet BetDetails)
+        public Task<HiLoBet> PlaceHiLoBet(PlaceHiLoBet BetDetails) => HoldBalance(() => PlayHiLo(BetDetails));
+
+        async Task<HiLoBet> PlayHiLo(PlaceHiLoBet BetDetails)
         {
             bool sent = false;
             try
@@ -1049,7 +1128,8 @@ namespace Gambler.Bot.Core.Sites
                     ServerHash = fair?.Get("serverSeed")?.GetText("hash")
                 };
                 serverHash = bet.ServerHash ?? serverHash;
-                AddToStats(bet); // the balance subscription keeps the balance
+                AddToStats(bet);
+                Stats.Balance += bet.Profit;
                 callBetFinished(bet);
                 return bet;
             }

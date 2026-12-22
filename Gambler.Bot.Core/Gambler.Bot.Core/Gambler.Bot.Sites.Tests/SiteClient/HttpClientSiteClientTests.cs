@@ -4,7 +4,7 @@ using System.Net.Sockets;
 using System.Text;
 using Gambler.Bot.Core.SiteClient;
 
-namespace Gambler.Bot.Core.Tests.SiteClient
+namespace Gambler.Bot.Sites.Tests.SiteClient
 {
     public class HttpClientSiteClientTests : IDisposable
     {

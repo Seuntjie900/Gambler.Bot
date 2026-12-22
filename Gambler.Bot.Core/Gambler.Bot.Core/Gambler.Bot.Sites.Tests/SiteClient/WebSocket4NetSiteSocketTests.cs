@@ -4,7 +4,7 @@ using System.Net.WebSockets;
 using System.Text;
 using Gambler.Bot.Core.SiteClient;
 
-namespace Gambler.Bot.Core.Tests.SiteClient
+namespace Gambler.Bot.Sites.Tests.SiteClient
 {
     public class WebSocket4NetSiteSocketTests : IDisposable
     {
@@ -161,9 +161,14 @@ namespace Gambler.Bot.Core.Tests.SiteClient
             var closed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             socket.Opened += (s, e) => opened.TrySetResult(true);
             socket.Closed += (s, e) => closed.TrySetResult(true);
+            var received = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            socket.MessageReceived += (s, e) => received.TrySetResult(true);
 
             socket.Open();
             await WaitAsync(opened);
+            // a close right behind the handshake can be missed, so first make sure the client is reading
+            socket.Send("hello");
+            await WaitAsync(received);
 
             WebSocket serverSocket;
             lock (_serverSockets)

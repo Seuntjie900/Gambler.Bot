@@ -33,6 +33,7 @@ namespace Gambler.Bot.Core.Sites
             //this.MaxRoll = 100m;
             this.SiteAbbreviation = "FBtc";
             this.SiteName = "FreeBitcoin";
+            this.IsEnabled = false; // the site has been answering 502 since December 2026
             this.SiteURL = "https://freebitco.in/?r=2310118";
             this.Mirrors.Add("https://freebitco.in");
             AffiliateCode = "?r=2310118";
@@ -56,6 +57,7 @@ namespace Gambler.Bot.Core.Sites
             DiceSettings = new DiceConfig() { Edge = 5, MaxRoll = 100m };
             SupportsNormalLogin = false;
             SupportsBrowserLogin = true;
+            NeedsBrowserBypass = true;
         }
 
 
@@ -386,7 +388,7 @@ namespace Gambler.Bot.Core.Sites
                 var response = await Client.GetAsync($"{URLInUse}/cgi-bin/api.pl?op=get_user_stats");
                 string responsestring = await response.Content.ReadAsStringAsync();
                 int retriees = 0;
-                while (!response.IsSuccessStatusCode && retriees++ < 5)
+                while (IsCloudflareChallenge(response, responsestring) && retriees++ < 5)
                 {
                     await CallCFCaptchaBypass(responsestring);
                     await Task.Delay(Random.Next(50, 150) * retriees);

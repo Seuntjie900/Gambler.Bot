@@ -197,22 +197,19 @@ namespace Gambler.Bot.Classes.SiteBrowser
         /// <summary>Returns the cookies visible to the browser, filtered to the host of <paramref name="uri"/>.</summary>
         public async Task<IReadOnlyList<Cookie>> GetCookiesAsync(Uri uri)
         {
-            NativeWebViewCookieManager manager = null;
-            await RunOnUiAsync(() =>
-            {
-                manager = GetCookieManager();
-                return Task.CompletedTask;
-            }).ConfigureAwait(false);
-            if (manager == null)
-                return Array.Empty<Cookie>();
-
             IReadOnlyList<Cookie> cookies = null;
             try
             {
-                cookies = await manager.GetCookiesAsync().ConfigureAwait(false);
+                // The cookie manager only works on the UI thread, and logins call this from a worker thread.
+                cookies = await RunOnUiAsync(async () =>
+                {
+                    var manager = GetCookieManager();
+                    return manager == null ? null : await manager.GetCookiesAsync();
+                }).ConfigureAwait(false);
             }
-            catch
+            catch (Exception ex)
             {
+                _logger?.LogWarning(ex, "Could not read the browser's cookies.");
             }
             if (cookies == null)
                 return Array.Empty<Cookie>();

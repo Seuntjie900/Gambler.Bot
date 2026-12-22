@@ -238,6 +238,7 @@ namespace Gambler.Bot.Classes
                     baseSite.StatsUpdated -= BaseSite_StatsUpdated;
                     baseSite.OnBrowserBypassRequired = null;
                     baseSite.OnCFCaptchaBypass = null;
+                    baseSite.OnCodeRequired = null;
                     baseSite.ExecJS = null;
                     baseSite.Disconnect();                    
                 }
@@ -254,6 +255,7 @@ namespace Gambler.Bot.Classes
                     baseSite.ExecJS = BaseSite_ExecJS;
                     baseSite.OnBrowserBypassRequired = BaseSite_OnBrowserBypassRequired;
                     baseSite.OnCFCaptchaBypass = OnCFCaptchaBypass;
+                    baseSite.OnCodeRequired = BaseSite_OnCodeRequired;
                     if (SiteClientFactory != null)
                         baseSite.SiteClientFactory = SiteClientFactory;
                     int tmpcurrency = baseSite.Currencies.FindIndex(x=>x.ToLower() == CurrentCurrency.ToLower());
@@ -292,6 +294,10 @@ namespace Gambler.Bot.Classes
         private async Task<BrowserConfig> BaseSite_OnBrowserBypassRequired(BypassRequiredArgs e)
         {
             return await onBrowserBypassRequired?.Invoke(e);
+        }
+        private async Task<string?> BaseSite_OnCodeRequired(string prompt)
+        {
+            return OnCodeRequired == null ? null : await OnCodeRequired(prompt);
         }
         private async Task<string> BaseSite_ExecJS(string e)
         {
@@ -336,6 +342,9 @@ namespace Gambler.Bot.Classes
             }
         }
         public  Func<string,Task> OnCFCaptchaBypass;
+
+        /// <summary>Asks the user for a 2FA or emailed code a site needs. Returns null if they cancel.</summary>
+        public Func<string, Task<string?>>? OnCodeRequired;
 
         /// <summary>
         /// Executes a script in the instance's built-in browser and returns the result.

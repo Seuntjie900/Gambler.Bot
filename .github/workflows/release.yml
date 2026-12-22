@@ -118,7 +118,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      # Gambler.Bot.Core.Tests is not run here: it logs in to live casino sites with real accounts.
+      # Never run Gambler.Bot.Core.Tests here (or dotnet test on the whole solution): it bets on the live
+      # sites with real accounts. Its tests also skip themselves when the CI variable is set.
       - run: dotnet test Gambler.Bot.Strategies/Gambler.Bot.Strategies.Tests -c Release
       - run: dotnet test Gambler.Bot.Engine/Gambler.Bot.Engine.Tests -c Release
       - run: dotnet test Gambler.Bot.Storage/Gambler.Bot.Storage.Tests -c Release

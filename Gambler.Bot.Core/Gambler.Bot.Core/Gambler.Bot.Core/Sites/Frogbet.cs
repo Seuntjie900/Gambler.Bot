@@ -90,6 +90,7 @@ namespace Gambler.Bot.Core.Sites
             this.DiceBetURL = "https://frogbet.com/originals/dice/{0}";
             SupportsNormalLogin = false;
             SupportsBrowserLogin = true;
+            NeedsBrowserBypass = true;
             // Rolls are 0.00 - 100.00; "over X" wins when roll > X, "under X" when roll < X.
             DiceSettings = new DiceConfig() { Edge = 1, MaxRoll = 100m };
             LimboSettings = new LimboConfig() { Edge = 1, MaxPayout = 1000000 };
@@ -432,7 +433,7 @@ namespace Gambler.Bot.Core.Sites
                     bet_amount = FormatAmount(BetDetails.Amount)
                 };
                 var (response, content) = await PostApi(PlayPath, payload);
-                var result = ParsePlay(response, content);
+                var result = ParsePlay(response, content, BetDetails.Amount);
                 if (result == null)
                     return null;
 
@@ -473,7 +474,7 @@ namespace Gambler.Bot.Core.Sites
                     bet_amount = FormatAmount(BetDetails.Amount)
                 };
                 var (response, content) = await PostApi(PlayPath, payload);
-                var result = ParsePlay(response, content);
+                var result = ParsePlay(response, content, BetDetails.Amount);
                 if (result == null)
                     return null;
 
@@ -553,7 +554,7 @@ namespace Gambler.Bot.Core.Sites
                 if (!await EnsureActiveWallet())
                     return null;
                 var (response, content) = await PostApi(HiLoPath + "start", new { bet_amount = FormatAmount(BetDetails.Amount) });
-                string roundId = ParsePlay(response, content)?.round_id;
+                string roundId = ParsePlay(response, content, BetDetails.Amount)?.round_id;
                 if (roundId == null)
                     return null;
 
@@ -604,7 +605,7 @@ namespace Gambler.Bot.Core.Sites
         }
 
         /// <summary>Parses a play response, raising a bot error for a failed bet.</summary>
-        PlayResponse ParsePlay(HttpResponseMessage response, string content)
+        PlayResponse ParsePlay(HttpResponseMessage response, string content, decimal amount)
         {
             PlayResponse result = null;
             if (response.IsSuccessStatusCode)
@@ -621,17 +622,57 @@ namespace Gambler.Bot.Core.Sites
                 return result;
 
             string message = ExtractError(content) ?? $"Bet failed ({(int)response.StatusCode}).";
-            string lower = message.ToLowerInvariant();
             ErrorType type = ErrorType.Unknown;
-            if (lower.Contains("balance") || lower.Contains("insufficient") || lower.Contains("funds"))
+            bool badBet = false;
+            if (ReadIssues(message) is var (issues, badSettings))
+            {
+                message = issues;
+                badBet = badSettings;
+            }
+            string lower = message.ToLowerInvariant();
+            if (badBet)
+                type = ErrorType.InvalidBet;
+            else if (lower.Contains("balance") || lower.Contains("insufficient") || lower.Contains("funds"))
                 type = ErrorType.BalanceTooLow;
-            else if (lower.Contains("minimum") || lower.Contains("too low") || lower.Contains("too small"))
+            else if (lower.Contains("minimum") || lower.Contains("too low") || lower.Contains("too small") || lower.Contains("must be at least"))
                 type = ErrorType.BetTooLow;
+            else if (lower == "bad request" && amount > Stats.Balance)
+            {
+                // all the site says about a bet it cannot cover
+                type = ErrorType.BalanceTooLow;
+                message = "The bet is more than your balance.";
+            }
             else if ((int)response.StatusCode == 400 || (int)response.StatusCode == 422)
                 type = ErrorType.InvalidBet;
             _logger?.LogError($"Frogbet bet failed ({(int)response.StatusCode}): {content}");
             callError(message, false, type);
             return null;
+        }
+
+        /// <summary>
+        /// Reads the list of problems the site finds with a bet, which it sends as json inside its message.
+        /// BadSettings is true if any of them is about the bet's settings, such as its odds, rather than its amount.
+        /// Null if the message is not such a list.
+        /// </summary>
+        static (string Message, bool BadSettings)? ReadIssues(string message)
+        {
+            if (!message.TrimStart().StartsWith("["))
+                return null;
+            try
+            {
+                using var document = JsonDocument.Parse(message);
+                var issues = document.RootElement.EnumerateArray().ToList();
+                var texts = issues.Select(issue => issue.GetText("message")).Where(text => !string.IsNullOrEmpty(text)).Distinct().ToList();
+                if (texts.Count == 0)
+                    return null;
+                bool badSettings = issues.Any(issue => issue.Get("path") is JsonElement { ValueKind: JsonValueKind.Array } path
+                    && path.EnumerateArray().Any(part => part.ToString() == "game_params"));
+                return (string.Join(". ", texts), badSettings);
+            }
+            catch (Exception e) when (e is JsonException or InvalidOperationException)
+            {
+                return null;
+            }
         }
 
         static string ExtractError(string content)

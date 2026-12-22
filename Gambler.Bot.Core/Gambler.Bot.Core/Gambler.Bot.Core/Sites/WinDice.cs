@@ -60,9 +60,9 @@ namespace Gambler.Bot.Core.Sites
             SupportedGames = new Games[] { Games.Dice, Games.RangeDice };
             CurrentCurrency ="btc";
             this.DiceBetURL = "https://windice.io/api/v1/api/getBet?hash={0}";
-            //this.Edge = 1;
-            DiceSettings = new DiceConfig() { Edge = 1, MaxRoll = 99.99m };
-            RangeDiceSettings = new RangeDiceConfig { Edge = 1, MaxRoll = 99.99m, SupportsDouble = false };
+            // from its payouts: 25% pays 3.92x, 35% pays 2.8x
+            DiceSettings = new DiceConfig() { Edge = 2, MaxRoll = 99.99m };
+            RangeDiceSettings = new RangeDiceConfig { Edge = 2, MaxRoll = 99.99m, SupportsDouble = false };
             NonceBased = true;
         }
 
@@ -105,9 +105,6 @@ namespace Gambler.Bot.Core.Sites
                     switch (statusMessage.message)
                     {
                         case "Minimal chance for non-deposit bets is 0.2%": 
-                            
-                        case "Chance min 0.010000 / max 98.000000":
-
                             type = ErrorType.InvalidBet;
                             break;
                         case "No balance":
@@ -122,7 +119,8 @@ namespace Gambler.Bot.Core.Sites
                     }
                     if (type == ErrorType.Unknown)
                     {
-                        if (statusMessage.message.StartsWith("Maximum win "))
+                        // "Chance min 0.010000 / max 97.000000": the limits change with the edge
+                        if (statusMessage.message.StartsWith("Maximum win ") || statusMessage.message.StartsWith("Chance min "))
                             type = ErrorType.InvalidBet;
                         if (statusMessage.message.StartsWith("Minimum bet "))
                             type = ErrorType.BetTooLow;
@@ -377,6 +375,10 @@ namespace Gambler.Bot.Core.Sites
                                 return true;
                             }
                         }
+                        // the money has moved, even though the answer does not say what is left
+                        await UpdateStats();
+                        callBankFinished(true, "");
+                        return true;
                     }
                     else
                     {
@@ -388,6 +390,9 @@ namespace Gambler.Bot.Core.Sites
                 else
                 {
                     string errorresponse = await result2.Content.ReadAsStringAsync();
+                    _logger?.LogWarning($"WinDice refused to bank ({(int)result2.StatusCode}): {errorresponse}");
+                    callError($"Failed to bank funds: the site answered with status {(int)result2.StatusCode}.", false, ErrorType.Bank);
+                    callBankFinished(false, errorresponse);
                 }
             }
             catch (Exception ex)

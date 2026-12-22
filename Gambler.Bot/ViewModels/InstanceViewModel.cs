@@ -165,6 +165,7 @@ namespace Gambler.Bot.ViewModels
             tmp.OnSiteLoginFinished += BotIns_OnSiteLoginFinished;
             tmp.OnBrowserBypassRequired = Tmp_OnBypassRequired;
             tmp.OnCFCaptchaBypass = Tmp_OnCFCaptchaBypass;
+            tmp.OnCodeRequired = Tmp_OnCodeRequired;
             tmp.OnSiteNotify += Tmp_OnSiteNotify;
             tmp.OnSiteError += Tmp_OnSiteError;
             tmp.PropertyChanged += Tmp_PropertyChanged;
@@ -188,6 +189,13 @@ namespace Gambler.Bot.ViewModels
         {
             SessionStatsData.StatsUpdated(botIns.Stats);
         }
+
+        private Task<string?> Tmp_OnCodeRequired(string prompt) => Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            var question = new ReadEventArgs { Prompt = prompt, DataType = 3, btnoktext = "Ok", btncanceltext = "Cancel" };
+            await Read(question);
+            return question.Result as string;
+        });
 
         private async Task Tmp_OnCFCaptchaBypass(string e)
         {

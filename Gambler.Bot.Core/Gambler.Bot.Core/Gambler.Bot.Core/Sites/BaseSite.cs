@@ -157,6 +157,12 @@ namespace Gambler.Bot.Core.Sites
         public bool SupportsBrowserLogin { get; set; } = false;
 
         /// <summary>
+        /// Indicates whether the site is behind Cloudflare or similar, so that logging in raises
+        /// <see cref="OnBrowserBypassRequired"/> and the site is best reached through a browser.
+        /// </summary>
+        public bool NeedsBrowserBypass { get; protected set; } = false;
+
+        /// <summary>
         /// List of currencies supported by the site
         /// </summary>
         public string[] Currencies { get; protected set; }
@@ -719,6 +725,8 @@ namespace Gambler.Bot.Core.Sites
         public event EventHandler<GameMessageEventArgs> OnGameMessage;
         public Func<BypassRequiredArgs, Task<BrowserConfig>> OnBrowserBypassRequired;
         public Func<string,Task> OnCFCaptchaBypass;
+        /// <summary>Shows a prompt and returns the code the user typed (2FA or emailed), or null if they cancelled.</summary>
+        public Func<string, Task<string>> OnCodeRequired;
 
         protected void callStatsUpdated(SiteStats Stats)
         {
@@ -869,6 +877,27 @@ namespace Gambler.Bot.Core.Sites
             var args = new BypassRequiredArgs { URL = URL, RequiredCookies=RequiredCookies, HasTimeout=withTimeout, HeadersPath=headersroute , PostNavScript= postNavScript, showDoneButton=showDoneButton};
             return await OnBrowserBypassRequired?.Invoke(args);
             
+        }
+
+        /// <summary>Asks the user for a 2FA or emailed code. Null if they cancelled or nothing can ask them.</summary>
+        protected async Task<string> CallCodeRequired(string prompt)
+        {
+            string code = OnCodeRequired == null ? null : await OnCodeRequired(prompt);
+            return string.IsNullOrWhiteSpace(code) ? null : code.Trim();
+        }
+
+        /// <summary>
+        /// Whether a failed reply is a Cloudflare challenge the user can solve in the browser. Anything else,
+        /// such as refused login details, must not be passed to <see cref="CallCFCaptchaBypass"/>: it would
+        /// be shown as a captcha that can never be completed.
+        /// </summary>
+        protected static bool IsCloudflareChallenge(HttpResponseMessage response, string body)
+        {
+            if (response.IsSuccessStatusCode)
+                return false;
+            if (response.Headers.TryGetValues("cf-mitigated", out var mitigated) && string.Join(",", mitigated).Contains("challenge"))
+                return true;
+            return body != null && (body.Contains("_cf_chl_opt") || body.Contains("<title>Just a moment"));
         }
 
         protected async Task CallCFCaptchaBypass(string script)

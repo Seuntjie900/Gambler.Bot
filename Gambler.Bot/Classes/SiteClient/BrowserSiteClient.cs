@@ -235,7 +235,7 @@ namespace Gambler.Bot.Classes.SiteClient
             }
             catch (Exception ex)
             {
-                throw new HttpRequestException($"The browser transport failed to send the request to '{uri}'.", ex);
+                throw new HttpRequestException($"The browser transport failed to send the request to '{uri.GetLeftPart(UriPartial.Path)}'.", ex);
             }
             finally
             {
@@ -252,7 +252,7 @@ namespace Gambler.Bot.Classes.SiteClient
             }
             catch (Exception ex)
             {
-                throw new HttpRequestException($"The browser transport returned an invalid response from '{uri}'.", ex);
+                throw new HttpRequestException($"The browser transport returned an invalid response from '{uri.GetLeftPart(UriPartial.Path)}'.", ex);
             }
         }
 

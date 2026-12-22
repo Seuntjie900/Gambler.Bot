@@ -141,7 +141,7 @@ namespace Gambler.Bot.Core.Sites
 
                 var resp = await Client.PostAsync(URLInUse + URL, content);
                 string respostring = await resp.Content.ReadAsStringAsync();
-                if (!resp.IsSuccessStatusCode && retry < 5)
+                if (IsCloudflareChallenge(resp, respostring) && retry < 5)
                 {
                     await CallCFCaptchaBypass(respostring);
                     await Task.Delay(Random.Next(50, 150) * retry);
@@ -529,7 +529,7 @@ namespace Gambler.Bot.Core.Sites
                 
                 
                 
-                if  (!resp.IsSuccessStatusCode && retry++ < 5)
+                if  (IsCloudflareChallenge(resp, respostring) && retry++ < 5)
                 {
                     await CallCFCaptchaBypass(respostring);
                     await Task.Delay(Random.Next(50, 150) * retry);

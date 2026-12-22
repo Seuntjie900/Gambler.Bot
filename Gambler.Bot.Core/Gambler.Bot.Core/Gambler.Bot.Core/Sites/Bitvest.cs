@@ -162,6 +162,13 @@ namespace Gambler.Bot.Core.Sites
                     Limits = tmpblogin.rate_limits;
 
                     tmplogin = tmpblogin.data;
+                    if (tmplogin?.self_total_bets_dice == null)
+                    {
+                        using var refusal = JsonDocument.Parse(resp);
+                        _logger?.LogWarning("Bitvest refused the login: {Reason}", Message(refusal.RootElement));
+                        callLoginFinished(false);
+                        return false;
+                    }
                     if (Currencies[0].ToLower() == "btc")
                     {
                         Stats.Balance = decimal.Parse(tmplogin.balance ?? "0", System.Globalization.NumberFormatInfo.InvariantInfo);
@@ -512,33 +519,99 @@ namespace Gambler.Bot.Core.Sites
 
         protected override async Task<bool> _Withdraw(string Address, decimal Amount)
         {
+            string address = Address?.Trim();
+            string failure = "A withdrawal needs an address and an amount.";
+            if (!string.IsNullOrEmpty(address) && Amount > 0)
+            {
+                await Task.Delay(500);
+                failure = await MoveMoney(
+                    "withdrawal",
+                    $"withdraw {Amount} {CurrentCurrency.ToUpper()} to {address}",
+                    new Dictionary<string, string>
+                    {
+                        ["act"] = "withdraw",
+                        ["currency"] = CurrentCurrency.ToLower(),
+                        ["quantity"] = Amount.ToString("0.00000000", System.Globalization.NumberFormatInfo.InvariantInfo),
+                        ["address"] = address,
+                        ["password"] = pw,
+                        ["pin"] = "",
+                        ["tfa"] = ""
+                    });
+            }
+            if (failure != null)
+                callError(failure, false, ErrorType.Withdrawal);
+            callWithdrawalFinished(failure == null, failure ?? "");
+            return failure == null;
+        }
+
+        /// <summary>
+        /// Sends a tip or withdrawal, asking the user for a PIN or 2FA code if the site turns it down for
+        /// lack of one. Returns null once the site has confirmed it, otherwise the reason it failed.
+        /// </summary>
+        async Task<string> MoveMoney(string what, string action, Dictionary<string, string> fields)
+        {
             try
             {
+                while (true)
+                {
+                    JsonElement answer = await PostAction(fields);
+                    JsonElement? success = answer.Get("success");
+                    if (success?.ValueKind == JsonValueKind.True || success?.AsNumber() == 1)
+                        return null;
+                    bool needsTfa = success?.AsNumber() == -1;
+                    if (!needsTfa && success?.ValueKind != JsonValueKind.False && success?.AsNumber() != 0)
+                        throw new InvalidOperationException("Bitvest did not say whether it worked: " + answer);
 
-                Thread.Sleep(500);
-                List<KeyValuePair<string, string>> pairs = new List<KeyValuePair<string, string>>();
-                pairs.Add(new KeyValuePair<string, string>("quantity", (Amount).ToString("0.00000000", System.Globalization.NumberFormatInfo.InvariantInfo)));
-                pairs.Add(new KeyValuePair<string, string>("address", Address));
-                pairs.Add(new KeyValuePair<string, string>("act", "withdraw"));
-                pairs.Add(new KeyValuePair<string, string>("c", "99999999"));
-                pairs.Add(new KeyValuePair<string, string>("password", pw));
-                pairs.Add(new KeyValuePair<string, string>("secret", secret));
-                pairs.Add(new KeyValuePair<string, string>("tfa", ""));
-                pairs.Add(new KeyValuePair<string, string>("token", accesstoken));
-                pairs.Add(new KeyValuePair<string, string>("currency", CurrentCurrency));
-
-                FormUrlEncodedContent Content = new FormUrlEncodedContent(pairs);
-                var response = await Client.PostAsync("action.php", Content);
-                string sEmitResponse = await response.Content.ReadAsStringAsync();
-                callWithdrawalFinished(false, "This needs to be fixed. The withdrawal might have succeeded");
-                return true;
+                    // from here on the site has refused, so nothing was sent and it is safe to send it again
+                    string message = Message(answer);
+                    if (answer.GetBool("reauth-captcha-required") == true || answer.GetBool("webauthn_required") == true)
+                        return $"Bitvest wants a captcha or security key for this {what}, so it has to be done on the site.";
+                    string field = needsTfa ? "tfa" : "pin";
+                    bool canAsk = fields.TryGetValue(field, out string given) && given == "" && OnCodeRequired != null;
+                    if (!canAsk || !needsTfa && !System.Text.RegularExpressions.Regex.IsMatch(message, @"\bPIN\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                        return message;
+                    string code = await CallCodeRequired($"Enter your Bitvest {(needsTfa ? "2FA code" : "PIN")} to {action}");
+                    if (code == null)
+                        return "No code was entered, so nothing was sent.";
+                    fields[field] = code;
+                }
             }
             catch (Exception e)
             {
                 _logger?.LogError(e.ToString());
+                return $"The site did not confirm the {what}. It might have gone through: check your balance before trying again.";
             }
-            return false;
         }
+
+        /// <summary>Posts one of the site's account forms. Throws if the answer cannot be read.</summary>
+        async Task<JsonElement> PostAction(Dictionary<string, string> fields)
+        {
+            var form = new Dictionary<string, string>(fields)
+            {
+                ["token"] = accesstoken,
+                ["c"] = "99999999",
+                ["secret"] = secret ?? ""
+            };
+            var response = await Client.PostAsync("action.php", new FormUrlEncodedContent(form));
+            string content = await response.Content.ReadAsStringAsync();
+            response.EnsureSuccessStatusCode();
+            using var document = JsonDocument.Parse(content);
+            JsonElement answer = document.RootElement.Clone();
+            JsonElement? data = answer.Get("data");
+            UpdateToken(data?.GetText("session_token") ?? data?.GetText("session-token"));
+            return answer;
+        }
+
+        /// <summary>The site's message, which can be a list and can hold html.</summary>
+        static string Message(JsonElement answer)
+        {
+            string message = answer.Get("msg") is JsonElement { ValueKind: JsonValueKind.Array } list
+                ? string.Join(" ", list.EnumerateArray().Select(x => x.ToString()))
+                : answer.GetText("msg");
+            message = WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(message ?? "", "<[^>]*>", " ")).Trim();
+            return message == "" ? "The site refused, and gave no reason." : message;
+        }
+
         protected override IGameResult _GetLucky(string ServerSeed, string ClientSeed, int Nonce, Games game)
         {
             //HMACSHA512 betgenerator = HMACSHA512.Create();
@@ -563,32 +636,80 @@ namespace Gambler.Bot.Core.Sites
 
         protected override async Task<bool> _SendTip(string Username, decimal Amount)
         {
+            string name = Username?.Trim();
+            string failure = "A tip needs a username and an amount.";
+            if (!string.IsNullOrEmpty(name) && Amount > 0)
+            {
+                string recipient = null;
+                try
+                {
+                    // the site only takes a tip with the token it gives out for the recipient
+                    JsonElement answer = await PostAction(new Dictionary<string, string> { ["act"] = "tip_recipient", ["username"] = name });
+                    if (answer.GetBool("success") == true)
+                        recipient = answer.GetText("recipient_token");
+                    failure = string.IsNullOrEmpty(answer.GetText("msg")) ? $"There is no user called {name}." : Message(answer);
+                }
+                catch (Exception e)
+                {
+                    _logger?.LogError(e.ToString());
+                    failure = "An error occured before the tip was sent.";
+                }
+                if (!string.IsNullOrEmpty(recipient))
+                    failure = await MoveMoney(
+                        "tip",
+                        $"tip {Amount} {CurrentCurrency.ToUpper()} to {name}",
+                        new Dictionary<string, string>
+                        {
+                            ["act"] = "send_tip",
+                            ["currency"] = CurrentCurrency.ToLower(),
+                            ["username"] = name,
+                            ["quantity"] = Amount.ToString("0.00000000", System.Globalization.NumberFormatInfo.InvariantInfo),
+                            ["pin"] = "",
+                            ["recipient_token"] = recipient
+                        });
+            }
+            if (failure != null)
+                callError(failure, false, ErrorType.Tip);
+            callTipFinished(failure == null, failure ?? "");
+            return failure == null;
+        }
+
+        /// <summary>
+        /// Reads the server seed of a dice bet from the site's public result page. Until the seed is
+        /// reset the page only has its hash.
+        /// </summary>
+        protected override async Task<string> _GetSeed(string BetID)
+        {
             try
             {
-                List<KeyValuePair<string, string>> pairs = new List<KeyValuePair<string, string>>();
-                pairs.Add(new KeyValuePair<string, string>("currency", CurrentCurrency.ToLower()));
-                pairs.Add(new KeyValuePair<string, string>("username", Username));
-                pairs.Add(new KeyValuePair<string, string>("quantity", Amount.ToString("0.00000000", System.Globalization.NumberFormatInfo.InvariantInfo)));
-                pairs.Add(new KeyValuePair<string, string>("act", "send_tip"));
-                pairs.Add(new KeyValuePair<string, string>("token", accesstoken));
-                pairs.Add(new KeyValuePair<string, string>("c", "99999999"));
-                pairs.Add(new KeyValuePair<string, string>("secret", secret));
-                FormUrlEncodedContent Content = new FormUrlEncodedContent(pairs);
-                var response = await Client.PostAsync("action.php", Content);
-                string sEmitResponse = await response.Content.ReadAsStringAsync();
-                callTipFinished(false, "This needs to be fixed. The withdrawal might have succeeded");
-                return true;
-            }
-            catch (WebException e)
-            {
-                if (e.Response != null)
+                if (!long.TryParse(BetID, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long id))
                 {
-
-                    string sEmitResponse = new StreamReader(e.Response.GetResponseStream()).ReadToEnd();
-                    callNotify(sEmitResponse);
+                    callError($"{BetID} is not a Bitvest bet.", false, ErrorType.Other);
+                    return null;
                 }
+                string page = await Client.GetStringAsync($"{URLInUse}/results?game=dice&query={id}");
+                string seed = ResultField(page, "server_seed");
+                if (string.IsNullOrEmpty(seed))
+                    callError($"The site has no server seed for bet {BetID}.", false, ErrorType.Other);
+                else if (ResultField(page, "server_seed_type") != "seed")
+                    callError("The server seed of this bet is still in use. Reset your seed to reveal it.", false, ErrorType.Other);
+                else
+                    return seed;
             }
-            return false;
+            catch (Exception e)
+            {
+                _logger?.LogError(e.ToString());
+                callError("An error occured while trying to get the server seed.", false, ErrorType.Other);
+            }
+            return null;
+        }
+
+        /// <summary>The value of the input with a class on the result page, or null if there is none.</summary>
+        static string ResultField(string page, string name)
+        {
+            var input = System.Text.RegularExpressions.Regex.Match(page, $@"<input\b[^>]*\bclass=['""]{name}['""][^>]*>");
+            var value = System.Text.RegularExpressions.Regex.Match(input.Value, @"\bvalue=['""]([^'""]*)['""]");
+            return value.Success ? value.Groups[1].Value : null;
         }
 
         protected override async Task<SeedDetails> _ResetSeed()

@@ -76,5 +76,9 @@ public sealed class GraphqlReplaySocket : ISiteSocket
         }
     }
 
+    /// <summary>Sends another payload to the subscription containing <paramref name="word"/>.</summary>
+    public void Push(string word, string payload) =>
+        Receive(new JsonObject { ["id"] = SentTo(word).Last().Id, ["type"] = "next", ["payload"] = JsonNode.Parse(payload) }.ToJsonString());
+
     void Receive(string message) => MessageReceived?.Invoke(this, new SiteSocketMessageEventArgs(message));
 }

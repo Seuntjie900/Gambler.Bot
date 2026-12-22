@@ -17,6 +17,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Reflection;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -481,6 +482,48 @@ namespace Gambler.Bot.Core.Sites
                 _logger?.LogError(e.ToString());
                 callResultUnknown(Games.HiLo, e.Message);
             }
+            return null;
+        }
+
+        public override string GenerateNewClientSeed()
+        {
+            const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+            return new string(Enumerable.Range(0, 20).Select(_ => chars[Random.Next(0, chars.Length)]).ToArray());
+        }
+
+        protected override async Task<string> _SetClientSeed(string ClientSeed)
+        {
+            // resetting the server seed without choosing a client seed keeps the current one
+            if (string.IsNullOrEmpty(ClientSeed))
+                return null;
+            // the site's own rules
+            if (!System.Text.RegularExpressions.Regex.IsMatch(ClientSeed, @"\A[A-Za-z0-9_-]{10,64}\z"))
+            {
+                callError("A WolfBet client seed is 10 to 64 letters, digits, - or _.", false, ErrorType.ResetSeed);
+                return null;
+            }
+            try
+            {
+                var response = await Client.PostAsync(
+                    "user/seed/refresh",
+                    new StringContent(JsonSerializer.Serialize(new { client_seed = ClientSeed }), Encoding.UTF8, "application/json"));
+                string content = await response.Content.ReadAsStringAsync();
+                string seed = null;
+                try
+                {
+                    using var document = JsonDocument.Parse(content);
+                    seed = document.RootElement.GetText("seed");
+                }
+                catch (JsonException) { }
+                if (response.IsSuccessStatusCode && !string.IsNullOrEmpty(seed))
+                    return seed;
+                _logger?.LogError($"WolfBet: client seed not changed ({(int)response.StatusCode}): {content}");
+            }
+            catch (Exception e)
+            {
+                _logger?.LogError(e.ToString());
+            }
+            callError("The site did not change the client seed.", false, ErrorType.ResetSeed);
             return null;
         }
 

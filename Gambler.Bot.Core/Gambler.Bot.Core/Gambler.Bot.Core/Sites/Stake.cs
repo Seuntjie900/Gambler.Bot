@@ -63,6 +63,7 @@ namespace Gambler.Bot.Core.Sites
             this.CanVerify = true;
             this.AutoBank = true;
             this.SupportsBrowserLogin = false;
+            this.NeedsBrowserBypass = true;
             this.Currencies = new string[]
             {
                 "ETH", "BTC", "LTC", "DOGE", "BCH", "XRP", "TRX", "EOS", "BNB", "APE", "BUSD", "CRO",
@@ -382,7 +383,7 @@ namespace Gambler.Bot.Core.Sites
                         "query DiceBotGetBalance{user { activeServerSeed { seedHash seed nonce } activeClientSeed { seed } id balances { available { currency amount } } } }"
                 };
                 var Resp = await Client.PostAsync(
-                    "",
+                    URLInUse + URL,
                     new StringContent(JsonSerializer.Serialize(LoginReq), Encoding.UTF8, "application/json"));
                 string respostring = await Resp.Content.ReadAsStringAsync();
                 pdUser user = JsonSerializer.Deserialize<Payload>(respostring)?.data.user;
@@ -571,6 +572,206 @@ namespace Gambler.Bot.Core.Sites
             return false;
         }
 
+        /// <summary>
+        /// Gets the server seed a bet was made with. The site only gives it out once the seed is no longer in use.
+        /// </summary>
+        protected override async Task<string> _GetSeed(string BetID)
+        {
+            try
+            {
+                var found = await PostJson(URL, new GraphqlRequestPayload
+                {
+                    operationName = "BetSeed",
+                    query = "query BetSeed($betId: String) { bet(betId: $betId) { id bet { ... on CasinoBet { id serverSeed { seedHash seed } } } } }",
+                    variables = new { betId = BetID }
+                });
+                JsonElement? seed = found.Get("data")?.Get("bet")?.Get("bet")?.Get("serverSeed");
+                if (seed?.GetText("seed") is string revealed && revealed != "")
+                    return revealed;
+                string hash = seed?.GetText("seedHash") ?? throw new StakeApiException($"The site has no server seed for bet {BetID}.");
+
+                JsonElement details = await Graphql(
+                    "serverSeedByHash",
+                    "query serverSeedByHash($hash: String!) { serverSeedByHash(hash: $hash) { id seed active } }",
+                    new { hash },
+                    "serverSeedByHash");
+                if (details.GetText("seed") is string server && server != "")
+                    return server;
+                throw new StakeApiException(details.GetBool("active") == true
+                    ? "The server seed of this bet is still in use. Reset your seed to reveal it."
+                    : "The site did not reveal the server seed of this bet.");
+            }
+            catch (Exception e)
+            {
+                _logger?.LogError(e.ToString());
+                callError(e is StakeApiException ? e.Message : "An error occured while trying to get the server seed.", false, ErrorType.Other);
+            }
+            return null;
+        }
+
+        protected override async Task<bool> _SendTip(string Username, decimal Amount)
+        {
+            bool submitted = false;
+            try
+            {
+                string name = Username?.Trim();
+                if (string.IsNullOrEmpty(name) || Amount <= 0)
+                    throw new StakeApiException("A tip needs a username and an amount.");
+                string currency = CurrentCurrency.ToLower();
+
+                JsonElement? users = (await PostJson(URL, new GraphqlRequestPayload
+                {
+                    operationName = "SendTipMeta",
+                    query = "query SendTipMeta($name: String) { user(name: $name) { id name } self: user { id hasTfaEnabled } }",
+                    variables = new { name }
+                })).Get("data");
+                JsonElement recipient = users?.Get("user") ?? throw new StakeApiException($"There is no user called {name}.");
+                JsonElement self = users?.Get("self") ?? throw new StakeApiException("The site did not return your account.");
+                // the tip goes to an id, so make sure it belongs to the name that was asked for
+                if (!string.Equals(recipient.GetText("name"), name, StringComparison.OrdinalIgnoreCase))
+                    throw new StakeApiException($"There is no user called {name}.");
+                if (recipient.GetText("id") == self.GetText("id"))
+                    throw new StakeApiException("You cannot tip yourself.");
+
+                // tips are announced in a chat room; the site's own form uses the first one unless another is open
+                JsonElement chats = await Graphql("PublicChats", "query PublicChats { publicChats { id name } }", new { }, "publicChats");
+                string chatId = chats.EnumerateArray().Select(x => x.GetText("id")).FirstOrDefault(x => x != null)
+                    ?? throw new StakeApiException("The site did not return a chat room to send the tip in.");
+
+                var variables = new Dictionary<string, object>
+                {
+                    ["amount"] = Amount,
+                    ["chatId"] = chatId,
+                    ["currency"] = currency,
+                    ["userId"] = recipient.GetText("id")
+                };
+                await Confirm(
+                    $"tip {Amount} {currency.ToUpper()} to {recipient.GetText("name")}",
+                    self.GetBool("hasTfaEnabled") == true,
+                    variables,
+                    "SendTipEmailCode",
+                    "mutation SendTipEmailCode($amount: Float!, $chatId: String!, $currency: CurrencyEnum!, $userId: String!) { sendTipEmailCode(amount: $amount, chatId: $chatId, currency: $currency, userId: $userId) }");
+
+                submitted = true;
+                JsonElement answer = await PostJson(URL, new GraphqlRequestPayload
+                {
+                    operationName = "SendTip",
+                    query = "mutation SendTip($amount: Float!, $chatId: String!, $currency: CurrencyEnum!, $emailCode: String, $tfaToken: String, $userId: String!) { sendTip(amount: $amount, chatId: $chatId, currency: $currency, emailCode: $emailCode, tfaToken: $tfaToken, userId: $userId) { id amount currency } }",
+                    variables = variables
+                });
+                if (answer.Get("data")?.Get("sendTip")?.GetText("id") == null)
+                    throw new InvalidOperationException("The site did not confirm the tip.");
+                callTipFinished(true, "");
+                return true;
+            }
+            catch (Exception e)
+            {
+                string message = DescribeFailure(e, submitted, "tip");
+                callError(message, false, ErrorType.Tip);
+                callTipFinished(false, message);
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Withdraws to an address. For a currency the site pays out on several chains, the address has to
+        /// start with the chain, for example trx:T..., because coins sent on the wrong one are lost.
+        /// </summary>
+        protected override async Task<bool> _Withdraw(string Address, decimal Amount)
+        {
+            bool submitted = false;
+            try
+            {
+                string address = Address?.Trim();
+                if (string.IsNullOrEmpty(address) || Amount <= 0)
+                    throw new StakeApiException("A withdrawal needs an address and an amount.");
+                string currency = CurrentCurrency.ToLower();
+
+                JsonElement settings = await Graphql(
+                    "WithdrawalCurrencySettings",
+                    "query WithdrawalCurrencySettings($currency: CryptoCurrencyEnum) { getCurrencySettings(currency: $currency) { currency chains { name } } }",
+                    new { currency },
+                    "getCurrencySettings");
+                string[] chains = settings.EnumerateArray()
+                    .Where(x => string.Equals(x.GetText("currency"), currency, StringComparison.OrdinalIgnoreCase))
+                    .SelectMany(x => x.Get("chains")?.EnumerateArray().Select(chain => chain.GetText("name")) ?? Enumerable.Empty<string>())
+                    .Where(x => !string.IsNullOrEmpty(x))
+                    .ToArray();
+                if (chains.Length == 0)
+                    throw new StakeApiException($"The site does not pay out {currency.ToUpper()} to an address.");
+                string chain = chains.FirstOrDefault(x => address.StartsWith(x + ":", StringComparison.OrdinalIgnoreCase));
+                if (chain != null)
+                    address = address.Substring(chain.Length + 1).Trim();
+                else if (chains.Length == 1)
+                    chain = chains[0];
+                else
+                    throw new StakeApiException(
+                        $"{currency.ToUpper()} can be withdrawn on several chains. Put the chain in front of the address, like {chains[0]}:address. The site has {string.Join(", ", chains)}.");
+                if (address == "")
+                    throw new StakeApiException("A withdrawal needs an address and an amount.");
+
+                JsonElement user = await Graphql("WithdrawalUser", "query WithdrawalUser { user { id hasTfaEnabled } }", new { }, "user");
+                var variables = new Dictionary<string, object>
+                {
+                    ["amount"] = Amount,
+                    ["address"] = address,
+                    ["chain"] = chain,
+                    ["currency"] = currency
+                };
+                await Confirm(
+                    $"withdraw {Amount} {currency.ToUpper()} on {chain} to {address}",
+                    user.GetBool("hasTfaEnabled") == true,
+                    variables,
+                    "SendWalletWithdrawalEmail",
+                    "mutation SendWalletWithdrawalEmail($currency: CurrencyEnum!, $chain: CryptoChainEnum, $address: String!, $amount: Float!) { sendWalletWithdrawalEmail(currency: $currency, chain: $chain, address: $address, amount: $amount) }");
+
+                submitted = true;
+                JsonElement answer = await PostJson(URL, new GraphqlRequestPayload
+                {
+                    operationName = "CreateNewWithdrawal",
+                    query = "mutation CreateNewWithdrawal($chain: CryptoChainEnum, $currency: CryptoCurrencyEnum!, $address: String!, $amount: Float!, $emailCode: String, $tfaToken: String) { createWithdrawal(chain: $chain, currency: $currency, address: $address, amount: $amount, emailCode: $emailCode, tfaToken: $tfaToken) { id currency amount address } }",
+                    variables = variables
+                });
+                if (answer.Get("data")?.Get("createWithdrawal")?.GetText("id") == null)
+                    throw new InvalidOperationException("The site did not confirm the withdrawal.");
+                callWithdrawalFinished(true, "");
+                return true;
+            }
+            catch (Exception e)
+            {
+                string message = DescribeFailure(e, submitted, "withdrawal");
+                callError(message, false, ErrorType.Withdrawal);
+                callWithdrawalFinished(false, message);
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Gets the code the site wants before it moves money and adds it to the request: from the user's
+        /// authenticator if they have 2FA, otherwise from an email the site sends for exactly this request.
+        /// </summary>
+        async Task Confirm(string action, bool hasTfa, Dictionary<string, object> variables, string emailOperation, string emailQuery)
+        {
+            if (OnCodeRequired == null)
+                throw new StakeApiException("Stake needs a 2FA or emailed code for this, and there is nowhere to ask for one.");
+            if (!hasTfa)
+                await PostJson(URL, new GraphqlRequestPayload { operationName = emailOperation, query = emailQuery, variables = variables });
+            string code = await CallCodeRequired(hasTfa
+                ? $"Enter your Stake 2FA code to {action}"
+                : $"Enter the code Stake emailed you to {action}");
+            variables[hasTfa ? "tfaToken" : "emailCode"] = code ?? throw new StakeApiException("No code was entered, so nothing was sent.");
+        }
+
+        string DescribeFailure(Exception e, bool submitted, string what)
+        {
+            _logger?.LogError(e.ToString());
+            if (e is StakeApiException)
+                return e.Message;
+            return submitted
+                ? $"The site did not confirm the {what}. It might have gone through: check your balance before trying again."
+                : $"An error occured before the {what} was sent.";
+        }
+
         protected override async Task<SeedDetails> _ResetSeed()
         {
             try
@@ -688,7 +889,7 @@ x-operation-type: query*/
                 var resp = await Client.SendAsync(tmprequest);
                 string respostring = await resp.Content.ReadAsStringAsync();
 
-                if (!resp.IsSuccessStatusCode && retry++ < 5)
+                if (IsCloudflareChallenge(resp, respostring) && retry++ < 5)
                 {
                     await CallCFCaptchaBypass(respostring);
                     await Task.Delay(Random.Next(50, 150) * retry);
@@ -750,6 +951,8 @@ x-operation-type: query*/
         // A round at the highest multipliers takes a few minutes, and the bet may first have to wait for one to end.
         static readonly TimeSpan CrashTimeout = TimeSpan.FromMinutes(10);
         static readonly TimeSpan CrashPollInterval = TimeSpan.FromSeconds(1);
+        // the site takes no bets for a moment while a round starts
+        static readonly TimeSpan CrashEntryTimeout = TimeSpan.FromMinutes(1);
 
         /// <summary>The site answered with an error instead of a result.</summary>
         class StakeApiException : Exception
@@ -877,11 +1080,23 @@ x-operation-type: query*/
             try
             {
                 decimal cashoutAt = Math.Round(BetDetails.Payout, 2);
-                placed = await Graphql(
-                    "MultiplayerCrashBet",
-                    "mutation MultiplayerCrashBet($amount: Float!, $currency: CurrencyEnum!, $cashoutAt: Float!) { multiplayerCrashBet(amount: $amount, currency: $currency, cashoutAt: $cashoutAt) { id gameId amount currency cashoutAt result } }",
-                    new { amount = BetDetails.Amount, currency = CurrentCurrency.ToLower(), cashoutAt },
-                    "multiplayerCrashBet");
+                DateTime entryDeadline = DateTime.UtcNow + CrashEntryTimeout;
+                while (placed == null)
+                {
+                    try
+                    {
+                        placed = await Graphql(
+                            "MultiplayerCrashBet",
+                            "mutation MultiplayerCrashBet($amount: Float!, $currency: CurrencyEnum!, $cashoutAt: Float!) { multiplayerCrashBet(amount: $amount, currency: $currency, cashoutAt: $cashoutAt) { id gameId amount currency cashoutAt result } }",
+                            new { amount = BetDetails.Amount, currency = CurrentCurrency.ToLower(), cashoutAt },
+                            "multiplayerCrashBet");
+                    }
+                    catch (StakeApiException e) when (e.Message.StartsWith("You can't enter while the game is starting") && DateTime.UtcNow < entryDeadline)
+                    {
+                        // refused, so there is no bet yet and it is safe to send it again
+                        await Task.Delay(CrashPollInterval);
+                    }
+                }
                 Lastbet = DateTime.Now;
                 string gameId = placed.Value.GetText("gameId") ?? throw new StakeApiException("The site did not say which round the bet is in.");
 

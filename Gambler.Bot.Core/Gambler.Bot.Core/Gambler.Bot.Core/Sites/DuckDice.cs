@@ -105,6 +105,7 @@ namespace Gambler.Bot.Core.Sites
             RangeDiceSettings = new RangeDiceConfig() { Edge = 1, MaxRoll = 99.99m, SupportsDouble = false };
             NonceBased = true;
             SupportsBrowserLogin = false;
+            NeedsBrowserBypass = true;
             balances["Normal"] = (false, null, null);
         }
 
@@ -132,6 +133,11 @@ namespace Gambler.Bot.Core.Sites
         {
             ispd = false;
         }
+
+        /// <summary>The site leaves out amounts of a currency the account has never used.</summary>
+        static decimal ReadAmount(string amount) => string.IsNullOrWhiteSpace(amount)
+            ? 0
+            : decimal.Parse(amount, System.Globalization.NumberFormatInfo.InvariantInfo);
 
         protected override async Task<bool> _Login(LoginParamValue[] LoginParams)
         {
@@ -167,7 +173,7 @@ namespace Gambler.Bot.Core.Sites
                 var EmitResponse = await Client.GetAsync("bot/user-info" + (string.IsNullOrWhiteSpace(accesstoken) ? "" : "?api_key=" + accesstoken));
                 var sEmitResponse = await EmitResponse.Content.ReadAsStringAsync();
                 int retriees = 0;
-                while (!EmitResponse.IsSuccessStatusCode && retriees++ < 5)
+                while (IsCloudflareChallenge(EmitResponse, sEmitResponse) && retriees++ < 5)
                 {
                     await CallCFCaptchaBypass(sEmitResponse);
                     await Task.Delay(Random.Next(50, 150) * retriees);
@@ -221,15 +227,15 @@ namespace Gambler.Bot.Core.Sites
                     {
                         if (this.SelectedGameMode == "Normal")
                         {
-                            Stats.Balance = decimal.Parse(balance.balances.FirstOrDefault(x=>x.currency.ToLower() == CurrentCurrency.ToLower())?.main, System.Globalization.NumberFormatInfo.InvariantInfo);
+                            Stats.Balance = ReadAmount(balance.balances?.FirstOrDefault(x => string.Equals(x.currency, CurrentCurrency, StringComparison.OrdinalIgnoreCase))?.main);
                         }
                         /*else
                         {
                             Stats.Balance = decimal.Parse(balance.user.balances.faucet, System.Globalization.NumberFormatInfo.InvariantInfo);
                         }*/
                         //Stats.Balance = decimal.Parse(balance.user.balances.main, System.Globalization.NumberFormatInfo.InvariantInfo);
-                        Stats.Profit = decimal.Parse(_Stats.profit, System.Globalization.NumberFormatInfo.InvariantInfo);
-                        Stats.Wagered = decimal.Parse(_Stats.volume, System.Globalization.NumberFormatInfo.InvariantInfo);
+                        Stats.Profit = ReadAmount(_Stats.profit);
+                        Stats.Wagered = ReadAmount(_Stats.volume);
                         Stats.Bets = _Stats.bets;
                         Stats.Wins = _Stats.wins;
                         Stats.Losses = _Stats.bets - _Stats.wins;
@@ -244,16 +250,14 @@ namespace Gambler.Bot.Core.Sites
                 }
                 else
                 {
-                    string url = $"{URLInUse}/api/load/{CurrentCurrency}?api_key={accesstoken}";
-                    string result = await ExecJS($"let response = await fetch(\"{url}\");let data = await response.json();return data;");
-
-                    string response = await EmitResponse.Content.ReadAsStringAsync();
+                    _logger?.LogWarning("DuckDice refused the login with status {Status}", (int)EmitResponse.StatusCode);
                     callLoginFinished(false);
                     return false;
                 }
             }
             catch (Exception e)
             {
+                _logger?.LogError(e.ToString());
                 callLoginFinished(false);
                 return false;
             }
@@ -297,7 +301,7 @@ namespace Gambler.Bot.Core.Sites
                 var EmitResponse = await Client.SendAsync(tmprequest);
                 string sEmitResponse = await EmitResponse.Content.ReadAsStringAsync();
                 int retriees = 0;
-                while (!EmitResponse.IsSuccessStatusCode && retriees++ < 5)
+                while (IsCloudflareChallenge(EmitResponse, sEmitResponse) && retriees++ < 5)
                 {
                     await CallCFCaptchaBypass(sEmitResponse);
                     await Task.Delay(Random.Next(50, 150) * retriees);
@@ -323,8 +327,8 @@ namespace Gambler.Bot.Core.Sites
                             Stats.Balance = decimal.Parse(balance.user.balances.faucet, System.Globalization.NumberFormatInfo.InvariantInfo);
                         }
                         Stats.Balance = decimal.Parse(balance.user.balances.main, System.Globalization.NumberFormatInfo.InvariantInfo);
-                        Stats.Profit = decimal.Parse(_Stats.profit, System.Globalization.NumberFormatInfo.InvariantInfo);
-                        Stats.Wagered = decimal.Parse(_Stats.volume, System.Globalization.NumberFormatInfo.InvariantInfo);
+                        Stats.Profit = ReadAmount(_Stats.profit);
+                        Stats.Wagered = ReadAmount(_Stats.volume);
                         Stats.Bets = _Stats.bets;
                         Stats.Wins = _Stats.wins;
                         Stats.Losses = _Stats.bets - _Stats.wins;
@@ -339,23 +343,14 @@ namespace Gambler.Bot.Core.Sites
                 }
                 else
                 {
-                    /*
-                     *async function fetchAsync (url) {
-  let response = await fetch(url);
-  let data = await response.json();
-  return data;
-}
-                     * 
-                     */
-                    string url = $"{URLInUse}/api/load/{CurrentCurrency}";
-                    string result = await ExecJS($"let response = await fetch(\"{url}\");let data = await response.json();return data;");
-                    string response = await EmitResponse.Content.ReadAsStringAsync();
+                    _logger?.LogWarning("DuckDice refused the login with status {Status}", (int)EmitResponse.StatusCode);
                     callLoginFinished(false);
                     return false;
                 }
             }
             catch (Exception e)
             {
+                _logger?.LogError(e.ToString());
                 callLoginFinished(false);
                 return false;
             }
@@ -382,8 +377,8 @@ namespace Gambler.Bot.Core.Sites
                 }
                 sEmitResponse = await Client.GetStringAsync("stat/" + CurrentCurrency + (string.IsNullOrWhiteSpace(accesstoken) ? "" : "?api_key=" + accesstoken));
                 QuackStatsDetails _Stats = JsonSerializer.Deserialize<QuackStatsDetails>(sEmitResponse);
-                Stats.Profit = decimal.Parse(_Stats.profit, System.Globalization.NumberFormatInfo.InvariantInfo);
-                Stats.Wagered = decimal.Parse(_Stats.volume, System.Globalization.NumberFormatInfo.InvariantInfo);
+                Stats.Profit = ReadAmount(_Stats.profit);
+                Stats.Wagered = ReadAmount(_Stats.volume);
                 Stats.Bets = _Stats.bets;
                 Stats.Wins = _Stats.wins;
                 Stats.Losses = _Stats.bets - _Stats.wins;
