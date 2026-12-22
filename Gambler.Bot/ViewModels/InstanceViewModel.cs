@@ -204,22 +204,12 @@ namespace Gambler.Bot.ViewModels
             _logger.LogDebug("Creating media players");
             try
             {
-                _chime = new MediaPlayer();
-                _chime.LoadedBehavior = MediaPlayerLoadedBehavior.Manual;
-                //await _chime.InitializeAsync();
-                _chime.Source = new UriSource(Path.Combine(Environment.CurrentDirectory, @"Assets/Sounds/chime.wav"));
-                await _chime.PrepareAsync();
-                //await _chime.PlayAsync();
-
-                _alarm = new MediaPlayer();
-//            await _alarm.InitializeAsync();
-                _alarm.Source = new UriSource(Path.Combine(Environment.CurrentDirectory, @"Assets/Sounds/alarm.wav"));
-                await _alarm.PrepareAsync();
-
+                _chime = await LoadSound("chime.wav");
+                _alarm = await LoadSound("alarm.wav");
             }
             catch (Exception e)
             {
-                Console.WriteLine(e);
+                _logger.LogError(e, "Could not load the alert sounds");
                 
                 #if LINUX
                 if (e.Message.ToLower().Contains("libvlc"))
@@ -235,6 +225,23 @@ namespace Gambler.Bot.ViewModels
             }
             
             
+        }
+
+        /// <summary>Loads a sound from the app's own folder, which need not be the current directory.</summary>
+        private async Task<MediaPlayer> LoadSound(string file)
+        {
+            var player = new MediaPlayer
+            {
+                // only plays when asked to, not as soon as it is loaded
+                LoadedBehavior = MediaPlayerLoadedBehavior.Manual,
+            };
+            // the player reports most failures here instead of throwing
+            player.ErrorOccurred += (s, e) => _logger.LogError("Alert sound {File}: {Error}", file, e.Message);
+            // without this first, preparing and playing fail with "Cannot prepare in current state"
+            await player.InitializeAsync();
+            player.Source = new UriSource(Path.Combine(AppContext.BaseDirectory, "Assets", "Sounds", file));
+            await player.PrepareAsync();
+            return player;
         }
 
         private void LoginVM_ChangeSite(object? sender, EventArgs e)
@@ -473,16 +480,12 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         async Task PlaySound(MediaPlayer sound)
         {
-            
-            /*if (!Dispatcher.UIThread.CheckAccess())
+            // triggers and scripts ask for sounds from the betting thread
+            if (!Dispatcher.UIThread.CheckAccess())
             {
-                Dispatcher.UIThread
-                    .Invoke(
-                        () =>
-                        {
-                            PlaySound(sound);
-                        });
-            }*/
+                Dispatcher.UIThread.Post(() => _ = PlaySound(sound));
+                return;
+            }
             try
             {
                 if (sound != null)
