@@ -1,6 +1,7 @@
 using Gambler.Bot.Common.Enums;
 using Gambler.Bot.Common.Games;
 using Gambler.Bot.Common.Games.Dice;
+using Gambler.Bot.Common.Games.HiLo;
 using Gambler.Bot.Common.Games.Limbo;
 using Gambler.Bot.Common.Helpers;
 using Gambler.Bot.Core.Helpers;
@@ -28,15 +29,17 @@ namespace Gambler.Bot.Core.Sites
     /// <item>POST /api/v1/auth/refresh — uses the HttpOnly <c>refresh_token</c> cookie (path
     /// /api/v1/auth) and returns a 15 minute bearer access token plus a streaming token.</item>
     /// <item>POST /api/v1/originals/play — places dice/limbo bets with the bearer token.</item>
+    /// <item>POST /api/v1/originals/hilo/start, .../hilo/{round}/action and .../hilo/{round}/cashout — play a high/low round.</item>
     /// <item>GET /api/v1/user/events?token={streaming token} — server-sent events; the first
     /// <c>wallets</c> event carries the balances.</item>
     /// </list>
     /// </summary>
-    public class Frogbet : BaseSite, iDice, iLimbo
+    public class Frogbet : BaseSite, iDice, iLimbo, iHiLo
     {
         const string ApiBase = "https://api.frogbet.com";
         const string RefreshPath = "/api/v1/auth/refresh";
         const string PlayPath = "/api/v1/originals/play";
+        const string HiLoPath = "/api/v1/originals/hilo/";
         const string EventsPath = "/api/v1/user/events";
         const string SwitchWalletPath = "/api/v1/user/wallet/switch";
 
@@ -56,6 +59,7 @@ namespace Gambler.Bot.Core.Sites
 
         public DiceConfig DiceSettings { get; set; }
         public LimboConfig LimboSettings { get; set; }
+        public HiLoConfig HiLoSettings { get; set; }
 
         public Frogbet(ILogger logger) : base(logger)
         {
@@ -81,7 +85,7 @@ namespace Gambler.Bot.Core.Sites
             // The site's own currency list. Bets are placed from the active wallet, which is
             // switched to the bot's selected currency with /user/wallet/switch.
             this.Currencies = new string[] { "USDT", "USDC", "BTC", "ETH", "SOL", "LTC", "DOGE", "TRX", "BNB", "XRP", "ZEC", "SUI" };
-            SupportedGames = new Games[] { Games.Dice, Games.Limbo };
+            SupportedGames = new Games[] { Games.Dice, Games.Limbo, Games.HiLo };
             CurrentCurrency = "USDT";
             this.DiceBetURL = "https://frogbet.com/originals/dice/{0}";
             SupportsNormalLogin = false;
@@ -89,6 +93,8 @@ namespace Gambler.Bot.Core.Sites
             // Rolls are 0.00 - 100.00; "over X" wins when roll > X, "under X" when roll < X.
             DiceSettings = new DiceConfig() { Edge = 1, MaxRoll = 100m };
             LimboSettings = new LimboConfig() { Edge = 1, MaxPayout = 1000000 };
+            // "Higher" and "lower" are strict here: the same rank loses both.
+            HiLoSettings = new HiLoConfig() { Edge = 1, EqualLoses = true };
             NonceBased = false;
             IsEnabled = true;
         }
@@ -490,6 +496,109 @@ namespace Gambler.Bot.Core.Sites
             {
                 _logger?.LogError(e.ToString());
                 callError(e.Message, false, ErrorType.Unknown);
+                return null;
+            }
+        }
+
+        // A round allows 51 actions, so after this many skips a guess has to be made.
+        const int MaxHiLoSkips = 49;
+        // Skipping until the exact card turns up takes 13 cards on average. After this many, the mirror
+        // card guessed the other way, which has the same chance and payout, will do as well.
+        const int HiLoSkipsBeforeMirror = 20;
+
+        /// <summary>
+        /// Whether to guess from this card, and which way. The site deals the first card, so the bot skips
+        /// (which is free) until one gives the chance the bet asked for.
+        /// </summary>
+        /// <returns>True for high, false for low, or null to skip the card.</returns>
+        static bool? ChooseHiLoGuess(int card, PlaceHiLoBet bet, int skips)
+        {
+            int Off(bool high)
+            {
+                int ranks = HiLoCards.WinningRanks(card, high, true);
+                return ranks < 1 ? int.MaxValue : Math.Abs(ranks - bet.WinningRanks);
+            }
+            if (Off(bet.High) == 0)
+                return bet.High;
+            if (skips >= HiLoSkipsBeforeMirror && Off(!bet.High) == 0)
+                return !bet.High;
+            if (skips < MaxHiLoSkips)
+                return null;
+            return Off(bet.High) <= Off(!bet.High) ? bet.High : !bet.High;
+        }
+
+        async Task<JsonElement> PostHiLo(string path, object payload)
+        {
+            var (response, content) = await PostApi(HiLoPath + path, payload);
+            if (!response.IsSuccessStatusCode)
+                throw new InvalidOperationException(ExtractError(content) ?? $"The site refused the request ({(int)response.StatusCode}).");
+            using var document = JsonDocument.Parse(content);
+            return document.RootElement.Clone();
+        }
+
+        static int ReadCard(JsonElement json, string name)
+        {
+            int card = (int)(json.Get(name)?.GetNumber("value") ?? 0);
+            return card >= 1 && card <= HiLoCards.Ranks ? card : throw new InvalidOperationException("The site did not say which card was dealt.");
+        }
+
+        /// <summary>
+        /// Plays one round: skip to a card that gives the chosen chance, guess once, and cash out if the
+        /// guess was right.
+        /// </summary>
+        public async Task<HiLoBet> PlaceHiLoBet(PlaceHiLoBet BetDetails)
+        {
+            try
+            {
+                if (!await EnsureActiveWallet())
+                    return null;
+                var (response, content) = await PostApi(HiLoPath + "start", new { bet_amount = FormatAmount(BetDetails.Amount) });
+                string roundId = ParsePlay(response, content)?.round_id;
+                if (roundId == null)
+                    return null;
+
+                using var document = JsonDocument.Parse(content);
+                decimal amount = document.RootElement.GetNumber("bet_amount") ?? BetDetails.Amount;
+                int card = ReadCard(document.RootElement, "starting_card");
+                bool? guess;
+                for (int skips = 0; (guess = ChooseHiLoGuess(card, BetDetails, skips)) == null; skips++)
+                    card = ReadCard(await PostHiLo(roundId + "/action", new { action = "skip" }), "next_card");
+                bool high = guess.Value;
+
+                JsonElement guessed = await PostHiLo(roundId + "/action", new { action = high ? "higher" : "lower" });
+                int result = ReadCard(guessed, "next_card");
+                bool won = guessed.GetBool("correct") ?? HiLoCards.Wins(card, result, high, HiLoSettings.EqualLoses);
+                decimal profit = -amount;
+                if (won)
+                {
+                    JsonElement paid = await WithRetries(() => PostHiLo(roundId + "/cashout", new { }));
+                    decimal? multiplier = paid.GetNumber("payout_multiplier") ?? guessed.GetNumber("multiplier");
+                    profit = multiplier * amount - amount ?? paid.GetNumber("profit") ?? throw new InvalidOperationException("The site did not say what the bet won.");
+                }
+
+                var bet = new HiLoBet
+                {
+                    BetID = roundId,
+                    Guid = BetDetails.GUID,
+                    TotalAmount = amount,
+                    Profit = profit,
+                    High = high,
+                    Chance = HiLoCards.Chance(HiLoCards.WinningRanks(card, high, HiLoSettings.EqualLoses)),
+                    Card = card,
+                    Result = result,
+                    IsWin = won,
+                    DateValue = DateTime.Now,
+                    Currency = CurrentCurrency,
+                    Edge = HiLoSettings.Edge
+                };
+                ApplyBetToStats(bet.TotalAmount, bet.Profit, won);
+                callBetFinished(bet);
+                return bet;
+            }
+            catch (Exception e)
+            {
+                _logger?.LogError(e.ToString());
+                callResultUnknown(Games.HiLo, e.Message);
                 return null;
             }
         }

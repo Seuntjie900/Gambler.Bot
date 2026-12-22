@@ -12,6 +12,6 @@ namespace Gambler.Bot.Common.Games.Crash
     {
         public decimal Result { get; set; }
 
-        public Games Game { get => Games.Dice; }
+        public Games Game { get => Games.Crash; }
     }
 }

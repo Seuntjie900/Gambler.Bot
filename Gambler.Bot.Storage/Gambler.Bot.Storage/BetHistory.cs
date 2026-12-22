@@ -17,7 +17,7 @@ namespace Gambler.Bot.Storage
     /// </summary>
     public sealed class BetHistory(StorageSettings settings)
     {
-        public static IReadOnlyList<Games> StoredGames { get; } = new[] { Games.Dice, Games.Limbo, Games.Twist, Games.Crash, Games.Plinko, Games.Roulette };
+        public static IReadOnlyList<Games> StoredGames { get; } = new[] { Games.Dice, Games.Limbo, Games.Twist, Games.Crash, Games.HiLo, Games.Plinko, Games.Roulette };
 
         /// <summary>
         /// A page of a site's bets of one game, newest first. A page past the end gives the last page.
@@ -52,6 +52,7 @@ namespace Gambler.Bot.Storage
             Games.Limbo => db.LimboBets.AsNoTracking(),
             Games.Twist => db.TwistBets.AsNoTracking(),
             Games.Crash => db.CrashBets.AsNoTracking(),
+            Games.HiLo => db.HiLoBets.AsNoTracking(),
             Games.Plinko => db.PlinkoBets.AsNoTracking(),
             Games.Roulette => db.RouletteBets.AsNoTracking(),
             _ => null,

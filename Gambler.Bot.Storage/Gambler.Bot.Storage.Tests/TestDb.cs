@@ -1,6 +1,7 @@
 using Gambler.Bot.Common.Games;
 using Gambler.Bot.Common.Games.Crash;
 using Gambler.Bot.Common.Games.Dice;
+using Gambler.Bot.Common.Games.HiLo;
 using Gambler.Bot.Common.Games.Limbo;
 using Gambler.Bot.Common.Helpers;
 using Microsoft.Data.Sqlite;
@@ -67,6 +68,20 @@ namespace Gambler.Bot.Storage.Tests
             Currency = "btc",
             TotalAmount = 1,
             Payout = 2,
+            DateValue = DateTime.Now,
+        };
+
+        public static HiLoBet HiLo(string site = "site") => new()
+        {
+            BetID = NextId(),
+            Guid = Guid.NewGuid().ToString(),
+            Site = site,
+            Currency = "btc",
+            TotalAmount = 1,
+            High = true,
+            Chance = 84.6m,
+            Card = 3,
+            Result = 12,
             DateValue = DateTime.Now,
         };
 

@@ -17,7 +17,7 @@ namespace Gambler.Bot.ViewModels.Games.Twist
 
         protected override void Bet(bool High)
         {
-            PlaceBet?.Invoke(this, new PlaceBetEventArgs(new PlaceTwistBet(Amount,HighChecked, Payout)));
+            PlaceBet?.Invoke(this, new PlaceBetEventArgs(new PlaceTwistBet(Amount, High, Chance)));
         }
     }
 }

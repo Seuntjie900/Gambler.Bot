@@ -2,6 +2,7 @@
 using Gambler.Bot.Common.Games;
 using Gambler.Bot.Common.Games.Crash;
 using Gambler.Bot.Common.Games.Dice;
+using Gambler.Bot.Common.Games.HiLo;
 using Gambler.Bot.Common.Games.Limbo;
 using Gambler.Bot.Common.Helpers;
 using Gambler.Bot.Core.Helpers;
@@ -30,7 +31,7 @@ namespace Gambler.Bot.Core.Sites
     /// Result = floor(f * 10000) / 100 where f is built from the first 4 bytes of
     /// HMAC_SHA256(key: serverSeed, msg: "{clientSeed}:{nonce}:0").
     /// </summary>
-    public class BCHGames : BaseSite, iDice, iLimbo, iCrash
+    public class BCHGames : BaseSite, iDice, iLimbo, iCrash, iHiLo
     {
         const string GraphqlProtocol = "graphql-transport-ws";
         // The API works in whole satoshis: bet amount, profit and balance are all satoshi values.
@@ -58,6 +59,7 @@ namespace Gambler.Bot.Core.Sites
         public DiceConfig DiceSettings { get; set; }
         public LimboConfig LimboSettings { get; set; }
         public CrashConfig CrashSettings { get; set; }
+        public HiLoConfig HiLoSettings { get; set; }
 
         public BCHGames(ILogger logger) : base(logger)
         {
@@ -79,13 +81,14 @@ namespace Gambler.Bot.Core.Sites
             this.CanVerify = true;
             this.Currencies = new string[] { "bch" };
 
-            SupportedGames = new Games[] { Games.Dice, Games.Limbo };
+            SupportedGames = new Games[] { Games.Dice, Games.Limbo, Games.Crash, Games.HiLo };
             CurrentCurrency = "bch";
             // The site's round finder keeps the bet id in router state, not the URL, so there is no per-bet link.
             this.DiceBetURL = "https://bch.games/game/find";
             DiceSettings = new DiceConfig() { Edge = 2, MaxRoll = 99.99m };
             LimboSettings = new LimboConfig() { Edge = 2, MaxPayout = 1000000 };
             CrashSettings = new CrashConfig() { Edge = 1, IsMultiplayer = true };
+            HiLoSettings = new HiLoConfig() { Edge = 3 };
             NonceBased = true;
             this.Mirrors.Add("https://bch.games");
             AffiliateCode = "/play/Seuntjie";
@@ -807,9 +810,263 @@ namespace Gambler.Bot.Core.Sites
             return null;
         }
 
-        public Task<CrashBet> PlaceCrashBet(PlaceCrashBet BetDetails)
+        // A round at the highest multipliers takes minutes, and betting only opens once the last one is over.
+        static readonly TimeSpan CrashTimeout = TimeSpan.FromMinutes(10);
+        static readonly TimeSpan CrashPollInterval = TimeSpan.FromSeconds(1);
+        const int MaxCrashRoundAttempts = 3;
+
+        const string CrashSubscription =
+            "subscription { crash { __typename" +
+            " ... on CrashGameEvent_WaitingForFirstBet { round { id } }" +
+            " ... on CrashGameEvent_Countdown { round { id } } } }";
+        const string CrashMutation =
+            "mutation PlayCrash($amount: Float!, $autoCashoutAt: Float!, $crashRoundId: Float!) {" +
+            " playCrash(amount: $amount, autoCashoutAt: $autoCashoutAt, crashRoundId: $crashRoundId) { id amount autoCashoutAt } }";
+        const string CrashResultQuery =
+            "query CrashResult($betId: Float!) { crashWaitForBetFinalization(betId: $betId) { id isWin profit amount autoCashoutAt } }";
+        const string CrashRoundQuery =
+            "query CrashRound($gameId: Float!) { crashRound(gameId: $gameId) { id done crashPoint } }";
+
+        /// <summary>Waits for a round after <paramref name="after"/> that is taking bets, and returns its id.</summary>
+        async Task<decimal> WaitForOpenCrashRound(decimal after)
         {
-            throw new NotImplementedException();
+            var open = new TaskCompletionSource<decimal>(TaskCreationOptions.RunContinuationsAsynchronously);
+            string id = Subscribe(CrashSubscription, null, data =>
+            {
+                if (data.Get("crash") is JsonElement crash
+                    && crash.GetText("__typename") is "CrashGameEvent_WaitingForFirstBet" or "CrashGameEvent_Countdown"
+                    && crash.Get("round")?.GetNumber("id") is decimal round && round > after)
+                    open.TrySetResult(round);
+            });
+            try
+            {
+                DateTime deadline = DateTime.UtcNow + CrashTimeout;
+                while (await Task.WhenAny(open.Task, Task.Delay(CrashPollInterval)) != open.Task)
+                {
+                    // subscriptions are dropped along with the socket
+                    if (!subscriptions.ContainsKey(id) || Sock?.State != SiteSocketState.Open)
+                        throw new BchSocketClosedException();
+                    if (DateTime.UtcNow > deadline)
+                        throw new TimeoutException("No crash round opened for bets.");
+                }
+                return await open.Task;
+            }
+            finally
+            {
+                if (subscriptions.TryRemove(id, out _))
+                    SafeSend(new JsonObject { ["id"] = id, ["type"] = "complete" });
+            }
+        }
+
+        /// <summary>
+        /// Repeats a query about a bet already placed until <paramref name="read"/> finds its answer,
+        /// through errors and reconnects.
+        /// </summary>
+        async Task<T> QueryUntil<T>(string query, object variables, Func<JsonElement, T?> read) where T : struct
+        {
+            DateTime deadline = DateTime.UtcNow + CrashTimeout;
+            while (DateTime.UtcNow < deadline)
+            {
+                if (!await EnsureConnected())
+                    throw new BchSocketClosedException();
+                try
+                {
+                    // crashWaitForBetFinalization only answers once the bet is settled
+                    if (read(await SendOperation(query, variables, deadline - DateTime.UtcNow)) is T answer)
+                        return answer;
+                }
+                catch (Exception e) when (e is BchGraphqlException or BchSocketClosedException)
+                {
+                    _logger?.LogWarning($"BCHGames: could not read a crash bet yet: {e.Message}");
+                }
+                await Task.Delay(CrashPollInterval);
+            }
+            throw new TimeoutException("The round did not end in time.");
+        }
+
+        /// <summary>Joins the next round that takes bets with an automatic cashout, and waits for it to crash.</summary>
+        public async Task<CrashBet> PlaceCrashBet(PlaceCrashBet BetDetails)
+        {
+            bool sent = false;
+            try
+            {
+                if (!await EnsureConnected())
+                    return null;
+                long satoshis = (long)Math.Round(BetDetails.Amount * SatoshisPerBch, 0, MidpointRounding.AwayFromZero);
+                if (satoshis < 1)
+                {
+                    callError("Bet amount is below 1 satoshi.", false, ErrorType.BetTooLow);
+                    return null;
+                }
+                decimal cashoutAt = Math.Round(BetDetails.Payout, 2, MidpointRounding.AwayFromZero);
+
+                decimal round = 0;
+                JsonElement placed;
+                for (int attempt = 1; ; attempt++)
+                {
+                    round = await WaitForOpenCrashRound(round);
+                    try
+                    {
+                        sent = true;
+                        placed = (await SendOperation(CrashMutation, new { amount = satoshis, autoCashoutAt = cashoutAt, crashRoundId = round })).GetProperty("playCrash");
+                        break;
+                    }
+                    catch (BchGraphqlException e)
+                    {
+                        sent = false; // refused, so there is no bet
+                        if (attempt >= MaxCrashRoundAttempts || ClassifyError(e.Message) != ErrorType.Unknown)
+                            throw;
+                        // most likely the round started just before the bet got there
+                        _logger?.LogWarning($"BCHGames: crash round {round} refused the bet, trying the next one: {e.Message}");
+                    }
+                }
+
+                decimal betId = placed.GetProperty("id").GetDecimal();
+                var (won, profit) = await QueryUntil<(bool, decimal)>(CrashResultQuery, new { betId }, data =>
+                    data.Get("crashWaitForBetFinalization") is JsonElement result && result.GetBool("isWin") is bool isWin && result.GetNumber("profit") is decimal amount
+                        ? (isWin, amount / SatoshisPerBch) : null);
+                decimal crash = await QueryUntil<decimal>(CrashRoundQuery, new { gameId = round }, data =>
+                    data.Get("crashRound") is JsonElement result && result.GetBool("done") == true ? result.GetNumber("crashPoint") : null);
+
+                decimal staked = (placed.GetNumber("amount") ?? satoshis) / SatoshisPerBch;
+                var bet = new CrashBet
+                {
+                    Guid = BetDetails.GUID,
+                    BetID = betId.ToString("0", CultureInfo.InvariantCulture),
+                    TotalAmount = staked,
+                    Amount = staked,
+                    Payout = placed.GetNumber("autoCashoutAt") ?? cashoutAt,
+                    Crash = crash,
+                    Profit = profit,
+                    IsWin = won,
+                    DateValue = DateTime.Now,
+                    Currency = CurrentCurrency,
+                    Edge = CrashSettings.Edge
+                };
+                AddToStats(bet); // the balance subscription keeps the balance
+                callBetFinished(bet);
+                return bet;
+            }
+            catch (BchSocketClosedException) when (!sent)
+            {
+                await HandleBetLostToClosedSocket();
+            }
+            catch (BchGraphqlException e) when (!sent)
+            {
+                _logger?.LogWarning($"BCHGames crash bet rejected: {e.Errors}");
+                callError(e.Message, false, ClassifyError(e.Message));
+            }
+            catch (Exception e)
+            {
+                _logger?.LogError(e.ToString());
+                if (sent)
+                    callResultUnknown(Games.Crash, e.Message);
+                else
+                    callError("Bet failed: " + e.Message, false, ErrorType.Unknown);
+            }
+            return null;
+        }
+
+        const string HiLoDetails = " details { __typename ... on HiloGameDetails { cards picks } }";
+        const string HiLoFinishedFields = " id isWin profit amount multiplier" + HiLoDetails + " provablyFair { clientSeed nonce serverSeed { hash } }";
+        const string HiLoStartMutation =
+            "mutation PlayHilo($amount: Float!, $card: String!, $clientSeed: String!) {" +
+            " playHilo(amount: $amount, card: $card, clientSeed: $clientSeed) { _id amount" + HiLoDetails + " } }";
+        const string HiLoPickMutation =
+            "mutation HiloPick($id: ID!, $pick: HiloGamePick!) { hiloPick(_id: $id, pick: $pick) { __typename" +
+            " ... on SinglePlayerGameBet {" + HiLoFinishedFields + " }" +
+            " ... on SinglePlayerGameBetInProgress { _id" + HiLoDetails + " } } }";
+        const string HiLoCashoutMutation =
+            "mutation HiloCashout($id: ID!) { hiloCashout(_id: $id) {" + HiLoFinishedFields + " } }";
+
+        /// <summary>
+        /// Plays one round: start from the card that gives the chosen chance, guess once, and cash out if
+        /// the guess was right.
+        /// </summary>
+        public async Task<HiLoBet> PlaceHiLoBet(PlaceHiLoBet BetDetails)
+        {
+            bool sent = false;
+            try
+            {
+                if (!await EnsureConnected())
+                    return null;
+                string seed = clientSeed ??= GenerateNewClientSeed();
+                long satoshis = (long)Math.Round(BetDetails.Amount * SatoshisPerBch, 0, MidpointRounding.AwayFromZero);
+                if (satoshis < 1)
+                {
+                    callError("Bet amount is below 1 satoshi.", false, ErrorType.BetTooLow);
+                    return null;
+                }
+                int card = HiLoCards.StartCard(BetDetails.WinningRanks, BetDetails.High, HiLoSettings.EqualLoses);
+
+                JsonElement started;
+                try
+                {
+                    sent = true;
+                    started = (await SendOperation(HiLoStartMutation, new { amount = satoshis, card = "♠" + HiLoCards.Name(card), clientSeed = seed })).GetProperty("playHilo");
+                }
+                catch (BchGraphqlException)
+                {
+                    sent = false; // refused, so there is no bet
+                    throw;
+                }
+
+                // From an ace or king the site itself turns these into "same", "higher" or "lower".
+                string id = started.GetText("_id");
+                JsonElement finished = (await SendOperation(HiLoPickMutation, new { id, pick = BetDetails.High ? "HigherOrSame" : "LowerOrSame" })).GetProperty("hiloPick");
+                if (finished.GetText("__typename") == "SinglePlayerGameBetInProgress")
+                {
+                    finished = (await WithRetries(async () =>
+                    {
+                        if (!await EnsureConnected())
+                            throw new BchSocketClosedException();
+                        return await SendOperation(HiLoCashoutMutation, new { id });
+                    })).GetProperty("hiloCashout");
+                }
+
+                // cards are written as suit and rank, starting with the card guessed from
+                JsonElement? cards = finished.Get("details")?.Get("cards");
+                int result = cards is JsonElement { ValueKind: JsonValueKind.Array } dealt && dealt.GetArrayLength() > 1 ? HiLoCards.Rank(dealt[1].GetString()?.Substring(1)) : 0;
+                if (result == 0)
+                    throw new InvalidOperationException("The site did not say which card was drawn.");
+                JsonElement? fair = finished.Get("provablyFair");
+                var bet = new HiLoBet
+                {
+                    Guid = BetDetails.GUID,
+                    BetID = finished.GetProperty("id").GetDecimal().ToString("0", CultureInfo.InvariantCulture),
+                    TotalAmount = finished.GetProperty("amount").GetDecimal() / SatoshisPerBch,
+                    Profit = finished.GetProperty("profit").GetDecimal() / SatoshisPerBch,
+                    IsWin = finished.GetProperty("isWin").GetBoolean(),
+                    High = BetDetails.High,
+                    Chance = HiLoCards.Chance(BetDetails.WinningRanks),
+                    Card = card,
+                    Result = result,
+                    DateValue = DateTime.Now,
+                    Currency = CurrentCurrency,
+                    Edge = HiLoSettings.Edge,
+                    ClientSeed = fair?.GetText("clientSeed"),
+                    Nonce = (long)(fair?.GetNumber("nonce") ?? 0),
+                    ServerHash = fair?.Get("serverSeed")?.GetText("hash")
+                };
+                serverHash = bet.ServerHash ?? serverHash;
+                AddToStats(bet); // the balance subscription keeps the balance
+                callBetFinished(bet);
+                return bet;
+            }
+            catch (BchGraphqlException e) when (!sent)
+            {
+                _logger?.LogWarning($"BCHGames HiLo bet rejected: {e.Errors}");
+                callError(e.Message, false, ClassifyError(e.Message));
+            }
+            catch (Exception e)
+            {
+                _logger?.LogError(e.ToString());
+                if (sent)
+                    callResultUnknown(Games.HiLo, e.Message);
+                else
+                    callError("Bet failed: " + e.Message, false, ErrorType.Unknown);
+            }
+            return null;
         }
 
         #endregion

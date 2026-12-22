@@ -19,6 +19,7 @@ namespace Gambler.Bot.Common.Games.Crash
             Game = Games.Crash;
             Message = message;
             Value = value;
+            this.MessageType = MessageType;
         }
     }
 

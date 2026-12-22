@@ -18,7 +18,7 @@ namespace Gambler.Bot.Common.Games.Handlers
         /// <summary>The game has a direction a strategy or the high/low switch can change.</summary>
         bool HasDirection { get; }
 
-        /// <summary><see cref="Create"/> and <see cref="Repeat"/> work for this game.</summary>
+        /// <summary><see cref="Create"/> works for this game: a chance and direction are enough to bet on it.</summary>
         bool CanCreate { get; }
 
         /// <summary>The simulator and streak table can resolve bets of this game.</summary>

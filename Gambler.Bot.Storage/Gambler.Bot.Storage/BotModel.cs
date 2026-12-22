@@ -1,6 +1,7 @@
 using Gambler.Bot.Common.Games;
 using Gambler.Bot.Common.Games.Crash;
 using Gambler.Bot.Common.Games.Dice;
+using Gambler.Bot.Common.Games.HiLo;
 using Gambler.Bot.Common.Games.Limbo;
 using Gambler.Bot.Common.Games.Plinko;
 using Gambler.Bot.Common.Games.Roulette;
@@ -82,6 +83,7 @@ namespace Gambler.Bot.Storage
     sealed class DiceBetMap() : BetMap<DiceBet>("DiceBets");
     sealed class LimboBetMap() : BetMap<LimboBet>("LimboBets");
     sealed class CrashBetMap() : BetMap<CrashBet>("CrashBets");
+    sealed class HiLoBetMap() : BetMap<HiLoBet>("HiLoBets");
     sealed class PlinkoBetMap() : BetMap<PlinkoBet>("PlinkoBets");
     sealed class RouletteBetMap() : BetMap<RouletteBet>("RouletteBets");
     sealed class TwistBetMap() : BetMap<TwistBet>("TwistBets");

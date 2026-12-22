@@ -1,5 +1,6 @@
 ﻿using Gambler.Bot.Common.Games;
 using Gambler.Bot.Common.Games.Crash;
+using Gambler.Bot.Common.Games.HiLo;
 using Gambler.Bot.Common.Games.Dice;
 using Gambler.Bot.Common.Games.Limbo;
 using Gambler.Bot.Common.Games.RangeDice;
@@ -141,6 +142,19 @@ namespace Gambler.Bot.Strategies.Strategies
                 lmb.Amount = (decimal)(double)CurrentRuntime["nextbet"];
 
             }
+            else if (NextBet is PlaceCrashBet crash)
+            {
+                decimal chance = (decimal)(double)CurrentRuntime["chance"];
+
+                crash.Payout = (100 - (Config?.Edge ?? 0)) / (chance <= 0 ? 49.5m : chance);
+                crash.Amount = (decimal)(double)CurrentRuntime["nextbet"];
+            }
+            else if (NextBet is PlaceHiLoBet hilo)
+            {
+                hilo.Chance = (decimal)(double)CurrentRuntime["chance"];
+                hilo.Amount = (decimal)(double)CurrentRuntime["nextbet"];
+                hilo.High = (bool)CurrentRuntime["bethigh"];
+            }
             else if (NextBet is PlaceTwistBet twst)
             {
                 twst.Chance = (decimal)(double)CurrentRuntime["chance"];
@@ -179,6 +193,13 @@ namespace Gambler.Bot.Strategies.Strategies
             else if (nxt is PlaceCrashBet crsh)
             {   
                 CurrentRuntime["payout"] = crsh.Payout;
+                if (crsh.Payout > 0)
+                    CurrentRuntime["chance"] = (100 - (Config?.Edge ?? 0)) / crsh.Payout;
+            }
+            else if (nxt is PlaceHiLoBet hilo)
+            {
+                CurrentRuntime["bethigh"] = hilo.High;
+                CurrentRuntime["chance"] = hilo.Chance;
             }
             else if (nxt is PlaceLimboBet lmb)
             {

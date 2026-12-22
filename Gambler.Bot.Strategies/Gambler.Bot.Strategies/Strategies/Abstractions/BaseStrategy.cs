@@ -10,6 +10,7 @@ using Gambler.Bot.Common.Games.Crash;
 using Gambler.Bot.Common.Games.Plinko;
 using Gambler.Bot.Common.Games.Roulette;
 using Gambler.Bot.Common.Games.Limbo;
+using Gambler.Bot.Common.Games.RangeDice;
 using Gambler.Bot.Common.Games.Twist;
 using System.Text.Json.Serialization;
 
@@ -59,7 +60,25 @@ namespace Gambler.Bot.Strategies.Strategies.Abstractions
         /// </summary>
         /// <exception cref="NotSupportedException">The game cannot be bet on this way.</exception>
         protected PlaceBet CreateBet(Games game, decimal amount, decimal chance, bool high)
-            => GameHandlers.For(game).Create(amount, chance, high, Config);
+        {
+            if (game != Games.RangeDice || StartRange == null)
+                return GameHandlers.For(game).Create(amount, chance, high, Config);
+            var bet = new PlaceRangeDiceBet(StartRange.Type, amount, StartRange.Min, StartRange.Max, StartRange.Min2, StartRange.Max2);
+            if (RangeHigh is bool rangeHigh && rangeHigh != high)
+                GameHandlers.For(game).SetDirection(bet, high);
+            return bet;
+        }
+
+        /// <summary>
+        /// The range to bet on in range dice, which a chance alone does not say. Its amount is not used.
+        /// </summary>
+        public PlaceRangeDiceBet StartRange { get; set; }
+
+        /// <summary>
+        /// The direction <see cref="StartRange"/> is entered for: betting the other way swaps inside and
+        /// outside the range. Null if the strategy always starts with the range as entered.
+        /// </summary>
+        protected virtual bool? RangeHigh => null;
 
         /// <summary>The previous bet again (same chance or payout) with a new amount and direction.</summary>
         /// <exception cref="NotSupportedException">The game cannot be bet on this way.</exception>

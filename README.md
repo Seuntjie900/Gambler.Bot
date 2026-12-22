@@ -8,7 +8,7 @@ Note:This bot is still in beta.<br/>
 Betting for for a variety of online casinos, supporting a variety of games and strategies.<br/>
 <br/>
 Freaturs include customizable betting strategies, including martingale, labouchere, d'alembert, fibonacci, and preset list of bets.<br/>
-Variety of games - Dice, Limbo, Twist currently supported. HiLo, Crash, Plinko and Roulette planned<br/>
+Variety of games - Dice, Limbo, Twist, Crash and HiLo currently supported. Plinko and Roulette planned<br/>
 Several programmer modes, including LUA, JS, Pythong and C# with additional features (error handling, resetting, more info).<br/>
 Advanced reset and stop conditions.<br/>
 Automatic withdrawal, tipping, investing or banking/vaulting<br/>

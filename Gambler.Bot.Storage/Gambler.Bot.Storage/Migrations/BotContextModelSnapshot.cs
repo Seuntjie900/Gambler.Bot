@@ -75,7 +75,7 @@ namespace Gambler.Bot.Strategies.Migrations
 
                     b.HasKey("BetID");
 
-                    b.ToTable("CrashBets");
+                    b.ToTable("CrashBets", (string)null);
                 });
 
             modelBuilder.Entity("Gambler.Bot.Common.Games.Dice.DiceBet", b =>
@@ -142,7 +142,74 @@ namespace Gambler.Bot.Strategies.Migrations
 
                     b.HasKey("BetID");
 
-                    b.ToTable("DiceBets");
+                    b.ToTable("DiceBets", (string)null);
+                });
+
+            modelBuilder.Entity("Gambler.Bot.Common.Games.HiLo.HiLoBet", b =>
+                {
+                    b.Property<string>("BetID")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Card")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Chance")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClientSeed")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Edge")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Game")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Guid")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("High")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsWin")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Nonce")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Profit")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Result")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ServerHash")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ServerSeed")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Site")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Userid")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("BetID");
+
+                    b.ToTable("HiLoBets", (string)null);
                 });
 
             modelBuilder.Entity("Gambler.Bot.Common.Games.Limbo.LimboBet", b =>
@@ -206,7 +273,7 @@ namespace Gambler.Bot.Strategies.Migrations
 
                     b.HasKey("BetID");
 
-                    b.ToTable("LimboBets");
+                    b.ToTable("LimboBets", (string)null);
                 });
 
             modelBuilder.Entity("Gambler.Bot.Common.Games.Plinko.PlinkoBet", b =>
@@ -249,7 +316,7 @@ namespace Gambler.Bot.Strategies.Migrations
 
                     b.HasKey("BetID");
 
-                    b.ToTable("PlinkoBets");
+                    b.ToTable("PlinkoBets", (string)null);
                 });
 
             modelBuilder.Entity("Gambler.Bot.Common.Games.Roulette.RouletteBet", b =>
@@ -292,7 +359,7 @@ namespace Gambler.Bot.Strategies.Migrations
 
                     b.HasKey("BetID");
 
-                    b.ToTable("RouletteBets");
+                    b.ToTable("RouletteBets", (string)null);
                 });
 
             modelBuilder.Entity("Gambler.Bot.Common.Games.Twist.TwistBet", b =>
@@ -359,7 +426,7 @@ namespace Gambler.Bot.Strategies.Migrations
 
                     b.HasKey("BetID");
 
-                    b.ToTable("TwistBets");
+                    b.ToTable("TwistBets", (string)null);
                 });
 
             modelBuilder.Entity("Gambler.Bot.Common.Helpers.Currency", b =>
@@ -377,7 +444,7 @@ namespace Gambler.Bot.Strategies.Migrations
 
                     b.HasKey("Symbol");
 
-                    b.ToTable("Currencies");
+                    b.ToTable("Currencies", (string)null);
                 });
 
             modelBuilder.Entity("Gambler.Bot.Common.Helpers.SeedDetails", b =>
@@ -410,7 +477,7 @@ namespace Gambler.Bot.Strategies.Migrations
 
                     b.HasKey("ServerHash");
 
-                    b.ToTable("Seeds");
+                    b.ToTable("Seeds", (string)null);
                 });
 
             modelBuilder.Entity("Gambler.Bot.Common.Helpers.SiteDetails", b =>
@@ -459,7 +526,7 @@ namespace Gambler.Bot.Strategies.Migrations
 
                     b.HasKey("name");
 
-                    b.ToTable("Sites");
+                    b.ToTable("Sites", (string)null);
                 });
 
             modelBuilder.Entity("Gambler.Bot.Core.Storage.User", b =>
@@ -478,7 +545,7 @@ namespace Gambler.Bot.Strategies.Migrations
 
                     b.HasIndex("Sitename");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("Gambler.Bot.Strategies.Helpers.SessionStats", b =>
@@ -627,7 +694,7 @@ namespace Gambler.Bot.Strategies.Migrations
 
                     b.HasKey("SessionStatsId");
 
-                    b.ToTable("Sessions");
+                    b.ToTable("Sessions", (string)null);
                 });
 
             modelBuilder.Entity("Gambler.Bot.Core.Storage.User", b =>

@@ -163,6 +163,78 @@ namespace Gambler.Bot.Storage.Migrations.Postgres
                     b.ToTable("DiceBets", (string)null);
                 });
 
+            modelBuilder.Entity("Gambler.Bot.Common.Games.HiLo.HiLoBet", b =>
+                {
+                    b.Property<string>("BetID")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Card")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Chance")
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
+
+                    b.Property<string>("ClientSeed")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Date")
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
+
+                    b.Property<decimal>("Edge")
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
+
+                    b.Property<int>("Game")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Guid")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("High")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsWin")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("Nonce")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("Profit")
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
+
+                    b.Property<int>("Result")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ServerHash")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ServerSeed")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Site")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasPrecision(38, 12)
+                        .HasColumnType("numeric(38,12)");
+
+                    b.Property<long>("Userid")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("BetID");
+
+                    b.ToTable("HiLoBets", (string)null);
+                });
+
             modelBuilder.Entity("Gambler.Bot.Common.Games.Limbo.LimboBet", b =>
                 {
                     b.Property<string>("BetID")

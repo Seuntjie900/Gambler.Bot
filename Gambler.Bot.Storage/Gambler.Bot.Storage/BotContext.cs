@@ -1,5 +1,6 @@
 using Gambler.Bot.Common.Games.Crash;
 using Gambler.Bot.Common.Games.Dice;
+using Gambler.Bot.Common.Games.HiLo;
 using Gambler.Bot.Common.Games.Limbo;
 using Gambler.Bot.Common.Games.Plinko;
 using Gambler.Bot.Common.Games.Roulette;
@@ -27,6 +28,7 @@ namespace Gambler.Bot.Core.Storage
         public DbSet<DiceBet> DiceBets { get; set; }
         public DbSet<LimboBet> LimboBets { get; set; }
         public DbSet<CrashBet> CrashBets { get; set; }
+        public DbSet<HiLoBet> HiLoBets { get; set; }
         public DbSet<PlinkoBet> PlinkoBets { get; set; }
         public DbSet<RouletteBet> RouletteBets { get; set; }
         public DbSet<TwistBet> TwistBets { get; set; }

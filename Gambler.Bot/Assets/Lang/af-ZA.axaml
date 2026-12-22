@@ -219,6 +219,10 @@
             <system:String x:Key="Localization.Games.Dice.Chance">Kans</system:String>
             <system:String x:Key="Localization.Games.Dice.Roll">Rol</system:String>
             <system:String x:Key="Localization.Games.Limbo.Result">Resultaat</system:String>
+            <system:String x:Key="Localization.Games.HiLo.Card">Kaart</system:String>
+            <system:String x:Key="Localization.Games.Crash.CashOutAt">Betaal uit by</system:String>
+            <system:String x:Key="Localization.Games.HiLo.WinningCards">Wenkaarte</system:String>
+            <system:String x:Key="Localization.Games.HiLo.StartCard">Beginkaart</system:String>
             <system:String x:Key="Localization.Games.RangeDice.Range">Bereik</system:String>
             <system:String x:Key="Localization.Games.RangeDice.Type">Tipe</system:String>
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -9,11 +9,14 @@ namespace Gambler.Bot.Common.Games.HiLo
 {
     public interface iHiLo
     {
+        Task<HiLoBet> PlaceHiLoBet(PlaceHiLoBet BetDetails);
+        HiLoConfig HiLoSettings { get; set; }
     }
     public class HiLoResult : IGameResult
     {
-        public bool High { get; set; }
+        /// <summary>The rank drawn, from 1 (ace) to 13 (king).</summary>
+        public int Result { get; set; }
 
-        public Games Game { get => Games.Dice; }
+        public Games Game { get => Games.HiLo; }
     }
 }

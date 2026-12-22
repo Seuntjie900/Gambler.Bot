@@ -61,7 +61,7 @@ namespace Gambler.Bot.ViewModels.Common
         /// <summary>Games that have their own bet table.</summary>
         static readonly GameType[] StoredGames =
         {
-            GameType.Dice, GameType.Limbo, GameType.Crash,
+            GameType.Dice, GameType.Limbo, GameType.Crash, GameType.HiLo,
             GameType.Plinko, GameType.Roulette, GameType.Twist
         };
 
@@ -208,6 +208,7 @@ namespace Gambler.Bot.ViewModels.Common
             GameType.Dice => db.DiceBets.AsNoTracking(),
             GameType.Limbo => db.LimboBets.AsNoTracking(),
             GameType.Crash => db.CrashBets.AsNoTracking(),
+            GameType.HiLo => db.HiLoBets.AsNoTracking(),
             GameType.Plinko => db.PlinkoBets.AsNoTracking(),
             GameType.Roulette => db.RouletteBets.AsNoTracking(),
             GameType.Twist => db.TwistBets.AsNoTracking(),

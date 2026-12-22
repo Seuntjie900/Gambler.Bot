@@ -3,7 +3,7 @@
 ## Process
 
 
-Like previous versions, Gambler.Bot’s programmer mode runs in a loop. When the users starts the bot, the bot executes the Reset function (detailed below) for the applicable game. The NextBet parameter from the reset function will be used as the first bet. Once the bet result for the first bet is received from the site, the bot will do its internal processing (like logging it to the database, sending it to the GUI etc). Once all internal processing is completed, the global variables for the programmer mode is updated (this includes the stats, sitedetails and sitestats objects). The CalculateBet function is then called. You have access to:
+Like previous versions, Gambler.Botï¿½s programmer mode runs in a loop. When the users starts the bot, the bot executes the Reset function (detailed below) for the applicable game. The NextBet parameter from the reset function will be used as the first bet. Once the bet result for the first bet is received from the site, the bot will do its internal processing (like logging it to the database, sending it to the GUI etc). Once all internal processing is completed, the global variables for the programmer mode is updated (this includes the stats, sitedetails and sitestats objects). The CalculateBet function is then called. You have access to:
 - PreviousBet: result of the previous bet, includes betamount, profit, roll, betid. Full UML for class available in this document.
 - Win: a boolean called that indicates whether the previous bet is seen as a win internally or not, 
 - NextBet: An Instance of the specific PlaceBet class used for the game, with the amount, and game specific values copied from the previous bet. This object is used to place the next bet, so set the properties of this class to manipulate the next bet.
@@ -21,7 +21,7 @@ Reset is called when the script starts and the result is used for the first bet.
 Gambler.Bot has some optional functions that might be called from Gambler.Bot, and can be used in the script to extend functionality. These are not yet implemented but will include custom error handling for errors received from the site or while betting.
 
 ## Available variables
-Unlike version 3 of Gambler.Bot, the amount of internal variables has been reduced, but the amount of information available to the script has been greatly increased. There are now only 4 global values defined in Gambler.Bot’s programmer mode
+Unlike version 3 of Gambler.Bot, the amount of internal variables has been reduced, but the amount of information available to the script has been greatly increased. There are now only 4 global values defined in Gambler.Botï¿½s programmer mode
 - Stats: Instance of SessionStats, provides statistics of the current betting session, including wins, losses, profit,streak profits etc. 
 - SiteDetails: Instance of SiteDetails, Provides details of the site being used 
 - SiteStats: Instance of SiteStats, provides site level stats of the current user including amount of bets at the site, wins and losses at the site, wagered, profit and balance.
@@ -140,6 +140,10 @@ The gethistory methods will be added in time, but the other methods will be adde
 - Decimal Edge
 - bool IsMultiplayer
 
+## HiLoConfig: IGameConfig
+- Decimal Edge
+- bool EqualLoses (true if drawing the same rank loses, false if it wins)
+
 ## LimboConfig: IGameConfig
 - Decimal Edge
 - Decimal MinChance
@@ -155,6 +159,12 @@ The gethistory methods will be added in time, but the other methods will be adde
 - decimal Amount 
 - bool High 
 - decimal Chance 
+
+### Crash
+The bet has Amount and Payout (the multiplier to cash out at) instead of High and Chance. Lua scripts that use the `chance` and `nextbet` variables work too: the payout is worked out from the chance. A bet waits for the next round and finishes when that round crashes.
+
+### HiLo
+The bet has Amount, High and Chance. Each bet is one guess: the bot starts from the card that gives the chance, guesses higher or lower, and cashes out if the guess was right. There are 13 ranks, so the chance is rounded to the closest of 1/13 to 12/13. Whether drawing the same rank wins depends on the site, see HiLoConfig.EqualLoses.
 
 ## Bet - PreviousBet
 - public Games Game 
@@ -196,6 +206,16 @@ The gethistory methods will be added in time, but the other methods will be adde
 - public string? ServerHash
 - public string? ServerSeed
 - public decimal Amount
+
+## HiLoBet:Bet
+- public bool High
+- public decimal Chance
+- public int Card (the card guessed from: 1 is an ace, 11 to 13 are J, Q and K)
+- public int Result (the card drawn)
+- public long Nonce 
+- public string? ServerHash
+- public string? ServerSeed
+- public string? ClientSeed
 
 ## TwistBet:Bet
 - public decimal Roll

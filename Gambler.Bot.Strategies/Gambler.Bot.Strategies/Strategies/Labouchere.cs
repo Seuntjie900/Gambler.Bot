@@ -31,6 +31,8 @@ namespace Gambler.Bot.Strategies.Strategies
             
         }
 
+        protected override bool? RangeHigh => starthigh;
+
         public override void SetHigh(bool high)
         {
             High = high;

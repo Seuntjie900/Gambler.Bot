@@ -219,6 +219,10 @@ namespace Gambler.Bot.Core.Sites
                     {
                         SiteDetails.GameSettings.Add("Crash", crash.CrashSettings);
                     }
+                    if (this is iHiLo hilo)
+                    {
+                        SiteDetails.GameSettings.Add("HiLo", hilo.HiLoSettings);
+                    }
                     if (this is iRangeDice range)
                     {
                         SiteDetails.GameSettings.Add("RangeDice", range.RangeDiceSettings);
@@ -740,6 +744,42 @@ namespace Gambler.Bot.Core.Sites
                 BetFinished(this, new BetFinisedEventArgs(NewBet));
             }
         }
+        /// <summary>Counts a finished bet in the site's stats. The balance is left to the site class.</summary>
+        protected void AddToStats(Bet bet)
+        {
+            Stats.Bets++;
+            if (bet.IsWin)
+                Stats.Wins++;
+            else
+                Stats.Losses++;
+            Stats.Wagered += bet.TotalAmount;
+            Stats.Profit += bet.Profit;
+        }
+
+        /// <summary>
+        /// Reports a bet the site took, or may have taken, whose result could not be read. The bet must
+        /// not simply be placed again: the stake can already be gone and the round still open.
+        /// </summary>
+        protected void callResultUnknown(Games game, string reason)
+            => callError($"{game} bet result unknown: {reason} The bet may still be open on {SiteName}, so check there before betting again.", false, ErrorType.Unknown);
+
+        /// <summary>
+        /// Runs a request that is safe to repeat, such as cashing out a round, trying again if it fails.
+        /// </summary>
+        protected static async Task<T> WithRetries<T>(Func<Task<T>> request, int attempts = 3)
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    return await request();
+                }
+                catch when (attempt < attempts)
+                {
+                    await Task.Delay(300 * attempt);
+                }
+            }
+        }
         protected void callLoginFinished(bool Success)
         {
             if (LoginFinished != null)
@@ -849,7 +889,9 @@ namespace Gambler.Bot.Core.Sites
                 case Games.RangeDice:
                     return (this as iRangeDice)?.RangeDiceSettings;
                 case Games.Crash:
-                    return (this as iCrash).CrashSettings;
+                    return (this as iCrash)?.CrashSettings;
+                case Games.HiLo:
+                    return (this as iHiLo)?.HiLoSettings;
                 
                 default:
                     return null;

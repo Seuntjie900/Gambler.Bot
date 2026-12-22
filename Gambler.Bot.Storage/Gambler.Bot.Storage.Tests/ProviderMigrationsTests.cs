@@ -24,7 +24,7 @@ public class ProviderMigrationsTests
 
     static string Script(BotContext db) => db.GetService<IMigrator>().GenerateScript();
 
-    static readonly string[] Tables = { "Sites", "Users", "Seeds", "Currencies", "Sessions", "DiceBets", "LimboBets", "CrashBets", "PlinkoBets", "RouletteBets", "TwistBets" };
+    static readonly string[] Tables = { "Sites", "Users", "Seeds", "Currencies", "Sessions", "DiceBets", "LimboBets", "CrashBets", "HiLoBets", "PlinkoBets", "RouletteBets", "TwistBets" };
 
     [Theory]
     [MemberData(nameof(ServerContexts))]

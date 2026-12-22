@@ -2,7 +2,6 @@
 using Gambler.Bot.Common.Games;
 using Gambler.Bot.Common.Games.RangeDice;
 using Microsoft.Extensions.Logging;
-using Microsoft.Identity.Client;
 using ReactiveUI;
 using System;
 using System.Collections.Generic;
@@ -277,10 +276,28 @@ namespace Gambler.Bot.ViewModels.Games.RangeDice
 
         protected virtual void Bet()
         {
-            PlaceBet?.Invoke(this, new PlaceBetEventArgs(
-                Type == RangeDiceType.Double
-                    ? new PlaceRangeDiceBet(Type, Amount, Min, Max, Min2, Max2)
-                    : new PlaceRangeDiceBet(Type, Amount, Min, Max)));
+            PlaceBet?.Invoke(this, new PlaceBetEventArgs(CreateBet()));
+        }
+
+        /// <summary>The bet as it is set up in the panel.</summary>
+        public PlaceRangeDiceBet CreateBet() => Type == RangeDiceType.Double
+            ? new PlaceRangeDiceBet(Type, Amount, Min, Max, Min2, Max2)
+            : new PlaceRangeDiceBet(Type, Amount, Min, Max);
+
+        /// <summary>Shows the range of <paramref name="bet"/> exactly; the amount is not changed.</summary>
+        public void SetRange(PlaceRangeDiceBet bet)
+        {
+            iscalc = true;
+            Type = bet.Type;
+            Min = bet.Min;
+            Max = bet.Max;
+            if (bet.Type == RangeDiceType.Double)
+            {
+                Min2 = bet.Min2;
+                Max2 = bet.Max2;
+            }
+            iscalc = false;
+            Calculate(nameof(Type));
         }
 
         public void BetCommand()

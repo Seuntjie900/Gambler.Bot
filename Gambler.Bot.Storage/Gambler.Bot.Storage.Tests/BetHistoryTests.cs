@@ -1,4 +1,5 @@
 using Gambler.Bot.Common.Games;
+using Gambler.Bot.Common.Games.HiLo;
 using Gambler.Bot.Common.Games.Dice;
 using Microsoft.EntityFrameworkCore;
 
@@ -77,7 +78,7 @@ namespace Gambler.Bot.Storage.Tests
 
         [Theory]
         [InlineData(Games.RangeDice)]
-        [InlineData(Games.HiLo)]
+        [InlineData(Games.Boom)]
         public void GetPage_GameNotStored_IsEmpty(Games game)
         {
             Assert.Empty(history.GetPage(game, "site", 0, 10).Bets);
@@ -86,10 +87,12 @@ namespace Gambler.Bot.Storage.Tests
         [Fact]
         public void GetPage_OtherGames()
         {
-            Store(TestDb.Limbo(), TestDb.Crash());
+            Store(TestDb.Limbo(), TestDb.Crash(), TestDb.HiLo());
 
             Assert.Single(history.GetPage(Games.Limbo, "site", 0, 10).Bets);
             Assert.Single(history.GetPage(Games.Crash, "site", 0, 10).Bets);
+            var hilo = Assert.IsType<HiLoBet>(Assert.Single(history.GetPage(Games.HiLo, "site", 0, 10).Bets));
+            Assert.Equal((true, 3, 12), (hilo.High, hilo.Card, hilo.Result));
         }
 
         [Fact]

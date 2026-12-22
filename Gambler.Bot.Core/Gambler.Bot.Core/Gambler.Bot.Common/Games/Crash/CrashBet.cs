@@ -23,17 +23,19 @@ namespace Gambler.Bot.Common.Games.Crash
 
         public override PlaceBet CreateRetry()
         {
-            return new PlaceCrashBet (Payout, Amount) ;
+            return new PlaceCrashBet(Payout, TotalAmount);
         }
 
+        /// <summary>Won if the round reached the payout the bet cashes out at.</summary>
         public override bool GetWin(IGameConfig config)
         {
-            throw new NotImplementedException();
+            return Crash >= Payout;
         }
 
         public override string ToCSV(IGameConfig gamecofig, long TotalBetsPlaced, decimal Balance)
         {
-            throw new NotImplementedException();
+            return string.Format("{0},{1},{2},{3},{4},{5},{6},{7},{8}"
+                        , TotalBetsPlaced, Crash, Payout, "N/A", GetWin(gamecofig) ? "win" : "lose", TotalAmount, Profit, Balance, Profit);
         }
     }
 }

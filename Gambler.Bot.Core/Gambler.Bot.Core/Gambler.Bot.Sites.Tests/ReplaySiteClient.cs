@@ -81,7 +81,11 @@ public sealed class ReplaySiteClient : ISiteClient
         return respond?.Invoke(sent) ?? new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("no replay for " + sent.Path) };
     }
 
-    public ISiteSocket CreateSocket(SiteSocketOptions options) => throw new NotSupportedException("Replays do not cover sockets yet.");
+    /// <summary>Makes the sockets the site opens; without one, opening a socket fails.</summary>
+    public Func<SiteSocketOptions, ISiteSocket>? Sockets { get; set; }
+
+    public ISiteSocket CreateSocket(SiteSocketOptions options)
+        => Sockets?.Invoke(options) ?? throw new NotSupportedException("This replay has no sockets.");
 
     public Task<CookieContainer> GetCookiesAsync(Uri uri) => Task.FromResult(new CookieContainer());
 

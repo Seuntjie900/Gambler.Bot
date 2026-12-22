@@ -3,6 +3,7 @@ using Gambler.Bot.Common.Games;
 using Gambler.Bot.Common.Games.Crash;
 using Gambler.Bot.Common.Games.Dice;
 using Gambler.Bot.Common.Games.Handlers;
+using Gambler.Bot.Common.Games.HiLo;
 using Gambler.Bot.Common.Games.Limbo;
 using Gambler.Bot.Common.Games.Plinko;
 using Gambler.Bot.Common.Games.RangeDice;
@@ -19,6 +20,7 @@ namespace Gambler.Bot.Engine.Tests
         [InlineData(Games.Twist, typeof(TwistHandler))]
         [InlineData(Games.Limbo, typeof(LimboHandler))]
         [InlineData(Games.Crash, typeof(CrashHandler))]
+        [InlineData(Games.HiLo, typeof(HiLoHandler))]
         [InlineData(Games.RangeDice, typeof(RangeDiceHandler))]
         [InlineData(Games.Plinko, typeof(PlinkoHandler))]
         [InlineData(Games.Roulette, typeof(RouletteHandler))]
@@ -32,7 +34,6 @@ namespace Gambler.Bot.Engine.Tests
 
         [Theory]
         [InlineData(Games.Boom)]
-        [InlineData(Games.HiLo)]
         [InlineData((Games)999)]
         public void UnhandledGame_TryGetIsNull_ForThrows(Games game)
         {
@@ -45,7 +46,7 @@ namespace Gambler.Bot.Engine.Tests
         {
             var games = GameHandlers.All.Select(h => h.Game).ToList();
             Assert.Equal(games.Distinct().Count(), games.Count);
-            Assert.Equal(7, games.Count);
+            Assert.Equal(8, games.Count);
         }
 
         [Fact]
@@ -60,6 +61,7 @@ namespace Gambler.Bot.Engine.Tests
         [InlineData(Games.Twist, true, true, true)]
         [InlineData(Games.Limbo, false, true, true)]
         [InlineData(Games.Crash, false, true, false)]
+        [InlineData(Games.HiLo, true, true, false)]
         [InlineData(Games.RangeDice, true, false, false)]
         [InlineData(Games.Plinko, false, false, false)]
         [InlineData(Games.Roulette, false, false, false)]
@@ -352,6 +354,110 @@ namespace Gambler.Bot.Engine.Tests
         {
             Assert.Throws<NotSupportedException>(() => GameHandlers.For(Games.Crash).Forced(new PlaceCrashBet(2, 1), true, Crash));
         }
+    }
+
+    public class CrashBetTests
+    {
+        static readonly CrashConfig Crash = new() { Edge = 1 };
+
+        [Theory]
+        [InlineData(1.99, false)]
+        [InlineData(2, true)]
+        [InlineData(7.5, true)]
+        public void Wins_WhenTheRoundReachesThePayout(decimal crash, bool win)
+            => Assert.Equal(win, new CrashBet { Payout = 2, Crash = crash }.GetWin(Crash));
+
+        [Fact]
+        public void Retry_BetsTheSameAgain()
+        {
+            var retry = Assert.IsType<PlaceCrashBet>(new CrashBet { TotalAmount = 3, Payout = 1.5m }.CreateRetry());
+
+            Assert.Equal((3m, 1.5m), (retry.Amount, retry.Payout));
+        }
+
+        [Fact]
+        public void Csv_HasTheResult()
+            => Assert.Equal("4,1.2,2,N/A,lose,1,-1,9,-1", new CrashBet { Payout = 2, Crash = 1.2m, TotalAmount = 1, Profit = -1 }.ToCSV(Crash, 4, 9));
+
+        [Theory]
+        [InlineData(0, false)]
+        [InlineData(1, false)]
+        [InlineData(1.01, true)]
+        public void Validate_NeedsAPayoutAboveOne(decimal payout, bool valid)
+            => Assert.Equal(valid, GameHandlers.For(Games.Crash).Validate(new PlaceCrashBet(payout, 1)) == null);
+    }
+
+    public class HiLoHandlerTests
+    {
+        static readonly HiLoConfig HiLo = new() { Edge = 1 };
+        static readonly HiLoConfig Strict = new() { Edge = 1, EqualLoses = true };
+        static IGameHandler Handler => GameHandlers.For(Games.HiLo);
+
+        [Theory]
+        [InlineData(0.1, 1)]
+        [InlineData(33, 4)]
+        [InlineData(49.5, 6)]
+        [InlineData(50.1, 7)]
+        [InlineData(99, 12)]
+        public void Chance_GoesToTheClosestNumberOfRanks(decimal chance, int ranks)
+            => Assert.Equal(ranks, new PlaceHiLoBet(1, true, chance).WinningRanks);
+
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, false)]
+        [InlineData(true, true)]
+        [InlineData(false, true)]
+        public void StartCard_HasTheWinningRanksAskedFor(bool high, bool equalLoses)
+        {
+            for (int ranks = 1; ranks <= HiLoCards.MaxWinningRanks; ranks++)
+            {
+                int card = HiLoCards.StartCard(ranks, high, equalLoses);
+
+                Assert.InRange(card, 1, 13);
+                Assert.Equal(ranks, HiLoCards.WinningRanks(card, high, equalLoses));
+                Assert.Equal(ranks, Enumerable.Range(1, 13).Count(drawn => HiLoCards.Wins(card, drawn, high, equalLoses)));
+            }
+        }
+
+        [Fact]
+        public void TheSameRank_DependsOnTheSite()
+        {
+            var bet = new HiLoBet { High = true, Card = 7, Result = 7 };
+
+            Assert.True(bet.GetWin(HiLo));
+            Assert.False(bet.GetWin(Strict));
+        }
+
+        [Fact]
+        public void Names()
+        {
+            Assert.Equal(("A", "10", "K"), (HiLoCards.Name(1), HiLoCards.Name(10), HiLoCards.Name(13)));
+            Assert.Equal((1, 10, 13, 0), (HiLoCards.Rank("A"), HiLoCards.Rank("10"), HiLoCards.Rank("k"), HiLoCards.Rank("x")));
+            Assert.Equal(0, HiLoCards.Rank(null));
+        }
+
+        [Fact]
+        public void Profit_UsesTheChanceTheCardsGive_NotTheOneAskedFor()
+        {
+            // 49.5% is played as 6 ranks out of 13, which pays 0.99 * 13 / 6
+            Assert.Equal(1.145m, Handler.Profit(new PlaceHiLoBet(1, true, 49.5m), true, HiLo), 10);
+            Assert.Equal(-1m, Handler.Profit(new PlaceHiLoBet(1, true, 49.5m), false, HiLo));
+        }
+
+        [Fact]
+        public void Repeat_KeepsTheChance()
+        {
+            var bet = Assert.IsType<PlaceHiLoBet>(Handler.Repeat(new HiLoBet { Chance = HiLoCards.Chance(4), High = true }, 5m, false));
+
+            Assert.Equal((5m, false, 4), (bet.Amount, bet.High, bet.WinningRanks));
+        }
+
+        [Theory]
+        [InlineData(0, false)]
+        [InlineData(50, true)]
+        [InlineData(100, false)]
+        public void Validate_NeedsAChance(decimal chance, bool valid)
+            => Assert.Equal(valid, Handler.Validate(new PlaceHiLoBet(1, true, chance)) == null);
     }
 
     public class RangeDiceHandlerTests

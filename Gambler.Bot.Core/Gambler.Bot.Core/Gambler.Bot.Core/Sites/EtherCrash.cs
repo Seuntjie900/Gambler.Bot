@@ -8,6 +8,7 @@ using Gambler.Bot.Core.SiteClient;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -52,7 +53,7 @@ namespace Gambler.Bot.Core.Sites
             this.CanVerify = true;
             this.Currencies = new string[] { "Eth" };
             SupportedGames = new Games[] { Games.Crash };
-            CurrentCurrency = "btc";
+            CurrentCurrency = "Eth";
             this.DiceBetURL = "https://www.EtherCrash.io/{0}";
             CrashSettings = new CrashConfig { Edge = 1, IsMultiplayer = true };
             //this.Edge = 1;
@@ -261,9 +262,10 @@ namespace Gambler.Bot.Core.Sites
 
         }
 
-        protected override async Task<SiteStats> _UpdateStats()
+        protected override Task<SiteStats> _UpdateStats()
         {
-            throw new NotImplementedException();
+            // the balance comes with the login message and is kept from the bets after that
+            return Task.FromResult(Stats);
         }
 
 
@@ -285,20 +287,22 @@ namespace Gambler.Bot.Core.Sites
                         isec = false;
                     }
                 }
+                Thread.Sleep(100);
             }
         }
-        CancellationTokenSource src;
+        // Completed with the finished bet, or with null if the site refused it.
+        TaskCompletionSource<CrashBet> betResult;
 
         private void Sock_Closed(object sender, EventArgs e)
         {
-
+            if (sender == Sock)
+                betResult?.TrySetException(new InvalidOperationException("The connection closed."));
         }
 
         string ott = "";
         bool betsOpen;
         bool cashedout = false;
         string GameId = "";
-        CrashBet CurrentBet = null;
         private void Sock_MessageReceived(object sender, SiteSocketMessageEventArgs e)
         {
             if (e.Message == "3probe")
@@ -332,6 +336,9 @@ namespace Gambler.Bot.Core.Sites
                 else if (e.Message.StartsWith("42[\"game_crash\",") && guid != "")
                 {
                     //if not cashed out yet, it's a loss and debit balance
+                    decimal crash = ReadCrashPoint(e.Message) ?? (cashedout ? LastBet.Payout : 0);
+                    if (crash >= LastBet.Payout)
+                        cashedout = true;
 
                     CrashBet bet = new CrashBet
                     {
@@ -342,7 +349,9 @@ namespace Gambler.Bot.Core.Sites
                         BetID = GameId != "" ? GameId : Guid.NewGuid().ToString(),
                         Guid = guid,
                         Payout = LastBet.Payout,
-                        Crash = 0//get crash payout from game message
+                        Amount = LastBet.Amount,
+                        Edge = CrashSettings.Edge,
+                        Crash = crash
                     };
 
                     Stats.Balance += (decimal)bet.Profit;
@@ -355,9 +364,8 @@ namespace Gambler.Bot.Core.Sites
                     Stats.Bets++;
                     guid = "";
                     callBetFinished(bet);
-                    CurrentBet = bet;
-                    src.Cancel();
-                    callGameMessage(new CrashMessage("Crash", CrashMessageType.Crash, 0));//need to get the crash value from the message
+                    callGameMessage(new CrashMessage($"Crash at {crash:0.00}x", CrashMessageType.Crash, crash));
+                    betResult?.TrySetResult(bet);
                     //Parent.updateStatus("Game crashed - Waiting for next game");
                 }
                 else if (e.Message.StartsWith("42[\"cashed_out\"") && guid != "")
@@ -369,6 +377,13 @@ namespace Gambler.Bot.Core.Sites
                         cashedout = true;
                         callGameMessage(new CrashMessage("Cashed out", CrashMessageType.Cashout, 0));//need to get the cashout value from the message
                     }
+                }
+                else if (betRequest != null && guid != "" && e.Message.StartsWith("43" + betRequest + "[") && !e.Message.StartsWith("43" + betRequest + "[null"))
+                {
+                    // the answer to place_bet starts with an error, so there is no bet
+                    guid = "";
+                    callError("Bet refused: " + e.Message.Substring(e.Message.IndexOf("[") + 1).TrimEnd(']').Trim('"'), false, ErrorType.InvalidBet);
+                    betResult?.TrySetResult(null);
                 }
                 else if (e.Message.StartsWith("430[null,{\"state"))
                 {
@@ -395,7 +410,7 @@ namespace Gambler.Bot.Core.Sites
                             mult = Math.Floor(100 * Math.Pow(Math.E, 0.00006 * (double)tickval));
                             string message = "";
 
-                            if (guid != null)
+                            if (!cashedout)
                             {
                                 message = string.Format("Game running - {0:0.00000000} at {1:0.0000} - {2:0.00}x", LastBet.Amount, LastBet.Payout, mult / 100);
                             }
@@ -404,13 +419,31 @@ namespace Gambler.Bot.Core.Sites
                                 message = string.Format("Game running - Cashed out - {2:0.00}x", LastBet.Amount, LastBet.Payout, mult / 100);
                             }
 
-                            callGameMessage(new CrashMessage(message, CrashMessageType.Tick, 0));//need to get the value from the message
+                            callGameMessage(new CrashMessage(message, CrashMessageType.Tick, (decimal)mult / 100));
                         }
                     }
                 }
             }
         }
+        /// <summary>
+        /// The multiplier in 42["game_crash",{"forced":false,"elapsed":11508,"game_crash":199,...}], which
+        /// is in hundredths, or null if the message has none.
+        /// </summary>
+        static decimal? ReadCrashPoint(string message)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(message.Substring(2));
+                return document.RootElement[1].GetNumber("game_crash") / 100m;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         int reqid = 1;
+        string betRequest;
         string guid = "";
 
         public CrashConfig CrashSettings { get; set; }
@@ -434,23 +467,24 @@ namespace Gambler.Bot.Core.Sites
 
                 decimal payout = BetDetails.Payout;
                 decimal returna = payout * 100;
-                Sock.Send("42" + (reqid++).ToString() + "[\"place_bet\"," + (amount * 100000000).ToString("0") + "," + returna.ToString("0") + "]");
+                LastBet = new PlaceCrashBet(payout, amount) { GUID = BetDetails.GUID };
+                betResult = new TaskCompletionSource<CrashBet>(TaskCreationOptions.RunContinuationsAsynchronously);
+                betRequest = (reqid++).ToString(CultureInfo.InvariantCulture);
                 this.guid = BetDetails.GUID;
+                Sock.Send("42" + betRequest + "[\"place_bet\"," + (amount * 100000000).ToString("0") + "," + returna.ToString("0") + "]");
                 callNotify(string.Format("Game Starting - Betting {0:0.00000000} at {1:0.00}x", amount, payout));
 
-                //we need some kind of cancellation token that expires after 90 seconds or whenthe bet is finished, then this method
-                //needs to get the result of the method and then return it.
-                src = new CancellationTokenSource();
-                src.CancelAfter(new TimeSpan(0, 0, 90));
-
-                while (!src.IsCancellationRequested)
+                try
                 {
-                    await Task.Delay(10);
+                    return await betResult.Task.WaitAsync(TimeSpan.FromMinutes(10));
                 }
-
-                var tmp = CurrentBet;
-                CurrentBet = null;
-                return tmp;
+                catch (Exception e)
+                {
+                    _logger?.LogError(e.ToString());
+                    guid = "";
+                    callResultUnknown(Games.Crash, e.Message);
+                    return null;
+                }
 
             }
             callError("Bets are not open. Please wait for bets to open first.", false, ErrorType.Other);

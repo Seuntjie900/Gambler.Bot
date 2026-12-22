@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Gambler.Bot.ViewModels.Games.HiLo"
+             xmlns:img="using:Projektanker.Icons.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="300"
+             x:Class="Gambler.Bot.Views.Games.HiLo.HiLoPlaceBetView"
+             x:DataType="vm:HiLoPlaceBetViewModel">
+    <StackPanel Orientation="Vertical">
+        <TextBlock HorizontalAlignment="Center" Text="{Binding Game}"/>
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0" IsVisible="{Binding ShowAmount}" Text="{DynamicResource Localization.Common.Bet}"/>
+            <Grid Grid.Row="0" Grid.Column="1" ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding ShowAmount}">
+                <NumericUpDown Grid.Column="0" HorizontalAlignment="Stretch" Value="{Binding Amount}" Increment="0.00000100" Minimum="0" Maximum="9999999999" FormatString="n8"/>
+                <Button Grid.Column="1" Content="1/2" VerticalAlignment="Stretch" VerticalContentAlignment="Center" Command="{Binding HalfAmountCommand}"/>
+                <Button Grid.Column="2" Content="2x" VerticalAlignment="Stretch" VerticalContentAlignment="Center" Command="{Binding DoubleAmountCommand}"/>
+            </Grid>
+            <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="*,*" Margin="0,4">
+                <ToggleButton Grid.Column="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" IsChecked="{Binding HighChecked}">
+                    <StackPanel Orientation="Horizontal">
+                        <img:Icon Classes="btnIcon" Value="mdi-arrow-expand-up"/>
+                        <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Games.Dice.BetHigh}"/>
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton Grid.Column="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" IsChecked="{Binding LowChecked}">
+                    <StackPanel Orientation="Horizontal">
+                        <img:Icon Classes="btnIcon" Value="mdi-arrow-expand-down"/>
+                        <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Games.Dice.BetLow}"/>
+                    </StackPanel>
+                </ToggleButton>
+            </Grid>
+            <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0" Text="{DynamicResource Localization.Games.HiLo.WinningCards}"/>
+            <Slider Grid.Row="2" Grid.Column="1" Margin="8,0" Value="{Binding WinningRanks}" Minimum="1" Maximum="12" TickFrequency="1" SmallChange="1" LargeChange="1" IsSnapToTickEnabled="True"/>
+            <TextBlock Grid.Row="3" Grid.Column="1" Margin="8,6" Text="{Binding WinningCards}"/>
+            <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0" Text="{DynamicResource Localization.Games.HiLo.StartCard}"/>
+            <TextBlock Grid.Row="4" Grid.Column="1" Margin="8,6" Text="{Binding StartCard}"/>
+            <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0" Text="{DynamicResource Localization.Games.Dice.Chance}"/>
+            <TextBlock Grid.Row="5" Grid.Column="1" Margin="8,6" Text="{Binding CardChance, StringFormat=0.00}"/>
+            <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0" Text="{DynamicResource Localization.Game.Payout}"/>
+            <TextBlock Grid.Row="6" Grid.Column="1" Margin="8,6" Text="{Binding CardPayout, StringFormat=0.0000}"/>
+            <TextBlock Grid.Row="7" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0" IsVisible="{Binding ShowAmount}" Text="{DynamicResource Localization.Common.Profit}"/>
+            <TextBlock Grid.Row="7" Grid.Column="1" Margin="8,6" IsVisible="{Binding ShowAmount}" Text="{Binding CardProfit, StringFormat=n8}"/>
+        </Grid>
+    </StackPanel>
+</UserControl>

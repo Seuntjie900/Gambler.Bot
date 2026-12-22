@@ -21,6 +21,8 @@ using Gambler.Bot.ViewModels.AppSettings;
 using Gambler.Bot.ViewModels.Common;
 using Gambler.Bot.ViewModels.Games;
 using Gambler.Bot.ViewModels.Games.Dice;
+using Gambler.Bot.ViewModels.Games.Crash;
+using Gambler.Bot.ViewModels.Games.HiLo;
 using Gambler.Bot.ViewModels.Games.Limbo;
 using Gambler.Bot.ViewModels.Games.RangeDice;
 using Gambler.Bot.ViewModels.Games.Twist;
@@ -148,12 +150,10 @@ namespace Gambler.Bot.ViewModels
             }
 
             tmp.Strategy = new Martingale(_logger);
-            PlaceBetVM = ViewModelFactory.Current.Create<DicePlaceBetViewModel>();
             LoginVM = ViewModelFactory.Current.Create<LoginViewModel>();
             LoginVM.Site = tmp;
             LoginVM.LoginFinished = LoginFinished;
             LoginVM.ChangeSite += LoginVM_ChangeSite;
-            PlaceBetVM.PlaceBet += PlaceBetVM_PlaceBet;
             tmp.OnGameChanged += BotIns_OnGameChanged;
             tmp.OnNotification += BotIns_OnNotification;
             tmp.OnSiteAction += BotIns_OnSiteAction;
@@ -294,7 +294,6 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             {
                 switch (game)
                 {
-                    case Bot.Common.Games.Games.Crash:
                     case Bot.Common.Games.Games.Roulette:
                     case Bot.Common.Games.Games.Plinko:
                         break;
@@ -319,6 +318,14 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
                         tmpLive = LivebetVMs[game ?? default];
 
                         break;
+                    case Bot.Common.Games.Games.Crash:
+                        LivebetVMs[game ?? default] = ViewModelFactory.Current.Create<CrashLiveBetViewModel>();
+                        tmpLive = LivebetVMs[game ?? default];
+                        break;
+                    case Bot.Common.Games.Games.HiLo:
+                        LivebetVMs[game ?? default] = ViewModelFactory.Current.Create<HiLoLiveBetViewModel>();
+                        tmpLive = LivebetVMs[game ?? default];
+                        break;
                     case Bot.Common.Games.Games.RangeDice:
                              LivebetVMs[game ?? default] = ViewModelFactory.Current.Create<RangeDiceLiveBetViewModel>();
                         tmpLive = LivebetVMs[game ?? default];
@@ -336,6 +343,25 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
                 LiveBets = genLiveBetView;
         }
 
+        // The manual bet panels by game, kept so that switching games does not lose what was entered.
+        readonly Dictionary<Bot.Common.Games.Games, iPlaceBet> manualBetPanels = new();
+
+        /// <summary>Shows the current game's manual bet panel, with the current site's settings.</summary>
+        private void ShowManualBetPanel()
+        {
+            var game = botIns.CurrentGame;
+            if (!manualBetPanels.TryGetValue(game, out iPlaceBet panel))
+            {
+                manualBetPanels[game] = panel = iPlaceBet.GetFromGame(game, _logger);
+                if (panel != null)
+                    panel.PlaceBet += PlaceBetVM_PlaceBet;
+            }
+            if (panel != null)
+                panel.GameSettings = botIns.GetCurrentSite()?.GetGameSettings(game);
+            if (PlaceBetVM != panel)
+                PlaceBetVM = panel;
+        }
+
         private void BotIns_OnGameChanged(object? sender, EventArgs e)
         {
             if (!Dispatcher.UIThread.CheckAccess())
@@ -343,16 +369,8 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
                 Dispatcher.UIThread.Invoke(() => BotIns_OnGameChanged(sender, e));
                 return;
             }
-            if (PlaceBetVM != null)
-                PlaceBetVM.PlaceBet -= PlaceBetVM_PlaceBet;
-
-            PlaceBetVM= iPlaceBet.GetFromGame(botIns.CurrentGame, _logger);
+            ShowManualBetPanel();
             SetGameVM(botIns.CurrentGame);
-            if (PlaceBetVM != null)
-            {
-                PlaceBetVM.PlaceBet += PlaceBetVM_PlaceBet;
-                PlaceBetVM.GameSettings = botIns?.GetCurrentSite()?.GetGameSettings(botIns.CurrentGame);
-            }
             if (StrategyVM != null)
                 StrategyVM.GameChanged(botIns.CurrentGame, botIns?.GetCurrentSite()?.GetGameSettings(botIns.CurrentGame));
             setTitle();
@@ -776,7 +794,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         void ManualBet()
         {
-            PlaceBetVM.BetCommand();
+            PlaceBetVM?.BetCommand();
         }
 
         void SaveINstanceSettings(string FileLocation)
@@ -950,7 +968,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
                 Enum.TryParse(typeof(Bot.Common.Games.Games), game, out curGame) &&
                 Array.IndexOf(botIns.SiteGames, (Bot.Common.Games.Games)curGame) >= 0)
                 botIns.CurrentGame = (Bot.Common.Games.Games)curGame;
-            PlaceBetVM.GameSettings = botIns.GetCurrentSite().GetGameSettings(botIns.CurrentGame);
+            ShowManualBetPanel();
             string tmpCurrency = CurrentCurrency;
             var tmpGame = botIns.CurrentGame;
             this.RaisePropertyChanged(nameof(Currencies));

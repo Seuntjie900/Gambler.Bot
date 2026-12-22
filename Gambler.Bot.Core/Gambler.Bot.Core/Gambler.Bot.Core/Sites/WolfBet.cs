@@ -1,6 +1,7 @@
 ﻿using Gambler.Bot.Common.Enums;
 using Gambler.Bot.Common.Games;
 using Gambler.Bot.Common.Games.Dice;
+using Gambler.Bot.Common.Games.HiLo;
 using Gambler.Bot.Common.Games.Limbo;
 using Gambler.Bot.Common.Games.RangeDice;
 using Gambler.Bot.Common.Helpers;
@@ -23,7 +24,7 @@ using static Gambler.Bot.Core.Sites.Bitvest;
 
 namespace Gambler.Bot.Core.Sites
 {
-    public class WolfBet : BaseSite, iDice, iLimbo, iRangeDice
+    public class WolfBet : BaseSite, iDice, iLimbo, iRangeDice, iHiLo
     {
         string accesstoken = "";
         public bool ispd = false;
@@ -32,6 +33,7 @@ namespace Gambler.Bot.Core.Sites
         public DiceConfig DiceSettings { get; set; }
         public LimboConfig LimboSettings { get; set; }
         public RangeDiceConfig RangeDiceSettings { get; set; }
+        public HiLoConfig HiLoSettings { get; set; }
 
         public WolfBet(ILogger logger) : base(logger)
         {
@@ -61,7 +63,7 @@ namespace Gambler.Bot.Core.Sites
             this.CanVerify = false;
             this.Currencies = new string[] { "ada","avax","bch","bnb","bonk","btc","cro","dai","doge","dot","etc","eth","floki","link","ltc",
             "matic","near","optim","pepe","shib","sol","sushi","ton","trx","uni","usdt","xlm","xmr","xrp","zec"};
-            SupportedGames = new Games[] { Games.Dice, Games.Limbo, Games.RangeDice };
+            SupportedGames = new Games[] { Games.Dice, Games.Limbo, Games.RangeDice, Games.HiLo };
             this.CurrentCurrency = "btc";
             this.DiceBetURL = "https://Wolfbet.com?c=Seuntjie/{0}";
             //this.Edge = 1;
@@ -69,6 +71,7 @@ namespace Gambler.Bot.Core.Sites
 
             RangeDiceSettings = new RangeDiceConfig() { Edge = 1, MaxRoll = 99.99m, SupportsDouble = true };
             LimboSettings = new LimboConfig { Edge = 1, MaxPayout = 1000000m };
+            HiLoSettings = new HiLoConfig { Edge = 1 };
             NonceBased = true;
 
         }
@@ -369,6 +372,114 @@ namespace Gambler.Bot.Core.Sites
             catch (Exception e)
             {
                 _logger.LogError(e.ToString(), -1);
+            }
+            return null;
+        }
+
+        // The site numbers cards 0 to 51: four suits of 13, ace first.
+        const int WolfHiLoLost = 0;
+
+        /// <summary>The site answered with an error instead of a bet.</summary>
+        class WolfApiException : Exception
+        {
+            public WolfApiException(string message) : base(message) { }
+        }
+
+        /// <summary>The site's answer to a high/low request. Throws <see cref="WolfApiException"/> if it holds no bet.</summary>
+        static async Task<JsonElement> ReadHiLo(Task<HttpResponseMessage> request)
+        {
+            HttpResponseMessage response = await request;
+            string content = await response.Content.ReadAsStringAsync();
+            JsonElement json;
+            try
+            {
+                using var document = JsonDocument.Parse(content);
+                json = document.RootElement.Clone();
+            }
+            catch (JsonException)
+            {
+                throw new InvalidOperationException($"The site sent an unreadable answer ({(int)response.StatusCode}).");
+            }
+            if (json.Get("bet")?.ValueKind == JsonValueKind.Object)
+                return json;
+            string message = json.Get("error")?.GetText("message") ?? json.GetText("error") ?? json.GetText("message") ?? json.GetText("errors");
+            throw new WolfApiException(message ?? $"The site refused the bet ({(int)response.StatusCode}).");
+        }
+
+        Task<JsonElement> PlayHiLo(string rule, int card, decimal amount, decimal chance, int guesses)
+        {
+            var body = new
+            {
+                rule,
+                bet_value = card - 1, // a diamond; only the rank matters
+                currency = CurrentCurrency,
+                amount = amount.ToString("0.00000000", CultureInfo.InvariantCulture),
+                win_chance = Math.Round(chance, 2),
+                multiplier = chance > 0 ? Math.Round((100m - HiLoSettings.Edge) / chance, 4) : 0,
+                sub_nonce = guesses
+            };
+            return ReadHiLo(Client.PostAsync("user/hilo/play", new StringContent(JsonSerializer.Serialize(body), System.Text.Encoding.UTF8, "application/json")));
+        }
+
+        /// <summary>
+        /// Plays one round: start from the card that gives the chosen chance, guess once, and cash out if
+        /// the guess was right.
+        /// </summary>
+        public async Task<HiLoBet> PlaceHiLoBet(PlaceHiLoBet BetDetails)
+        {
+            bool started = false;
+            try
+            {
+                int card = HiLoCards.StartCard(BetDetails.WinningRanks, BetDetails.High, HiLoSettings.EqualLoses);
+                decimal chance = HiLoCards.Chance(BetDetails.WinningRanks);
+                await PlayHiLo("start", card, BetDetails.Amount, 0, 0);
+                started = true;
+
+                JsonElement answer = await PlayHiLo(BetDetails.High ? "high" : "low", card, BetDetails.Amount, chance, 0);
+                JsonElement round = answer.Get("bet").Value;
+                if (round.GetLast("bets")?.GetNumber("result_value") is not decimal drawn)
+                    throw new WolfApiException("The site did not say which card was drawn.");
+                bool lost = round.GetNumber("status") == WolfHiLoLost;
+                if (!lost)
+                {
+                    answer = await WithRetries(() => ReadHiLo(Client.GetAsync("user/hilo/finish")));
+                    round = answer.Get("bet").Value;
+                }
+
+                decimal amount = round.GetNumber("amount") ?? BetDetails.Amount;
+                var bet = new HiLoBet
+                {
+                    BetID = round.GetText("hash"),
+                    Guid = BetDetails.GUID,
+                    TotalAmount = amount,
+                    Profit = lost ? -amount : round.GetNumber("profit") ?? throw new WolfApiException("The site did not say what the bet won."),
+                    High = BetDetails.High,
+                    Chance = chance,
+                    Card = card,
+                    Result = (int)drawn % HiLoCards.Ranks + 1,
+                    Currency = CurrentCurrency,
+                    DateValue = DateTime.Now,
+                    Edge = HiLoSettings.Edge,
+                    Nonce = (long)(round.GetNumber("nonce") ?? 0),
+                    ClientSeed = round.GetText("user_seed"),
+                    ServerHash = round.GetText("server_seed_hashed")
+                };
+                bet.IsWin = bet.GetWin(HiLoSettings);
+                AddToStats(bet);
+                Stats.Balance = answer.Get("userBalance")?.GetNumber("amount") ?? Stats.Balance + bet.Profit;
+                callBetFinished(bet);
+                return bet;
+            }
+            catch (WolfApiException e) when (!started)
+            {
+                _logger?.LogWarning($"WolfBet HiLo bet refused: {e.Message}");
+                string message = e.Message.ToLowerInvariant();
+                callError(e.Message, false, message.Contains("balance") || message.Contains("insufficient") ? ErrorType.BalanceTooLow : ErrorType.Unknown);
+            }
+            catch (Exception e)
+            {
+                _logger?.LogError(e.ToString());
+                callResultUnknown(Games.HiLo, e.Message);
             }
             return null;
         }

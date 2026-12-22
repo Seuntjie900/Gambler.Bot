@@ -17,6 +17,10 @@
              xmlns:diceVM="using:Gambler.Bot.ViewModels.Games.Dice"
              xmlns:twistVM="using:Gambler.Bot.ViewModels.Games.Twist"
              xmlns:limboVM="using:Gambler.Bot.ViewModels.Games.Limbo"
+             xmlns:crash="using:Gambler.Bot.Views.Games.Crash"
+             xmlns:hilo="using:Gambler.Bot.Views.Games.HiLo"
+             xmlns:crashVM="using:Gambler.Bot.ViewModels.Games.Crash"
+             xmlns:hiloVM="using:Gambler.Bot.ViewModels.Games.HiLo"
              xmlns:rangeVM="using:Gambler.Bot.ViewModels.Games.RangeDice"
              xmlns:range="using:Gambler.Bot.Views.Games.RangeDice"
              xmlns:stratVM="using:Gambler.Bot.ViewModels.Strategies"
@@ -190,6 +194,12 @@
                                   <DataTemplate DataType="twistVM:TwistLiveBetViewModel">
                                       <twist:TwistLiveBetView/>
                                   </DataTemplate>
+                                  <DataTemplate DataType="crashVM:CrashLiveBetViewModel">
+                                      <crash:CrashLiveBetView/>
+                                  </DataTemplate>
+                                  <DataTemplate DataType="hiloVM:HiLoLiveBetViewModel">
+                                      <hilo:HiLoLiveBetView/>
+                                  </DataTemplate>
                                   <DataTemplate DataType="limboVM:LimboLiveBetViewModel">
                                       <limbo:LimboLiveBetView/>
                                   </DataTemplate>
@@ -291,22 +301,8 @@
                                 <Grid RowDefinitions="auto,auto">
 
 
-                                    <ContentControl Grid.Row="0" Content="{Binding PlaceBetVM}" VerticalAlignment="Top">
-                                        <ContentControl.DataTemplates>
-                                            <DataTemplate DataType="diceVM:DicePlaceBetViewModel">
-                                                <dice:DicePlaceBetView/>
-                                            </DataTemplate>
-                                            <DataTemplate DataType="limboVM:LimboPlaceBetViewModel">
-                                                <dice:DicePlaceBetView/>
-                                            </DataTemplate>
-                                            <DataTemplate DataType="twistVM:TwistPlaceBetViewModel">
-                                                <dice:DicePlaceBetView/>
-                                            </DataTemplate>
-                                            <DataTemplate DataType="rangeVM:RangeDicePlaceBetViewModel">
-                                                <range:RangeDicePlaceBetView/>
-                                            </DataTemplate>
-                                        </ContentControl.DataTemplates>
-                                    </ContentControl>
+                                    <!-- the ViewLocator picks the view of the game's panel -->
+                                    <ContentControl Grid.Row="0" Content="{Binding PlaceBetVM}" VerticalAlignment="Top"/>
                                     <Button Grid.Row="1" Content="Place Bet" HorizontalAlignment="Center" Margin="5" Padding="15" FontSize="18" Command="{Binding ManualBetCommand}"/>
                                 </Grid>
                             </TabItem>

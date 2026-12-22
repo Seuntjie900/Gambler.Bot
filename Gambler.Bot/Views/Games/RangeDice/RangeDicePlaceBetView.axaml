@@ -13,8 +13,8 @@
 		</StackPanel>
 
 		<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
-			<TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="Amount" />
-			<Grid Grid.Row="0" Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+			<TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="Amount" IsVisible="{Binding ShowAmount}" />
+			<Grid Grid.Row="0" Grid.Column="1" IsVisible="{Binding ShowAmount}" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
 				<NumericUpDown Grid.Column="0" HorizontalAlignment="Stretch" Value="{Binding Amount}" Increment="0.00000100" Minimum="0" Maximum="9999999999" FormatString="n8" />
 				<Button Grid.Column="1" Content="1/2" VerticalContentAlignment="Center" HorizontalAlignment="Right" HorizontalContentAlignment="Center" VerticalAlignment="Stretch" Command="{Binding HalfAmountCommand}" />
 				<Button Grid.Column="2" Content="2x" VerticalContentAlignment="Center" HorizontalAlignment="Right" HorizontalContentAlignment="Center" VerticalAlignment="Stretch" Command="{Binding DoubleAmountCommand}" />

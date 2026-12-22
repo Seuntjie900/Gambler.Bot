@@ -9,7 +9,7 @@
 - [x] Multi game support
 - [x] *Bank, (still needs to be added and tested for Bitsler, WinDice, WolfBet, DuckDice but waiting for feedback from sites.)
 - [ ] *Finish crash for ethercrash
-- [ ] Add extra games - _Twist_, _Boom_, keno, plinko, roulette, hilo
+- [ ] Add extra games - _Twist_, _Boom_, _hilo_, keno, plinko, roulette
 - [x] Bet settings need to get the game settings to accomodate edge etc
 - [x] Move browser to tab in instance view so each instance can have its own browser.
 - [X] fix browser login

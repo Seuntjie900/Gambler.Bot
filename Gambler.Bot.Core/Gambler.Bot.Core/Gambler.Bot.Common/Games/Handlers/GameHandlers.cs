@@ -1,6 +1,7 @@
 using Gambler.Bot.Common.Enums;
 using Gambler.Bot.Common.Games.Crash;
 using Gambler.Bot.Common.Games.Dice;
+using Gambler.Bot.Common.Games.HiLo;
 using Gambler.Bot.Common.Games.Limbo;
 using Gambler.Bot.Common.Games.Plinko;
 using Gambler.Bot.Common.Games.RangeDice;
@@ -18,6 +19,7 @@ namespace Gambler.Bot.Common.Games.Handlers
             new TwistHandler(),
             new LimboHandler(),
             new CrashHandler(),
+            new HiLoHandler(),
             new RangeDiceHandler(),
             new PlinkoHandler(),
             new RouletteHandler(),
@@ -161,9 +163,13 @@ namespace Gambler.Bot.Common.Games.Handlers
 
         public override PlaceBet Create(decimal amount, decimal chance, bool high, IGameConfig? config) => new PlaceCrashBet(PayoutForChance(chance, config), amount);
         protected override PlaceCrashBet Repeat(CrashBet previous, decimal amount, bool high) => new(previous.Payout, amount);
+        public override PlaceBet? CreateEmpty() => new PlaceCrashBet(0, 0);
         protected override decimal? ChanceToWin(CrashBet bet, IGameConfig config) => bet.Payout > 0 ? ChanceForPayout(bet.Payout, config) : null;
         protected override decimal? Payout(CrashBet bet, IGameConfig config) => bet.Payout;
         protected override decimal WinProfit(PlaceCrashBet bet, IGameConfig config) => bet.Payout * bet.Amount - bet.Amount;
+
+        public override (ErrorType Type, string Message)? Validate(PlaceBet bet)
+            => base.Validate(bet) ?? (((PlaceCrashBet)bet).Payout <= 1 ? (ErrorType.InvalidBet, "Payout must be > 1") : null);
 
         public override string Describe(PlaceBet bet)
         {
@@ -174,6 +180,38 @@ namespace Gambler.Bot.Common.Games.Handlers
         protected override Task<CrashBet> Place(iCrash site, PlaceCrashBet bet) => site.PlaceCrashBet(bet);
     }
 
+    /// <summary>
+    /// Guess whether the next card is higher or lower, once, and cash out. The chance picks the card
+    /// to guess from, so it is always a number of winning ranks out of 13.
+    /// </summary>
+    public sealed class HiLoHandler : GameHandler<PlaceHiLoBet, HiLoBet, iHiLo>
+    {
+        public override Games Game => Games.HiLo;
+        public override bool HasDirection => true;
+        public override bool CanCreate => true;
+
+        public override PlaceBet Create(decimal amount, decimal chance, bool high, IGameConfig? config) => new PlaceHiLoBet(amount, high, chance);
+        protected override PlaceHiLoBet Repeat(HiLoBet previous, decimal amount, bool high) => new(amount, high, previous.Chance);
+        public override PlaceBet? CreateEmpty() => new PlaceHiLoBet(0, false, 0);
+        protected override bool? GetHigh(HiLoBet bet) => bet.High;
+        protected override void SetDirection(PlaceHiLoBet bet, bool high) => bet.High = high;
+        protected override decimal? ChanceToWin(HiLoBet bet, IGameConfig config) => bet.Chance;
+        protected override decimal? Payout(HiLoBet bet, IGameConfig config) => bet.Chance > 0 ? PayoutForChance(bet.Chance, config) : null;
+        protected override decimal WinProfit(PlaceHiLoBet bet, IGameConfig config)
+            => PayoutForChance(HiLoCards.Chance(bet.WinningRanks), config) * bet.Amount - bet.Amount;
+
+        public override (ErrorType Type, string Message)? Validate(PlaceBet bet)
+            => base.Validate(bet) ?? (((PlaceHiLoBet)bet).Chance is <= 0 or >= 100 ? (ErrorType.InvalidBet, "Chance to win must be between 0 and 100") : null);
+
+        public override string Describe(PlaceBet bet)
+        {
+            var hilo = (PlaceHiLoBet)bet;
+            return $"HiLo bet: {hilo.Amount:0.00######} at {HiLoCards.Chance(hilo.WinningRanks):0.0000}% chance to win, {(hilo.High ? "High" : "Low")}";
+        }
+
+        protected override Task<HiLoBet> Place(iHiLo site, PlaceHiLoBet bet) => site.PlaceHiLoBet(bet);
+    }
+
     /// <summary>Roll inside or outside a range (or either of two ranges).</summary>
     public sealed class RangeDiceHandler : GameHandler<PlaceRangeDiceBet, RangeDiceBet, iRangeDice>
     {
@@ -181,6 +219,10 @@ namespace Gambler.Bot.Common.Games.Handlers
         public override bool HasDirection => true;
 
         public override PlaceBet? CreateEmpty() => new PlaceRangeDiceBet(RangeDiceType.In, 0, 0, 0);
+
+        // The previous bet's type already has any swap of direction in it.
+        protected override PlaceRangeDiceBet Repeat(RangeDiceBet previous, decimal amount, bool high)
+            => new(previous.Type, amount, previous.Min, previous.Max, previous.Min2, previous.Max2);
 
         protected override void SetDirection(PlaceRangeDiceBet bet, bool high)
         {

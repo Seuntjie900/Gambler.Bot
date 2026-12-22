@@ -1,6 +1,8 @@
 ﻿using Gambler.Bot.Common.Enums;
 using Gambler.Bot.Common.Games;
+using Gambler.Bot.Common.Games.Crash;
 using Gambler.Bot.Common.Games.Dice;
+using Gambler.Bot.Common.Games.HiLo;
 using Gambler.Bot.Common.Games.Limbo;
 using Gambler.Bot.Common.Games.RangeDice;
 using Gambler.Bot.Common.Helpers;
@@ -21,7 +23,7 @@ using static Gambler.Bot.Core.Sites.PrimeDice;
 
 namespace Gambler.Bot.Core.Sites
 {
-    public class Stake : BaseSite, iDice, iLimbo//, iRangeDice
+    public class Stake : BaseSite, iDice, iLimbo, iCrash, iHiLo//, iRangeDice
     {
         protected string URL = "/_api/graphql";
         protected string RolName = "primediceRoll";
@@ -79,7 +81,7 @@ namespace Gambler.Bot.Core.Sites
                 "SOS", "SRD", "STN", "SVC", "SZL", "TJS", "TMT", "TOP", "TTD", "UAH", "UYU", "VES",
                 "VUV", "WST", "YER", "LBP", "GOLD", "SWEEPS"
             };
-            SupportedGames = new Games[] { Games.Dice, Games.Limbo/*, Games.RangeDice*/ };
+            SupportedGames = new Games[] { Games.Dice, Games.Limbo, Games.Crash, Games.HiLo/*, Games.RangeDice*/ };
             CurrentCurrency = "btc";
             this.DiceBetURL = "https://stake.com/bet/{0}";
             //this.Edge = 2;
@@ -90,6 +92,8 @@ namespace Gambler.Bot.Core.Sites
             StatGameName = "dice";
             DiceSettings = new DiceConfig() { Edge = 1, MaxRoll = 100m };
             LimboSettings = new LimboConfig() { Edge = 1, MaxPayout = 1000000 };
+            CrashSettings = new CrashConfig() { Edge = 1, IsMultiplayer = true };
+            HiLoSettings = new HiLoConfig() { Edge = 1 };
             RangeDiceSettings = new RangeDiceConfig() { Edge = 1, MaxRoll = 100m, SupportsDouble = true };
         }
 
@@ -737,6 +741,218 @@ x-operation-type: query*/
                 callLoginFinished(false);
             }
             return false;
+        }
+
+        public CrashConfig CrashSettings { get; set; }
+        public HiLoConfig HiLoSettings { get; set; }
+
+        const string CasinoPath = "/_api/casino/";
+        // A round at the highest multipliers takes a few minutes, and the bet may first have to wait for one to end.
+        static readonly TimeSpan CrashTimeout = TimeSpan.FromMinutes(10);
+        static readonly TimeSpan CrashPollInterval = TimeSpan.FromSeconds(1);
+
+        /// <summary>The site answered with an error instead of a result.</summary>
+        class StakeApiException : Exception
+        {
+            public StakeApiException(string message) : base(message) { }
+        }
+
+        /// <summary>Posts json and returns the answer. Throws <see cref="StakeApiException"/> if the site reports an error.</summary>
+        async Task<JsonElement> PostJson(string path, object body)
+        {
+            var response = await Client.PostAsync(
+                URLInUse + path,
+                new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"));
+            string content = await response.Content.ReadAsStringAsync();
+            JsonElement json;
+            try
+            {
+                using var document = JsonDocument.Parse(content);
+                json = document.RootElement.Clone();
+            }
+            catch (JsonException)
+            {
+                _logger?.LogError($"Stake: unreadable answer from {path} ({(int)response.StatusCode}): {content}");
+                throw new InvalidOperationException($"The site sent an unreadable answer ({(int)response.StatusCode}).");
+            }
+            if (json.GetLast("errors") is JsonElement error)
+                throw new StakeApiException(error.GetText("message") ?? error.ToString());
+            if (!response.IsSuccessStatusCode)
+                throw new StakeApiException(json.GetText("message") ?? $"The site refused the request ({(int)response.StatusCode}).");
+            return json;
+        }
+
+        /// <summary>Runs a graphql operation and returns one field of its data.</summary>
+        async Task<JsonElement> Graphql(string operation, string query, object variables, string field)
+        {
+            var json = await PostJson(URL, new GraphqlRequestPayload { operationName = operation, query = query, variables = variables });
+            return json.Get("data")?.Get(field) ?? throw new StakeApiException($"The site's answer had no {field}.");
+        }
+
+        /// <summary>Calls the casino api and returns one field of its answer.</summary>
+        async Task<JsonElement> Casino(string path, object body, string field)
+            => (await PostJson(CasinoPath + path, body)).Get(field) ?? throw new StakeApiException($"The site's answer had no {field}.");
+
+        static ErrorType ClassifyError(string error)
+        {
+            if (error.StartsWith("You do not have enough balance"))
+                return ErrorType.BalanceTooLow;
+            if (error.StartsWith("Number too small") || error.StartsWith("Maximum bet exceeded") || error.StartsWith("Amount too small"))
+                return ErrorType.InvalidBet;
+            return ErrorType.Unknown;
+        }
+
+        /// <summary>
+        /// Plays one round: start from the card that gives the chosen chance, guess once, and cash out if
+        /// the guess was right.
+        /// </summary>
+        public async Task<HiLoBet> PlaceHiLoBet(PlaceHiLoBet BetDetails)
+        {
+            JsonElement? round = null;
+            try
+            {
+                int card = HiLoCards.StartCard(BetDetails.WinningRanks, BetDetails.High, HiLoSettings.EqualLoses);
+                round = await Casino("hilo/bet", new
+                {
+                    identifier = Random.RandomString(21),
+                    currency = CurrentCurrency.ToLower(),
+                    amount = BetDetails.Amount,
+                    startCard = new { suit = "S", rank = HiLoCards.Name(card) }
+                }, "hiloBet");
+                Lastbet = DateTime.Now;
+
+                // nothing is higher than a king or lower than an ace, so from those only the same rank can win
+                string guess = HiLoCards.WinningRanks(card, BetDetails.High, false) == 1 ? "equal" : BetDetails.High ? "higherEqual" : "lowerEqual";
+                JsonElement guessed = await Casino("hilo/next", new { guess }, "hiloNext");
+                int result = HiLoCards.Rank(guessed.Get("state")?.GetLast("rounds")?.Get("card")?.GetText("rank"));
+                if (result == 0)
+                    throw new StakeApiException("The site did not say which card was drawn.");
+
+                JsonElement finished = guessed;
+                if (guessed.GetBool("active") == true)
+                {
+                    object cashout = new { identifier = Random.RandomString(21) };
+                    finished = await WithRetries(() => Casino("hilo/cashout", cashout, "hiloCashout"));
+                }
+
+                decimal amount = finished.GetNumber("amount") ?? BetDetails.Amount;
+                var bet = new HiLoBet
+                {
+                    BetID = finished.GetText("id") ?? round.Value.GetText("id"),
+                    Guid = BetDetails.GUID,
+                    TotalAmount = amount,
+                    Profit = (finished.GetNumber("payout") ?? 0) - amount,
+                    High = BetDetails.High,
+                    Chance = HiLoCards.Chance(BetDetails.WinningRanks),
+                    Card = card,
+                    Result = result,
+                    Currency = CurrentCurrency,
+                    DateValue = DateTime.Now,
+                    Edge = HiLoSettings.Edge,
+                    Nonce = (long)(finished.GetNumber("nonce") ?? 0),
+                    ServerHash = finished.Get("serverSeed")?.GetText("seedHash"),
+                    ClientSeed = finished.Get("clientSeed")?.GetText("seed")
+                };
+                return FinishBet(bet, HiLoSettings);
+            }
+            catch (StakeApiException e) when (round == null)
+            {
+                _logger?.LogWarning($"Stake HiLo bet refused: {e.Message}");
+                callError(e.Message, false, ClassifyError(e.Message));
+            }
+            catch (Exception e)
+            {
+                _logger?.LogError(e.ToString());
+                callResultUnknown(Games.HiLo, e.Message);
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Bets on the next round with an automatic cashout, then waits for that round to crash.
+        /// </summary>
+        public async Task<CrashBet> PlaceCrashBet(PlaceCrashBet BetDetails)
+        {
+            JsonElement? placed = null;
+            try
+            {
+                decimal cashoutAt = Math.Round(BetDetails.Payout, 2);
+                placed = await Graphql(
+                    "MultiplayerCrashBet",
+                    "mutation MultiplayerCrashBet($amount: Float!, $currency: CurrencyEnum!, $cashoutAt: Float!) { multiplayerCrashBet(amount: $amount, currency: $currency, cashoutAt: $cashoutAt) { id gameId amount currency cashoutAt result } }",
+                    new { amount = BetDetails.Amount, currency = CurrentCurrency.ToLower(), cashoutAt },
+                    "multiplayerCrashBet");
+                Lastbet = DateTime.Now;
+                string gameId = placed.Value.GetText("gameId") ?? throw new StakeApiException("The site did not say which round the bet is in.");
+
+                decimal amount = placed.Value.GetNumber("amount") ?? BetDetails.Amount;
+                decimal payout = placed.Value.GetNumber("cashoutAt") ?? cashoutAt;
+                decimal crash = await WaitForCrash(gameId);
+                var bet = new CrashBet
+                {
+                    BetID = placed.Value.GetText("id"),
+                    Guid = BetDetails.GUID,
+                    TotalAmount = amount,
+                    Amount = amount,
+                    Payout = payout,
+                    Crash = crash,
+                    Profit = crash >= payout ? amount * payout - amount : -amount,
+                    Currency = CurrentCurrency,
+                    DateValue = DateTime.Now,
+                    Edge = CrashSettings.Edge
+                };
+                return FinishBet(bet, CrashSettings);
+            }
+            catch (StakeApiException e) when (placed == null)
+            {
+                _logger?.LogWarning($"Stake crash bet refused: {e.Message}");
+                callError(e.Message, false, ClassifyError(e.Message));
+            }
+            catch (Exception e)
+            {
+                _logger?.LogError(e.ToString());
+                callResultUnknown(Games.Crash, e.Message);
+            }
+            return null;
+        }
+
+        /// <summary>Asks for the round until it has crashed, and returns the multiplier it crashed at.</summary>
+        async Task<decimal> WaitForCrash(string gameId)
+        {
+            DateTime deadline = DateTime.UtcNow + CrashTimeout;
+            while (DateTime.UtcNow < deadline)
+            {
+                if (Client == null)
+                    throw new InvalidOperationException("Disconnected before the round ended.");
+                try
+                {
+                    JsonElement game = await Graphql(
+                        "CrashGameLookup",
+                        "query CrashGameLookup($gameId: String!) { crashGame(gameId: $gameId) { id status multiplier crashpoint } }",
+                        new { gameId },
+                        "crashGame");
+                    if (game.GetText("status") is "crash" or "ended"
+                        && (game.GetNumber("crashpoint") ?? game.GetNumber("multiplier")) is decimal crash)
+                        return crash;
+                }
+                catch (Exception e)
+                {
+                    // the bet is placed either way, so keep asking
+                    _logger?.LogWarning($"Stake: could not read crash round {gameId}: {e.Message}");
+                }
+                await Task.Delay(CrashPollInterval);
+            }
+            throw new TimeoutException("The round did not end in time.");
+        }
+
+        T FinishBet<T>(T bet, IGameConfig config) where T : Bet
+        {
+            bet.IsWin = bet.GetWin(config);
+            AddToStats(bet);
+            Stats.Balance += bet.Profit;
+            callBetFinished(bet);
+            retrycount = 0;
+            return bet;
         }
 
         public async Task<RangeDiceBet> PlaceRangeDiceBet(PlaceRangeDiceBet BetDetails)
