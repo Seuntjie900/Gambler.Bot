@@ -9,6 +9,11 @@
 # e.g. floor 5.1.0 -> first release 5.1.1. The GitHub release created at the end tags the merge commit with
 # that version, so the next run continues from there.
 #
+# Order: tests -> desktop builds -> NuGet -> GitHub release. A NuGet version can never be replaced,
+# so nothing is pushed until every desktop build has succeeded. The GitHub release stays a draft
+# until every platform is uploaded. After a failure use "Re-run failed jobs", which keeps the
+# version number; re-running everything after the NuGet push moves on to the next one.
+#
 # Required repository secrets:
 #   NUGET_API_KEY            nuget.org API key with push rights for Gambler.Bot.*
 #   AVALONIA_FEED_USERNAME   Avalonia Accelerate NuGet feed username
@@ -120,7 +125,7 @@ jobs:
 
   nuget:
     name: Publish NuGet packages
-    needs: [version, test]
+    needs: [version, desktop]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -226,8 +231,24 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: releases-*
-      # Uploaded one channel at a time so they all merge into a single release (and tag).
-      - name: Upload
+      # A failed earlier attempt leaves a draft with some platforms in it, and vpk will not upload those again.
+      - name: Remove leftover draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          releases=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.tag_name == \"$VERSION\") | \"\(.id) \(.draft)\"")
+          while read -r id draft; do
+            [ -n "$id" ] || continue
+            if [ "$draft" != "true" ]; then
+              echo "::error::Release $VERSION is already published"; exit 1
+            fi
+            echo "Deleting leftover draft $id"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done <<< "$releases"
+      # Uploaded one channel at a time so they all merge into a single release. Without --publish it stays a draft.
+      - name: Upload to a draft
         shell: bash
         run: |
           set -euo pipefail
@@ -237,5 +258,23 @@ jobs:
               --token "${{ secrets.GITHUB_TOKEN }}" \
               --tag "$VERSION" --releaseName "$PACK_ID $VERSION" \
               --targetCommitish "${{ needs.version.outputs.sha }}" \
-              --merge --publish
+              --merge
           done
+      # Publishing creates the tag and makes the update visible to installed copies.
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.draft and .tag_name == \"$VERSION\") | .id")
+          if ! [[ "$id" =~ ^[0-9]+$ ]]; then
+            echo "::error::Expected one draft release for $VERSION, found: ${id:-none}"; exit 1
+          fi
+          assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets" --paginate --jq '.[].name')
+          for rid in win-x64 linux-x64 osx-x64 osx-arm64; do
+            if ! grep -qx "releases.$rid.json" <<< "$assets"; then
+              echo "::error::The draft has no $rid files; not publishing"; exit 1
+            fi
+          done
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F draft=false --jq .html_url >> "$GITHUB_STEP_SUMMARY"
