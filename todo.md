@@ -52,7 +52,9 @@
 - [ ] Bet history for other kinds of bets
 - [ ] Chart labels
 - [ ] Update .NET and Avalonia
-- [ ] Test feasibility of removing Actipro
+- [ ] Test feasibility of removing Actipro.
+- [ ] Block app and show update progress if user selected to upgrade immediately
+- [ ] Give option to download update and update on close
 
 ### Sites
 - [x] *wolfbet
