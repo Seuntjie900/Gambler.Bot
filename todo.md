@@ -14,6 +14,10 @@
 - [x] Move browser to tab in instance view so each instance can have its own browser.
 - [X] fix browser login
 - [X] Add browser based integration/betting for when CF is being dumb
+- [ ] Opposite side tracking
+- [ ] Conditions strategy
+- [ ] Block app and show update progress if user selected to upgrade immediately
+- [ ] Give option to download update and update on close
 
 	
 ### Tabs
@@ -46,10 +50,15 @@
 - [x] Chart for simulator
 - [X] Enable chart animation for normal bets but disable for simulation
 - [ ] Bet history for other kinds of bets
+- [ ] Chart labels
+- [ ] Update .NET and Avalonia
+- [ ] Test feasibility of removing Actipro
 
 ### Sites
 - [x] *wolfbet
 - [X] **BCH.game
+- [ ] Add potential games for all sites
+- [ ] Live site tests
 
 ### Help windows:
 - [ ] Setup wizard
@@ -97,5 +106,6 @@
 - [x] *Script conversion tool /legacy script support (untested but there for lua)
 - [x] *bot speed
 - [ ] ???Specify system requirements in the readme file???
+- [ ] Linux browser bypass
 - [ ] charting line colours
 - [x] *Programmer mode crash when file dialog cancelled
