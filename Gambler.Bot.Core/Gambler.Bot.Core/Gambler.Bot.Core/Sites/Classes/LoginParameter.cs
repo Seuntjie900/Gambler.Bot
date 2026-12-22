@@ -11,7 +11,7 @@ namespace Gambler.Bot.Core.Sites.Classes
             this.Required = Required;
             ClearAfterEnter = ClearafterEnter;
             ClearAfterLogin = Clearafterlogin;
-            IsMFA = IsMFA;
+            IsMFA = ismfa;
         }
 
         public LoginParameter()
