@@ -21,5 +21,5 @@ void Reset()
 {
     NextBet.Amount = baseb;
     NextBet.Chance = 49.5m;
-    NextBet.High = True;
+    NextBet.High = true;
 }
