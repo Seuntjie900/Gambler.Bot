@@ -15,10 +15,15 @@
 # version number; re-running everything after the NuGet push moves on to the next one.
 #
 # Required repository secrets:
-#   NUGET_API_KEY            nuget.org API key with push rights for Gambler.Bot.*
+#   NUGET_USER               nuget.org profile name (not email) of whoever created the trusted publishing policy
 #   AVALONIA_LICENSE_KEY     Avalonia Accelerate licence key (the old pipeline's AvaAcc)
 #   ACTIPRO_LICENSEE         Actipro licensee name
 #   ACTIPRO_LICENSE_KEY      Actipro licence key
+#
+# NuGet uses trusted publishing, so there is no long-lived API key. nuget.org needs a policy
+# (account menu -> Trusted Publishing) owned by the owner of the Gambler.Bot.* packages, with
+# repository owner Seuntjie900, repository Gambler.Bot, workflow file release.yml and no
+# environment. Renaming this file or the repository breaks publishing until the policy is updated.
 
 name: Release
 
@@ -125,6 +130,9 @@ jobs:
     name: Publish NuGet packages
     needs: [version, desktop]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # lets NuGet/login request the GitHub OIDC token
     steps:
       - uses: actions/checkout@v4
         with:
@@ -139,9 +147,15 @@ jobs:
             dotnet pack "$p" -c Release -p:Version=${{ needs.version.outputs.version }} -o out
           done
           ls -l out
+      # The key lasts an hour, so it is requested right before the push.
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
       - name: Push
         # --skip-duplicate lets a failed run be re-run without failing on packages that already went up.
-        run: dotnet nuget push "out/*.nupkg" --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push "out/*.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
 
   desktop:
     name: Desktop ${{ matrix.rid }}
