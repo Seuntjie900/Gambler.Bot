@@ -80,6 +80,7 @@ namespace Gambler.Bot.ViewModels
         private DispatcherTimer tmrStats = new DispatcherTimer();
         private MediaPlayer _chime;
         private MediaPlayer _alarm;
+        private readonly List<MediaPlayer> _mediaPlayers = new();
 
         public InstanceViewModel(Microsoft.Extensions.Logging.ILogger logger) : base(logger)
         {
@@ -235,6 +236,8 @@ namespace Gambler.Bot.ViewModels
                 // only plays when asked to, not as soon as it is loaded
                 LoadedBehavior = MediaPlayerLoadedBehavior.Manual,
             };
+            // kept even if loading fails below: its thread is running by then
+            _mediaPlayers.Add(player);
             // the player reports most failures here instead of throwing
             player.ErrorOccurred += (s, e) => _logger.LogError("Alert sound {File}: {Error}", file, e.Message);
             // without this first, preparing and playing fail with "Cannot prepare in current state"
@@ -242,6 +245,29 @@ namespace Gambler.Bot.ViewModels
             player.Source = new UriSource(Path.Combine(AppContext.BaseDirectory, "Assets", "Sounds", file));
             await player.PrepareAsync();
             return player;
+        }
+
+        /// <summary>
+        /// Stops the alert sound players. On Windows each one has a foreground thread from the moment it is
+        /// initialized, which keeps the process alive after the app closes. Only UnInitialize ends it, ReleaseAsync does not.
+        /// </summary>
+        private async void ReleaseMediaPlayers()
+        {
+            var players = _mediaPlayers.ToList();
+            _mediaPlayers.Clear();
+            _chime = null;
+            _alarm = null;
+            foreach (MediaPlayer player in players)
+            {
+                try
+                {
+                    await player.UnInitialize();
+                }
+                catch (Exception e)
+                {
+                    _logger.LogError(e, "Could not release an alert sound player");
+                }
+            }
         }
 
         private void LoginVM_ChangeSite(object? sender, EventArgs e)
@@ -1100,6 +1126,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             siteClientFactory?.Dispose();
             BypassSession?.Dispose();
             SiteBrowser?.Dispose();
+            ReleaseMediaPlayers();
             if (!UISettings.Resetting)
             {
                 botIns.SaveBetSettings(Path.Combine(BetSettingsFile));
