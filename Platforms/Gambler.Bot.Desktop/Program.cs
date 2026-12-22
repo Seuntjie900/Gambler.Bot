@@ -9,6 +9,7 @@ using Serilog;
 using System;
 using System.Threading.Tasks;
 using Velopack;
+using Velopack.Locators;
 
 
 namespace Gambler.Bot.Desktop;
@@ -57,7 +58,10 @@ class Program
         try
         {
             // It's important to Run() the VelopackApp as early as possible in app startup.
+            // A downloaded update that was not installed at exit is installed here, except for portable
+            // installs: their data files have to be moved out of the way first, which happens at exit.
             VelopackApp.Build()
+                .SetAutoApplyOnStartup(!VelopackLocator.CreateDefaultForPlatform().IsPortable)
                 .Run();
             Log.Logger.Information("App starting");
             // Now it's time to run Avalonia

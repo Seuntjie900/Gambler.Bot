@@ -16,8 +16,8 @@
 - [X] Add browser based integration/betting for when CF is being dumb
 - [ ] Opposite side tracking
 - [ ] Conditions strategy
-- [ ] Block app and show update progress if user selected to upgrade immediately
-- [ ] Give option to download update and update on close
+- [x] Block app and show update progress if user selected to upgrade immediately
+- [x] Give option to download update and update on close
 
 	
 ### Tabs
@@ -53,8 +53,8 @@
 - [ ] Chart labels
 - [ ] Update .NET and Avalonia
 - [ ] Test feasibility of removing Actipro.
-- [ ] Block app and show update progress if user selected to upgrade immediately
-- [ ] Give option to download update and update on close
+- [x] Block app and show update progress if user selected to upgrade immediately
+- [x] Give option to download update and update on close
 
 ### Sites
 - [x] *wolfbet

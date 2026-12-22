@@ -1,10 +1,13 @@
 ﻿using ActiproSoftware.UI.Avalonia.Controls;
 using ActiproSoftware.UI.Avalonia.Themes;
 using Gambler.Bot.Classes;
+using Gambler.Bot.ViewModels.Common;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using System;
 using System.IO;
+using System.Reactive;
+using System.Reactive.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -14,6 +17,8 @@ namespace Gambler.Bot.ViewModels
     {
         private InstanceViewModel _instance;
         public InstanceViewModel Instance { get =>_instance; set { _instance = value; this.RaisePropertyChanged(); } }
+        /// <summary>Shows the download of an update, and closes the app when it is ready to install.</summary>
+        public Interaction<UpdateProgressViewModel, Unit?> ShowUpdateProgress { get; } = new();
         static string uiSettingsFile;
         internal static ILogger log = null;
         public MainViewModel(Microsoft.Extensions.Logging.ILogger logger) : base(logger)
@@ -62,32 +67,61 @@ namespace Gambler.Bot.ViewModels
             _logger.LogDebug("Check for updates");
             try
             {
-                if (UISettings.Settings.UpdateMode == "Auto")
+                string mode = UISettings.Settings.UpdateMode;
+                if (mode != "Auto" && mode != "Prompt")
+                    return;
+                AppUpdater update = await AppUpdater.CheckAsync();
+                if (update == null)
                 {
-                    await App.UpdateMyApp();
+                    _logger.LogDebug("no updates");
+                    return;
                 }
-                else if (UISettings.Settings.UpdateMode == "Prompt")
-                {
-                    _logger.LogDebug("Check if there are updates");
-                    if (await App.HasUpdate())
-                    {
-                        _logger.LogDebug("Updates found");
-                        var result = await MessageBox.Show("There is an update available. Would you like to update now?", "Update Available", MessageBoxButtons.YesNo, MessageBoxImage.Information);
-                        if (result == MessageBoxResult.Yes)
-                        {
-                            await App.UpdateMyApp();
-                        }
-                    }
-                    else
-                    {
-                        _logger.LogDebug("no updates");
-                    }
-                }
+                _logger.LogDebug("Updates found");
+                // Yes: update now, No: update after closing, anything else: don't update
+                MessageBoxResult? choice = mode == "Auto" ? MessageBoxResult.Yes : await AskAboutUpdate(update);
+                if (choice == MessageBoxResult.Yes)
+                    await UpdateNow(update);
+                else if (choice == MessageBoxResult.No)
+                    await UpdateAfterClosing(update);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error checking for updates");
             }
+        }
+
+        private static async Task<MessageBoxResult?> AskAboutUpdate(AppUpdater update)
+        {
+            return await UserPromptBuilder.Configure()
+                .WithTitle("Update Available")
+                .WithStatusIcon(MessageBoxImage.Information)
+                .WithContent($"Version {update.Version} is available. Would you like to update?")
+                .WithButton(b => b.WithContent("Update now").WithResult(MessageBoxResult.Yes).UseAsDefaultResult())
+                .WithButton(b => b.WithContent("Update after closing").WithResult(MessageBoxResult.No))
+                .WithButton(b => b.WithContent("Don't update").WithResult(MessageBoxResult.Cancel).UseAsCloseResult())
+                .Show();
+        }
+
+        /// <summary>Downloads the update while the app is blocked, then closes the app, installs the update and restarts.</summary>
+        private async Task UpdateNow(AppUpdater update)
+        {
+            // the user can't reach the stop button while the app is blocked
+            Instance.BotInstance?.StopStrategy("Installing an update");
+            var progress = ViewModelFactory.Current.Create<UpdateProgressViewModel>(update);
+            await ShowUpdateProgress.Handle(progress);
+            if (progress.Error != null)
+            {
+                _logger.LogError(progress.Error, "Error downloading update");
+                await MessageBox.Show($"The update could not be downloaded: {progress.Error.Message}", "Update failed", MessageBoxButtons.OK, MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>Downloads the update in the background. It is installed once the app closes.</summary>
+        private async Task UpdateAfterClosing(AppUpdater update)
+        {
+            await update.DownloadAsync();
+            update.ApplyOnExit(restart: false);
+            _logger.LogDebug("Update downloaded, it will be installed when the app closes");
         }
 
         public void SaveUISettings()
