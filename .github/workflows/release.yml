@@ -1,4 +1,5 @@
-# Release pipeline: publishes the NuGet packages and the Velopack desktop release.
+# Release pipeline: publishes the NuGet packages and prepares the Velopack desktop release as a
+# draft. The GitHub release only goes live when someone publishes that draft by hand.
 #
 # Runs ONLY when a pull request into master is merged AND the pull request carries the
 # "deploy" label. Merges without the label, closed-but-unmerged PRs and direct pushes do
@@ -6,12 +7,12 @@
 #
 # Version: highest of (GamblerBotBaseVersion in Directory.Build.props, the latest published
 # GitHub release, every version of our packages already on nuget.org) with the patch number + 1.
-# e.g. floor 5.1.0 -> first release 5.1.1. The GitHub release created at the end tags the merge commit with
-# that version, so the next run continues from there.
+# e.g. floor 5.1.0 -> first release 5.1.1. Publishing the draft GitHub release tags the merge
+# commit with that version. Drafts do not count, but the NuGet packages do, so the next run still moves on.
 #
-# Order: tests -> desktop builds -> NuGet -> GitHub release. A NuGet version can never be replaced,
-# so nothing is pushed until every desktop build has succeeded. The GitHub release stays a draft
-# until every platform is uploaded. After a failure use "Re-run failed jobs", which keeps the
+# Order: tests -> desktop builds -> NuGet -> draft GitHub release. A NuGet version can never be replaced,
+# so nothing is pushed until every desktop build has succeeded. To go live, open
+# the draft on the repository's Releases page and press "Publish release". After a failure use "Re-run failed jobs", which keeps the
 # version number; re-running everything after the NuGet push moves on to the next one.
 #
 # Required repository secrets:
@@ -222,7 +223,7 @@ jobs:
           retention-days: 7
 
   github-release:
-    name: Publish GitHub release
+    name: Draft GitHub release
     needs: [version, nuget, desktop]
     runs-on: ubuntu-latest
     permissions:
@@ -268,8 +269,9 @@ jobs:
               --targetCommitish "${{ needs.version.outputs.sha }}" \
               --merge
           done
-      # Publishing creates the tag and makes the update visible to installed copies.
-      - name: Publish
+      # Deliberately not published here. Publishing the draft by hand creates the tag and makes the
+      # update visible to installed copies.
+      - name: Check the draft and fill in its description
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -282,7 +284,18 @@ jobs:
           assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets" --paginate --jq '.[].name')
           for rid in win-x64 linux-x64 osx-x64 osx-arm64; do
             if ! grep -qx "releases.$rid.json" <<< "$assets"; then
-              echo "::error::The draft has no $rid files; not publishing"; exit 1
+              echo "::error::The draft has no $rid files; do not publish it"; exit 1
             fi
           done
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F draft=false --jq .html_url >> "$GITHUB_STEP_SUMMARY"
+          # Default description: download links for this version, plus a change log to fill in before publishing.
+          dl="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$VERSION/$PACK_ID"
+          cat > notes.md <<EOF
+          Architecture|Windows|Linux|Mac|
+          |---|---|---|---|
+          |x86-64 (64-bit)|[Portable]($dl-win-x64-Portable.zip) [Installer]($dl-win-x64-Setup.exe)|[Flatpack]($dl-linux-x64.AppImage)|[Portable]($dl-osx-x64-Portable.zip) [Installer]($dl-osx-x64-Setup.pkg)|
+          |AArch64 (ARM64)|||[Portable]($dl-osx-arm64-Portable.zip) [Installer]($dl-osx-arm64-Setup.pkg)|
+
+          Change Log:
+          EOF
+          url=$(gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F body=@notes.md --jq .html_url)
+          echo "Draft release $VERSION is ready. Publish it by hand to go live: $url" >> "$GITHUB_STEP_SUMMARY"
