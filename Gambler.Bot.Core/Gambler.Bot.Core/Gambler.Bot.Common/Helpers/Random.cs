@@ -41,7 +41,7 @@ namespace Gambler.Bot.Common.Helpers
         public string RandomString(int length)
         {
             string x = "";
-            while (x.Length > 0)
+            while (x.Length < length)
             {
                 x += chars[Next(0, chars.Length)];
             }
