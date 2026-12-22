@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="450"
+             x:Class="Gambler.Bot.Views.Games.Strategies.ChainReaction.ChainReactionView"
+             xmlns:vm="using:Gambler.Bot.ViewModels.Strategies"
+             xmlns:models="using:Gambler.Bot.Strategies.Strategies.ChainReactionModels"
+             xmlns:converters="using:Gambler.Bot.Converters"
+             xmlns:i="https://github.com/projektanker/icons.avalonia"
+             x:DataType="vm:ChainReactionViewModel"
+             >
+    <UserControl.Resources>
+        <converters:EnumToTextConverter x:Key="EnumToText"/>
+    </UserControl.Resources>
+    <StackPanel Orientation="Vertical">
+        <!-- the ViewLocator picks the view of the game's panel -->
+        <ContentControl Content="{Binding PlaceBetVM}" VerticalAlignment="Top"/>
+        <TextBlock Margin="5" TextWrapping="Wrap" Text="{DynamicResource Localization.Strategy.ChainReaction.Help}"/>
+        <ItemsControl ItemsSource="{Binding Rules}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ReactionRuleViewModel">
+                    <Border Margin="2" Padding="5" BorderThickness="1" BorderBrush="Gray" CornerRadius="4">
+                        <Grid ColumnDefinitions="Auto,*,*,Auto" RowDefinitions="Auto,Auto,Auto">
+                            <CheckBox Grid.RowSpan="3" VerticalAlignment="Center" IsChecked="{Binding Enabled}"
+                                      ToolTip.Tip="{DynamicResource Localization.Common.Triggers.Enabled}"/>
+
+                            <ComboBox Grid.Column="1" Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Subjects}" SelectedItem="{Binding Subject}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:ReactionSubject">
+                                        <TextBlock Text="{Binding Converter={StaticResource EnumToText}, ConverterParameter=Localization.Strategy.ChainReaction.Subject}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <ComboBox Grid.Column="2" Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Conditions}" SelectedItem="{Binding Condition}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:ReactionCondition">
+                                        <TextBlock Text="{Binding Converter={StaticResource EnumToText}, ConverterParameter=Localization.Strategy.ChainReaction.Condition}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <NumericUpDown Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="1" HorizontalAlignment="Stretch"
+                                           Value="{Binding Threshold}" FormatString="{Binding ThresholdFormat}"/>
+
+                            <ComboBox Grid.Row="2" Grid.Column="1" Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:ReactionAction">
+                                        <TextBlock Text="{Binding Converter={StaticResource EnumToText}, ConverterParameter=Localization.Strategy.ChainReaction.Action}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <NumericUpDown Grid.Row="2" Grid.Column="2" Margin="1" HorizontalAlignment="Stretch" Minimum="0"
+                                           Value="{Binding Value}" FormatString="0.########" IsVisible="{Binding ShowValue}"/>
+
+                            <StackPanel Grid.Column="3" Grid.RowSpan="3" VerticalAlignment="Center">
+                                <Button i:Attached.Icon="mdi-arrow-up-bold" Command="{Binding MoveUpCommand}"/>
+                                <Button i:Attached.Icon="mdi-delete" Command="{Binding RemoveCommand}"/>
+                                <Button i:Attached.Icon="mdi-arrow-down-bold" Command="{Binding MoveDownCommand}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button HorizontalAlignment="Center" Margin="5" Command="{Binding AddCommand}">
+            <StackPanel Orientation="Horizontal">
+                <i:Icon Classes="btnIcon" Value="mdi-plus" />
+                <TextBlock Text="{DynamicResource Localization.Strategy.ChainReaction.AddRule}"/>
+            </StackPanel>
+        </Button>
+    </StackPanel>
+</UserControl>

@@ -924,6 +924,7 @@ namespace Gambler.Bot.Classes
             public Fibonacci Fibonacci { get; set; }
             public Labouchere Labouchere { get; set; }
             public PresetList PresetList { get; set; }
+            public ChainReaction ChainReaction { get; set; }
             public Martingale Martingale { get; set; }
             public ProgrammerCS ProgrammerCS { get; set; }
             public ProgrammerJS ProgrammerJS { get; set; }
@@ -936,6 +937,7 @@ namespace Gambler.Bot.Classes
                 {
                     case "DAlembert": return dAlembert; 
                     case "PresetList": return PresetList; 
+                    case "ChainReaction": return ChainReaction;
                     case "Labouchere": return Labouchere; 
                     case "Fibonacci": return Fibonacci; 
                     case "Martingale": return Martingale; 
@@ -976,6 +978,11 @@ namespace Gambler.Bot.Classes
                 {                   
                     PresetList = Strat as PresetList;
                     Strategy = "PresetList";
+                }
+                if (Strat is ChainReaction)
+                {
+                    ChainReaction = Strat as ChainReaction;
+                    Strategy = "ChainReaction";
                 }
                 if (Strat is Martingale)                
                 {                    

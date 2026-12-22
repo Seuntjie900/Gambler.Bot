@@ -97,7 +97,7 @@ namespace Gambler.Bot.Strategies.Strategies.Abstractions
         /// Indicates to the strategy that automated betting is starting.
         /// </summary>
         /// <returns></returns>
-        public PlaceBet Start(Games game)
+        public virtual PlaceBet Start(Games game)
         {
             if (!(this is IProgrammerMode))
             {

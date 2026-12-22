@@ -15,7 +15,7 @@
 - [X] fix browser login
 - [X] Add browser based integration/betting for when CF is being dumb
 - [ ] Opposite side tracking
-- [ ] Conditions strategy
+- [x] Conditions strategy (Chain Reaction)
 
 	
 ### Tabs
