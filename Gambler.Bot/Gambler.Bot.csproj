@@ -82,8 +82,12 @@
 	  <None Remove="Assets\Images\bxs-user-x.svg" />
 	  <None Remove="Assets\Images\Games\limbo.svg" />
 	  <None Remove="Assets\Images\logo3.png" />
-	  <None Remove="Assets\Sounds\alarm.wav" />
-	  <None Remove="Assets\Sounds\chime.wav" />
+	</ItemGroup>
+
+	<!-- The media player reads these from disk. AvaloniaResource only embeds them: it ignores CopyToOutputDirectory. -->
+	<ItemGroup>
+	  <AvaloniaResource Remove="Assets\Sounds\*.wav" />
+	  <None Update="Assets\Sounds\*.wav" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -1608,12 +1612,6 @@
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	  </AvaloniaResource>
 	  <AvaloniaResource Update="Assets\Images\Sites\wolfbet.png">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </AvaloniaResource>
-	  <AvaloniaResource Update="Assets\Sounds\alarm.wav">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </AvaloniaResource>
-	  <AvaloniaResource Update="Assets\Sounds\chime.wav">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	  </AvaloniaResource>
 	  <AvaloniaXaml Update="Assets\Lang\af-ZA.axaml">
