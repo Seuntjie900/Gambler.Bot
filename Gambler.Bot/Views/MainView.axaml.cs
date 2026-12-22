@@ -54,9 +54,37 @@ public partial class MainView : ReactiveUserControl<MainViewModel>
             parentWindow.Closing -= OnWindowClosing;
         }
     }
-    private void OnWindowClosing(object sender, System.ComponentModel.CancelEventArgs e)
-    {        
-        ViewModel.OnClosing();
+    private bool closing;
+    private bool closed;
+
+    // The window stays open, disabled, until the last bet is saved, and then closes itself.
+    private async void OnWindowClosing(object sender, WindowClosingEventArgs e)
+    {
+        if (closed)
+            return;
+        if (e.CloseReason == WindowCloseReason.OSShutdown)
+        {
+            closed = true;
+            ViewModel.CloseNow();
+            return;
+        }
+        e.Cancel = true;
+        if (closing)
+            return;
+        closing = true;
+        Window window = parentWindow;
+        window.IsEnabled = false;
+        try
+        {
+            await ViewModel.CloseAsync();
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError(ex.ToString());
+        }
+        closed = true;
+        // posted: this may still be running inside the Closing event
+        Dispatcher.UIThread.Post(window.Close);
     }
 
 }

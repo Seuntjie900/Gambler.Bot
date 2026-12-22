@@ -107,9 +107,17 @@ namespace Gambler.Bot.ViewModels
                 File.Delete(uiSettingsFile);
         }
 
-        internal void OnClosing()
+        internal async Task CloseAsync()
         {
-            Instance?.OnClosing();
+            if (Instance != null)
+                await Instance.CloseAsync();
+            SaveUISettings();
+        }
+
+        /// <summary>As <see cref="CloseAsync"/>, but blocks and waits less: for when the computer shuts down.</summary>
+        internal void CloseNow()
+        {
+            Instance?.CloseNow();
             SaveUISettings();
         }
     }

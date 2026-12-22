@@ -23,13 +23,14 @@ namespace Gambler.Bot.Storage
         public bool Enabled => Provider != StorageProvider.None;
 
         /// <summary>
-        /// Settings from the provider name the settings screen stores. Unknown names fall back to
-        /// SQLite, and SQLite without a connection string uses the default database file.
+        /// Settings from the provider name the settings screen stores. SQLite without a connection
+        /// string uses the default database file. So does a database type the bot does not support
+        /// (see <see cref="IsSupported"/>): its connection string means nothing to SQLite.
         /// </summary>
         public static StorageSettings From(string? providerName, string? connectionString)
         {
             StorageProvider provider = ParseProvider(providerName);
-            if (provider == StorageProvider.Sqlite && string.IsNullOrWhiteSpace(connectionString))
+            if (!IsSupported(providerName) || (provider == StorageProvider.Sqlite && string.IsNullOrWhiteSpace(connectionString)))
                 connectionString = DefaultSqliteConnection;
             return new StorageSettings(provider, connectionString ?? "");
         }
@@ -46,6 +47,13 @@ namespace Gambler.Bot.Storage
             "postgres" or "postgresql" or "npgsql" => StorageProvider.PostgreSql,
             _ => StorageProvider.Sqlite,
         };
+
+        /// <summary>
+        /// Whether the bot can use the stored provider name. MongoDB, which older versions offered but
+        /// never supported, is not. No name at all is SQLite, as it always was.
+        /// </summary>
+        public static bool IsSupported(string? name)
+            => string.IsNullOrWhiteSpace(name) || ParseProvider(name) != StorageProvider.Sqlite || name.Trim().Equals("sqlite", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>A context for this database, with its own type's migrations.</summary>
         public BotContext CreateContext() => Provider switch

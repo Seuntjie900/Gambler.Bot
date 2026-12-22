@@ -43,6 +43,12 @@ namespace Gambler.Bot.Classes
     {
         #region Internal Variables
         private Task RunningTask;
+        // a bet placed by hand that has not come back yet
+        private Task ManualBet = Task.CompletedTask;
+        // stores that were replaced and are still writing what they had queued
+        private Task ClosingStores = Task.CompletedTask;
+        // held while queueing to, or replacing, the store, so nothing goes to a store that just closed
+        private readonly object StoreGate = new object();
         volatile BettingSession ActiveSession;
         private readonly ILogger _Logger;
         List<Common.Events.ErrorEventArgs> ActiveErrors = new List<ErrorEventArgs>();
@@ -313,7 +319,6 @@ namespace Gambler.Bot.Classes
         public event EventHandler OnGameChanged;
         public event EventHandler OnStrategyChanged;
         public event EventHandler<NotificationEventArgs> OnNotification;
-        public event EventHandler<GetConstringPWEventArgs> NeedConstringPassword;
         public event EventHandler<GetConstringPWEventArgs> NeedKeepassPassword;
         public event EventHandler OnStarted;
         public event EventHandler<GenericEventArgs> OnStopped;
@@ -792,7 +797,8 @@ namespace Gambler.Bot.Classes
             if (bet.Guid == LastCountedBetGuid)
                 return false;
             LastCountedBetGuid = bet.Guid;
-            Stats.UpdateStats(bet, bet.IsWin);
+            lock (StoreGate)
+                Stats.UpdateStats(bet, bet.IsWin);
             OnSessionStatsUpdated?.Invoke(this, EventArgs.Empty);
             return true;
         }
@@ -802,8 +808,11 @@ namespace Gambler.Bot.Classes
         /// </summary>
         void SaveStats()
         {
-            if (Stats != null)
-                BetStore.Save(Stats);
+            lock (StoreGate)
+            {
+                if (Stats != null)
+                    BetStore.Save(Stats);
+            }
         }
 
         /// <summary>
@@ -870,6 +879,13 @@ namespace Gambler.Bot.Classes
                 _Logger?.LogWarning("Manual bet ignored: the bot is betting.");
                 return null;
             }
+            Task<Bet> placing = PlaceManualBet(bet);
+            ManualBet = placing;
+            return await placing;
+        }
+
+        async Task<Bet> PlaceManualBet(PlaceBet bet)
+        {
             bet.GUID = Guid.NewGuid().ToString();
             Bet result = await CurrentSite.PlaceBet(bet);
             if (result == null)
@@ -885,7 +901,8 @@ namespace Gambler.Bot.Classes
         void RecordBet(Bet bet)
         {
             // queued: the store writes in the background, so the database never holds up betting
-            BetStore.Save(bet);
+            lock (StoreGate)
+                BetStore.Save(bet);
             MostRecentBet = bet;
             OnSiteBetFinished?.Invoke(CurrentSite, new BetFinisedEventArgs(bet));
         }
@@ -1027,14 +1044,6 @@ namespace Gambler.Bot.Classes
             tmp.EnsureErrorSettings();
             _Logger?.LogInformation("Parsed Personal Settings File");
             this.PersonalSettings = tmp;
-            string pw = "";
-
-            if (tmp.EncryptConstring)
-            {
-                GetConstringPWEventArgs tmpArgs = new GetConstringPWEventArgs();
-                NeedConstringPassword?.Invoke(this,tmpArgs);
-                pw = tmpArgs.Password;
-            }
             if (!string.IsNullOrWhiteSpace(tmp.KeepassDatabase))
             {
                 try
@@ -1051,45 +1060,104 @@ namespace Gambler.Bot.Classes
                     OnSiteNotify?.Invoke(this, new GenericEventArgs { Message="Failed to open KeePass Database." });
                 }
             }
-            OpenStorage(StorageSettings.From(tmp.Provider, tmp.GetConnectionString(pw)));
+            OpenSavedStorage();
             LoadEmailProvider(InstanceViewModel.SettingsDirectory);
+        }
+
+        /// <summary>The password the saved connection string is encrypted with, once the user has given it. Never saved.</summary>
+        public string StoragePassword { get; set; }
+
+        /// <summary>
+        /// True when the saved connection string is encrypted and the password is missing or wrong.
+        /// Set <see cref="StoragePassword"/> and call <see cref="OpenSavedStorage"/> to try again.
+        /// </summary>
+        public bool StorageLocked { get; private set; }
+
+        /// <summary>Opens the database in the personal settings.</summary>
+        public void OpenSavedStorage()
+        {
+            PersonalSettings saved = PersonalSettings;
+            StorageLocked = false;
+            if (!StorageSettings.IsSupported(saved.Provider))
+            {
+                string file = PersonalSettings.DefaultSqlitePath();
+                _Logger?.LogWarning("Bet storage type {DBProvider} is not supported; using SQLite", saved.Provider);
+                OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = $"Bet storage in {saved.Provider} is not supported. Bets are saved in {file} instead." });
+                OpenStorage(StorageSettings.From("SQLite", $"Data Source={file};"));
+                return;
+            }
+            string connection = saved.EncrConnectionString;
+            if (saved.EncryptConstring)
+            {
+                try
+                {
+                    connection = string.IsNullOrEmpty(StoragePassword) ? null : saved.GetConnectionString(StoragePassword);
+                }
+                catch (Exception e) when (e is System.Security.Cryptography.CryptographicException or FormatException)
+                {
+                    _Logger?.LogWarning("The bet storage connection string could not be decrypted: {Error}", e.Message);
+                    connection = null;
+                }
+                if (connection == null)
+                {
+                    StoragePassword = null;
+                    StorageLocked = true;
+                    OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = "Bet storage needs its encryption password. Bets are not saved until it is entered." });
+                    OpenStorage(StorageSettings.From("None", null));
+                    return;
+                }
+            }
+            OpenStorage(StorageSettings.From(saved.Provider, connection));
         }
 
         /// <summary>
         /// Switches to the given database: sets it up, starts a writer for it and registers the
-        /// known sites. Anything the previous writer still had queued is written first. With
-        /// storage off, or if the database cannot be opened, nothing is saved.
+        /// known sites. Until it is ready bets keep going to the previous one, which then writes
+        /// what it still has queued. With storage off, or if the database cannot be opened, nothing
+        /// is saved. Does nothing if that database is already open.
         /// </summary>
         void OpenStorage(StorageSettings settings)
         {
-            IBetStore previous = BetStore;
-            BetStore = NullBetStore.Instance;
-            Storage = null;
-            History = null;
-            _ = CloseStoreAsync(previous);
-            if (!settings.Enabled)
-            {
-                _Logger?.LogInformation("Bet storage is off");
+            if (Storage != null && Storage == settings)
                 return;
-            }
-            try
+            BetWriter writer = null;
+            if (!settings.Enabled)
+                _Logger?.LogInformation("Bet storage is off");
+            else
             {
-                _Logger?.LogInformation("Opening bet storage: {DBProvider}", settings.Provider);
-                settings.Initialise();
-                Storage = settings;
-                History = new BetHistory(settings);
-                var writer = new BetWriter(settings, _Logger);
-                writer.Error += (s, e) => OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = e.Message });
-                BetStore = writer;
+                try
+                {
+                    _Logger?.LogInformation("Opening bet storage: {DBProvider}", settings.Provider);
+                    settings.Initialise();
+                    writer = new BetWriter(settings, _Logger);
+                    writer.Error += (s, e) => OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = e.Message });
+                }
+                catch (Exception e)
+                {
+                    _Logger?.LogError(e, "Could not open bet storage; bets will not be saved.");
+                    OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = "Could not open bet storage; bets will not be saved: " + e.Message });
+                }
+            }
+
+            Storage = writer == null ? null : settings;
+            History = writer == null ? null : new BetHistory(settings);
+            lock (StoreGate)
+            {
+                IBetStore previous = BetStore;
+                BetStore = writer ?? (IBetStore)NullBetStore.Instance;
+                // the session's row id belongs to the previous database: in the new one it could be another
+                // session's. A copy, because the previous writer may still set the id on the original.
+                if (Stats != null)
+                {
+                    Stats = Stats.Snapshot();
+                    Stats.SessionStatsId = 0;
+                }
+                ClosingStores = Task.WhenAll(ClosingStores, CloseStoreAsync(previous));
+            }
+            if (writer != null)
+            {
                 RegisterSites();
                 _Logger?.LogInformation("Bet storage open: {DBProvider}", settings.Provider);
-            }
-            catch (Exception e)
-            {
-                _Logger?.LogError(e, "Could not open bet storage; bets will not be saved.");
-                OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = "Could not open bet storage; bets will not be saved: " + e.Message });
-                Storage = null;
-                History = null;
             }
         }
 
@@ -1105,16 +1173,35 @@ namespace Gambler.Bot.Classes
             }
         }
 
-        /// <summary>Writes everything still queued and closes the database. Call when the app closes.</summary>
-        public async Task CloseStorageAsync()
+        /// <summary>
+        /// Waits for betting to end, then writes everything still queued and closes the database. Call
+        /// when the app closes, after <see cref="StopStrategy"/>. A bet in flight gets
+        /// <paramref name="grace"/> to finish; after that the site is disconnected, so that the session
+        /// ends and its final stats are saved before the database closes. The result of a bet given up
+        /// that way is not known, so it cannot be saved.
+        /// </summary>
+        public async Task CloseStorageAsync(TimeSpan grace, TimeSpan disconnectLimit)
         {
-            // let a running session finish its last bet and stats, so they are queued before the store closes
-            Task running = RunningTask;
-            if (running != null)
-                await Task.WhenAny(running, Task.Delay(TimeSpan.FromSeconds(10)));
-            IBetStore store = BetStore;
-            BetStore = NullBetStore.Instance;
-            await CloseStoreAsync(store);
+            StorageShutdownResult result = await StorageShutdown.RunAsync(
+                Task.WhenAll(RunningTask ?? Task.CompletedTask, ManualBet),
+                Disconnect,
+                SaveStats,
+                CloseAllStoresAsync,
+                grace,
+                disconnectLimit,
+                closeLimit: TimeSpan.FromSeconds(15)).ConfigureAwait(false);
+            if (result != StorageShutdownResult.Clean)
+                _Logger?.LogWarning("Bet storage closed: {Result}", result);
+        }
+
+        Task CloseAllStoresAsync()
+        {
+            lock (StoreGate)
+            {
+                IBetStore store = BetStore;
+                BetStore = NullBetStore.Instance;
+                return Task.WhenAll(ClosingStores, CloseStoreAsync(store));
+            }
         }
 
         /// <summary>Adds the sites the bot knows to the database, if missing.</summary>

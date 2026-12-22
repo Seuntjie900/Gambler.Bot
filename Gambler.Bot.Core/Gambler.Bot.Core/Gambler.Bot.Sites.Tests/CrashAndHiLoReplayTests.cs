@@ -380,6 +380,25 @@ public sealed class CrashAndHiLoReplayTests
     }
 
     [Fact]
+    public async Task BchGames_Crash_DisconnectingDuringTheRound_EndsTheBetSoon()
+    {
+        // no answer to crashWaitForBetFinalization: the round is still running
+        var (site, socket) = await Bch(s => s
+            .On("subscription { crash", Countdown)
+            .On("playCrash", """{"data":{"playCrash":{"id":77,"amount":1000,"autoCashoutAt":2}}}"""));
+        Task<Bet> bet = site.PlaceBet(new PlaceCrashBet(2, 0.00001m));
+        for (int i = 0; i < 100 && socket.SentTo("crashWaitForBetFinalization").Count == 0; i++)
+            await Task.Delay(50);
+        Assert.Single(socket.SentTo("crashWaitForBetFinalization"));
+        Assert.False(bet.IsCompleted);
+
+        site.Disconnect();
+
+        Assert.Null(await bet.WaitAsync(TimeSpan.FromSeconds(8)));
+        Assert.Contains("result unknown", Assert.Single(errors).Message);
+    }
+
+    [Fact]
     public async Task BchGames_Crash_NoBalance_IsNotTriedAgain()
     {
         var (site, socket) = await Bch(s => s

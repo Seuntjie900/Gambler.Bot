@@ -15,10 +15,30 @@ namespace Gambler.Bot.Storage.Tests
         [InlineData("None", StorageProvider.None)]
         [InlineData(" none ", StorageProvider.None)]
         [InlineData(null, StorageProvider.Sqlite)]
-        [InlineData("MongoDB", StorageProvider.Sqlite)]
+        [InlineData("MongoDB", StorageProvider.Sqlite)] // not supported: see IsSupported
         public void ParseProvider_AcceptsEverySpellingTheSettingsScreenSaved(string? name, StorageProvider expected)
         {
             Assert.Equal(expected, StorageSettings.ParseProvider(name));
+        }
+
+        [Theory]
+        [InlineData("SQLite", true)]
+        [InlineData(null, true)]
+        [InlineData("", true)]
+        [InlineData("PostGres", true)]
+        [InlineData("None", true)]
+        [InlineData("MongoDB", false)]
+        public void IsSupported_KnowsWhatTheBotCanOpen(string? name, bool expected)
+        {
+            Assert.Equal(expected, StorageSettings.IsSupported(name));
+        }
+
+        [Fact]
+        public void AnUnsupportedType_NeverHandsItsConnectionStringToSqlite()
+        {
+            var settings = StorageSettings.From("MongoDB", "Data Source=mongo.example;Initial Catalog=bets");
+
+            Assert.Equal(StorageSettings.Default, settings);
         }
 
         [Theory]

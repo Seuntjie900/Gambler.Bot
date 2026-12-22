@@ -77,6 +77,8 @@ namespace Gambler.Bot.Core.Sites
         protected override void _Disconnect()
         {
             isec = false;
+            // a bet waiting for its round to end would otherwise wait out its ten minutes
+            betResult?.TrySetException(new InvalidOperationException("Disconnected before the round ended."));
             Sock?.Dispose();
             ChatSock?.Dispose();
             Sock = null;

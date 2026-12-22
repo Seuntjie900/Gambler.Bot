@@ -23,7 +23,7 @@
 
         </ComboBox>
         <TextBlock Grid.Column="0" Grid.Row="1" Text="{DynamicResource Localization.AppSettings.EncryptionPassword}" Margin="5"/>
-        <TextBox  Margin="5" Grid.Column="1" Grid.Row="1" Text="{Binding Password}" />
+        <TextBox  Margin="5" Grid.Column="1" Grid.Row="1" Text="{Binding Password}" PasswordChar="*" />
         <TextBlock Margin="5" Grid.Column="0" Grid.Row="2" Grid.ColumnSpan="2" TextWrapping="Wrap" Text="{DynamicResource Localization.AppSettings.EncryptionPasswordDesc}" />
         <ContentControl  Margin="5" Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="3" Content="{Binding DBVM}"/>
     </Grid>

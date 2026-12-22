@@ -50,7 +50,6 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         }
 
         this.AttachedToVisualTree += OnAttachedToVisualTree;
-        this.DetachedFromVisualTree += OnDetachedFromVisualTree;
 
     }
 
@@ -227,24 +226,6 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
     {
         parentWindow = this.FindAncestorOfType<Window>();
         this.notificationManager = new WindowNotificationManager(TopLevel.GetTopLevel(this));
-        if (parentWindow != null)
-        {
-            parentWindow.Closing += OnWindowClosing;
-        }
-    }
-
-    private void OnDetachedFromVisualTree(object sender, VisualTreeAttachmentEventArgs e)
-    {
-        if (parentWindow != null)
-        {
-            parentWindow.Closing -= OnWindowClosing;
-        }
-    }
-
-    private void OnWindowClosing(object sender, System.ComponentModel.CancelEventArgs e)
-    {
-        // Handle window closing logic here
-        ViewModel.OnClosing();
     }
 
     private void OnMenuItemClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

@@ -1057,12 +1057,42 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             //do all of this async to the gui somewhow?
         }
 
-        public void OnClosing()
+        /// <summary>
+        /// Ends betting, saves everything and releases the site and browser. The UI thread stays free
+        /// meanwhile: in browser mode the result of the bet in flight arrives on it.
+        /// </summary>
+        public async Task CloseAsync()
         {
             botIns.StopStrategy("Application Closing");
-            // write the bets still queued before the app goes; a slow database gets 15 seconds
-            if (!Task.Run(botIns.CloseStorageAsync).Wait(TimeSpan.FromSeconds(15)))
-                _logger.LogWarning("Bet storage did not finish writing before the app closed.");
+            try
+            {
+                await botIns.CloseStorageAsync(grace: TimeSpan.FromSeconds(10), disconnectLimit: TimeSpan.FromSeconds(10));
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Closing bet storage failed");
+            }
+            ReleaseAndSaveSettings();
+        }
+
+        /// <summary>As <see cref="CloseAsync"/>, but blocks and waits less: for when the computer shuts down.</summary>
+        public void CloseNow()
+        {
+            botIns.StopStrategy("Application Closing");
+            try
+            {
+                if (!Task.Run(() => botIns.CloseStorageAsync(grace: TimeSpan.FromSeconds(1), disconnectLimit: TimeSpan.FromSeconds(2))).Wait(TimeSpan.FromSeconds(20)))
+                    _logger.LogWarning("Bet storage did not finish writing before the app closed.");
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Closing bet storage failed");
+            }
+            ReleaseAndSaveSettings();
+        }
+
+        void ReleaseAndSaveSettings()
+        {
             botIns.Disconnect();
             siteClientFactory?.Dispose();
             BypassSession?.Dispose();
@@ -1087,11 +1117,26 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
                 botIns.SavePersonalSettings(PersonalSettingsFile);
             }
             botIns.LoadPersonalSettings(PersonalSettingsFile);
+            _ = UnlockStorage();
             LoadSettings("default");
             this.RaisePropertyChanged(nameof(Currencies));
             this.RaisePropertyChanged(nameof(Games));
             this.RaisePropertyChanged(nameof(CurrentCurrency));
             this.RaisePropertyChanged(nameof(CurrentGame));
+        }
+
+        /// <summary>Asks for the password of an encrypted storage connection string until it opens or the user cancels.</summary>
+        async Task UnlockStorage()
+        {
+            while (botIns.StorageLocked)
+            {
+                var question = new ReadEventArgs { Prompt = "Bet storage encryption password", DataType = 4, btnoktext = "Ok", btncanceltext = "Cancel" };
+                await Read(question);
+                if (question.Result is not string password || password.Length == 0)
+                    return;
+                botIns.StoragePassword = password;
+                botIns.OpenSavedStorage();
+            }
         }
 
         public AdvancedViewModel AdvancedSettingsVM { get; set; }// = new AdvancedViewModel();
@@ -1465,7 +1510,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         public async Task OpenSettingsCommand()
         {
             GlobalSettingsViewModel settingsControl = ViewModelFactory.Current.Create<GlobalSettingsViewModel>();
-            settingsControl.SetSettings(botIns.PersonalSettings);
+            settingsControl.SetSettings(botIns.PersonalSettings, botIns.StoragePassword);
             settingsControl.SettingsSaved += GlobalSettingsViewModel_SettingsSaved;
             await ShowSettings.Handle(settingsControl);
         }
@@ -1483,7 +1528,9 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         private void GlobalSettingsViewModel_SettingsSaved(object? sender, EventArgs e)
         {
-            BotInstance.PersonalSettings = (sender as GlobalSettingsViewModel).Settings;
+            var saved = (GlobalSettingsViewModel)sender;
+            BotInstance.PersonalSettings = saved.Settings;
+            BotInstance.StoragePassword = saved.Storage.SavedPassword;
             BotInstance.SavePersonalSettings(PersonalSettingsFile);
             BotInstance.LoadPersonalSettings(PersonalSettingsFile);
         }

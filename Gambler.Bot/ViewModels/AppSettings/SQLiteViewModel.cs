@@ -1,5 +1,6 @@
 ﻿using Avalonia.Interactivity;
 using Gambler.Bot.Classes;
+using Gambler.Bot.Storage;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using System;
@@ -13,34 +14,35 @@ namespace Gambler.Bot.ViewModels.AppSettings
 {
     public class SQLiteViewModel: ViewModelBase, iDatabaseForm
     {
-        public bool Portable { get; set; }
-        private string fileName = "Gambler.Bot.db";
+        private ConnectionForm form;
 
         public string FileName
         {
-            get { return fileName; }
-            set { fileName = value; this.RaisePropertyChanged(); }
+            get { return form.Fields.Database; }
+            set { form.Fields = form.Fields with { Database = value }; this.RaisePropertyChanged(); }
         }
 
         public SQLiteViewModel(ILogger logger):base(logger)
         {
-            FileName = PersonalSettings.DefaultSqlitePath();
+            Load(null);
         }
 
-        public string ConnectionString()
+        public void Load(string savedConnection)
         {
-            return $"Data Source={FileName}";
+            form = new ConnectionForm(StorageProvider.Sqlite, savedConnection, new ConnectionFields(Database: PersonalSettings.DefaultSqlitePath()));
+            this.RaisePropertyChanged(nameof(FileName));
         }
+
+        public bool Changed => form.Changed;
+
+        public string ConnectionString() => form.ConnectionString();
 
         public string Provider()
         {
             return "SQLite";
         }
 
-        public bool Validate()
-        {
-            return FileName != null;
-        }
+        public string Validate() => form.Validate();
 
         private void SelectFile(object sender, RoutedEventArgs e)
         {
