@@ -16,9 +16,7 @@
 #
 # Required repository secrets:
 #   NUGET_API_KEY            nuget.org API key with push rights for Gambler.Bot.*
-#   AVALONIA_FEED_USERNAME   Avalonia Accelerate NuGet feed username
-#   AVALONIA_FEED_PASSWORD   Avalonia Accelerate NuGet feed password / token
-#   AVALONIA_LICENSE_KEY     Avalonia Accelerate licence key (MSBuild property AvaAcc)
+#   AVALONIA_LICENSE_KEY     Avalonia Accelerate licence key (the old pipeline's AvaAcc)
 #   ACTIPRO_LICENSEE         Actipro licensee name
 #   ACTIPRO_LICENSE_KEY      Actipro licence key
 
@@ -168,10 +166,6 @@ jobs:
           dotnet-version: |
             8.0.x
             9.0.x
-
-      - name: Avalonia Accelerate feed credentials
-        shell: pwsh
-        run: dotnet nuget update source avalonia-accelerate --configfile nuget.config --username "${{ secrets.AVALONIA_FEED_USERNAME }}" --password "${{ secrets.AVALONIA_FEED_PASSWORD }}" --store-password-in-clear-text
 
       - name: Inject Actipro licence
         shell: pwsh
