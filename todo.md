@@ -25,7 +25,7 @@
 
 ### Windows
 - [x] *settings import/export
-- [ ] additional charts (streak occurance? roll distrobution? win/loss ratio? )
+- [x] additional charts (streak occurance? roll distrobution? win/loss ratio? )
 - [x] *roll verifier
 - [x] *bet history
 
