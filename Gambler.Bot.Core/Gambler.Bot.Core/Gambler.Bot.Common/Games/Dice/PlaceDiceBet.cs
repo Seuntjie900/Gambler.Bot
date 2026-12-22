@@ -23,7 +23,7 @@ namespace Gambler.Bot.Common.Games.Dice
             this.Amount = Amount;
             this.High = High;
             this.Chance = Chance;
-            GUID = GUID;
+            GUID = Guid;
             Game = Games.Dice;
         }
         public PlaceDiceBet(decimal Amount, bool High, decimal Chance)
