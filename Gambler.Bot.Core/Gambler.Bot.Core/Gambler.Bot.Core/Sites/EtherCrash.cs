@@ -344,6 +344,7 @@ namespace Gambler.Bot.Core.Sites
                     {
                         TotalAmount = (decimal)LastBet.Amount,
                         Profit = cashedout ? LastBet.Payout * LastBet.Amount - LastBet.Amount : -(decimal)LastBet.Amount,
+                        IsWin = cashedout,
                         Currency = CurrentCurrency,
                         DateValue = DateTime.Now,
                         BetID = GameId != "" ? GameId : Guid.NewGuid().ToString(),
