@@ -23,7 +23,11 @@ namespace Gambler.Bot.ViewModels.Common
         int ChartItems = 0;
         decimal ChartProfit = 0;
         bool enabled = true;
+        bool frozen;
+        /// <summary>Points added while frozen, shown when the chart resumes.</summary>
+        List<SimpleDataPoint> pending = new();
 
+        /// <summary>Whether the chart is used at all. Freezing leaves this alone.</summary>
         public bool Enabled
         {
             get => enabled;
@@ -61,17 +65,7 @@ namespace Gambler.Bot.ViewModels.Common
             {
                 if (UiThread.Redirect(() => AddPoint(BetProfit, win)))
                     return;
-                {
-                    ChartProfit += BetProfit;
-                    DataPoints.Add(new SimpleDataPoint(ChartItems++, (double)ChartProfit, win));
-                    //profitChart.AddPoint(ChartItems++, (double)Profit);
-                    while(DataPoints.Count > (MaxItems > 0 ? MaxItems : UISettings.Settings.ChartBets))
-                    {
-                        DataPoints.RemoveRangeAt(
-                            0,
-                            (DataPoints.Count - (MaxItems > 0 ? MaxItems : UISettings.Settings.ChartBets)) + 1);
-                    }
-                }
+                Add(new List<SimpleDataPoint> { new SimpleDataPoint(ChartItems++, (double)(ChartProfit += BetProfit), win) });
             }
         }
 
@@ -85,16 +79,25 @@ namespace Gambler.Bot.ViewModels.Common
                             await AddRange(points);
                         });
             else
+                Add(points.Select(m => new SimpleDataPoint(ChartItems++, (double)(ChartProfit += m), m > 0)).ToList());
+        }
+
+        int MaxPoints => MaxItems > 0 ? MaxItems : UISettings.Settings.ChartBets;
+
+        /// <summary>Shows the points, or while frozen, keeps them for when the chart resumes.</summary>
+        void Add(List<SimpleDataPoint> points)
+        {
+            if(frozen)
             {
-                DataPoints.AddRange(
-                    points.Select(m => new SimpleDataPoint(ChartItems++, (double)(ChartProfit += m), m > 0)).ToList());
-                while(DataPoints.Count > (MaxItems > 0 ? MaxItems : UISettings.Settings.ChartBets))
-                {
-                    DataPoints.RemoveRangeAt(
-                        0,
-                        (DataPoints.Count - (MaxItems > 0 ? MaxItems : UISettings.Settings.ChartBets)) + 1);
-                }
+                pending.AddRange(points);
+                // older ones would be trimmed on resuming anyway
+                if(pending.Count > MaxPoints)
+                    pending.RemoveRange(0, pending.Count - Math.Max(0, MaxPoints));
+                return;
             }
+            DataPoints.AddRange(points);
+            if(DataPoints.Count > MaxPoints)
+                DataPoints.RemoveRangeAt(0, DataPoints.Count - Math.Max(0, MaxPoints));
         }
 
         public ICommand ResetCommand { get; }
@@ -106,6 +109,7 @@ namespace Gambler.Bot.ViewModels.Common
             ChartProfit = 0;
             ChartItems = 0;
             DataPoints.Clear();
+            pending.Clear();
             Enabled = OriginalEnabled;
         }
 
@@ -114,11 +118,14 @@ namespace Gambler.Bot.ViewModels.Common
 
         private void ToggleFreeze()
         {
-            Enabled = !Enabled;
-            if(Enabled)
-                FreezeText = "Freeze";
-            else
-                FreezeText = "Resume";
+            frozen = !frozen;
+            FreezeText = frozen ? "Resume" : "Freeze";
+            if(!frozen && pending.Count > 0)
+            {
+                var points = pending;
+                pending = new();
+                Add(points);
+            }
         }
     }
 

@@ -17,12 +17,10 @@ namespace Gambler.Bot.Classes.Charts
         }
         public void RemoveRangeAt(int startingIndex, int count)
         {
-            var removedItems = new List<SimpleDataPoint>(count);
-            for (int i = 0; i < count; i++)
-            {
-                removedItems.Add(Items[startingIndex]);
-                Items.RemoveAt(startingIndex);
-            }
+            // all at once: one by one moves every later point each time
+            var points = (List<SimpleDataPoint>)Items;
+            var removedItems = points.GetRange(startingIndex, count);
+            points.RemoveRange(startingIndex, count);
             if (count > 0)
                 OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, removedItems, startingIndex));
         }

@@ -88,6 +88,10 @@ namespace Gambler.Bot.ViewModels.Common
         readonly RealTimeDataCollection rollBins = new();
         readonly long[] rollCounts = new long[RollBins];
 
+        /// <summary>Points not on the charts yet, in <see cref="AllCollections"/> order. They collect here while
+        /// frozen, so the charts have nothing to draw until they resume.</summary>
+        readonly List<SimpleDataPoint>[] pending = NewBuffers();
+
         // Running state, kept up to date even while the chart is frozen.
         long betCount;
         decimal profit;
@@ -217,14 +221,29 @@ namespace Gambler.Bot.ViewModels.Common
 
         /// <summary>The selected chart.</summary>
         public BetChart Current { get; private set; }
+        /// <summary>Where the last dice roll shown on the charts wins.</summary>
+        WinZone shownZone;
         /// <summary>Where a dice roll wins. Only set on the roll distribution.</summary>
         public WinZone WinZone { get; private set; }
 
         bool enabled = true;
+        /// <summary>False while frozen: bets are still recorded, but only shown once this is true again.</summary>
         public bool Enabled
         {
             get => enabled;
-            set { enabled = value; this.RaisePropertyChanged(); }
+            set
+            {
+                if (enabled == value)
+                    return;
+                enabled = value;
+                if (enabled)
+                {
+                    ShowPending();
+                    ShowRolls();
+                    ShowZone();
+                }
+                this.RaisePropertyChanged();
+            }
         }
 
         string freezeText = "Freeze";
@@ -239,15 +258,22 @@ namespace Gambler.Bot.ViewModels.Common
 
         #endregion
 
-        void UpdateWinZone()
+        /// <summary>Moves the win zone to where the last dice bet wins.</summary>
+        void ShowZone()
         {
-            WinZone zone = null;
-            if (selectedChart?.Type == LiveChartType.RollDistribution && lastChance >= 0)
+            shownZone = null;
+            if (lastChance >= 0)
             {
                 double max = (double)(lastMaxRoll > 0 ? lastMaxRoll : 99.99m);
                 double chance = (double)lastChance;
-                zone = lastHigh ? new WinZone(max - chance, max) : new WinZone(0, chance);
+                shownZone = lastHigh ? new WinZone(max - chance, max) : new WinZone(0, chance);
             }
+            UpdateWinZone();
+        }
+
+        void UpdateWinZone()
+        {
+            var zone = selectedChart?.Type == LiveChartType.RollDistribution ? shownZone : null;
             if (zone == WinZone)
                 return;
             WinZone = zone;
@@ -274,7 +300,8 @@ namespace Gambler.Bot.ViewModels.Common
                 : new ChartBet(bet.Profit, bet.TotalAmount, bet.IsWin, bet.Edge, false, 0, 0, false, seconds);
         }
 
-        /// <summary>Adds a finished bet to every chart. Safe to call from any thread.</summary>
+        /// <summary>Adds a finished bet to every chart, or while frozen, keeps it for when they resume.
+        /// Safe to call from any thread.</summary>
         /// <param name="maxRoll">The site's dice max roll, used to shade the win zone on the roll distribution.</param>
         public void AddBet(Bet bet, decimal? maxRoll = null)
         {
@@ -283,12 +310,25 @@ namespace Gambler.Bot.ViewModels.Common
             if (UiThread.Redirect(() => AddBet(bet, maxRoll)))
                 return;
 
-            var buffers = NewBuffers();
-            bool zoneChanged = Process(ChartBet.From(bet, clock.Elapsed.TotalSeconds), maxRoll, Enabled ? buffers : null);
+            bool zoneChanged = Process(ChartBet.From(bet, clock.Elapsed.TotalSeconds), maxRoll, pending);
+            if (!Enabled)
+            {
+                TrimPending();
+                return;
+            }
+            ShowPending();
+            if (zoneChanged)
+                ShowZone();
+        }
+
+        /// <summary>Puts the pending points on the charts.</summary>
+        void ShowPending()
+        {
+            var buffers = pending.ToArray();
+            for (int i = 0; i < pending.Length; i++)
+                pending[i] = new List<SimpleDataPoint>();
             buffers[7] = Bars(buffers[7]);
             Flush(buffers);
-            if (zoneChanged)
-                UpdateWinZone();
             Trim();
         }
 
@@ -310,7 +350,7 @@ namespace Gambler.Bot.ViewModels.Common
             buffers[7] = Bars(buffers[7]);
             Flush(buffers);
             ShowRolls();
-            UpdateWinZone();
+            ShowZone();
         }
 
         RealTimeDataCollection[] AllCollections => new[]
@@ -331,7 +371,7 @@ namespace Gambler.Bot.ViewModels.Common
         }
 
         /// <summary>
-        /// Updates the running state with one bet and, when <paramref name="output"/> is given, adds its points
+        /// Updates the running state with one bet and adds its points to <paramref name="output"/>
         /// (in <see cref="AllCollections"/> order). Returns true when the dice win zone changed.
         /// </summary>
         bool Process(in ChartBet bet, decimal? maxRoll, List<SimpleDataPoint>[] output)
@@ -365,7 +405,7 @@ namespace Gambler.Bot.ViewModels.Common
 
                 int bin = Math.Clamp((int)Math.Floor((double)bet.Roll), 0, RollBins - 1);
                 rollCounts[bin]++;
-                if (IsLive)
+                if (IsLive && Enabled)
                     rollBins[bin] = new SimpleDataPoint(bin, rollCounts[bin], false);
 
                 zoneChanged = bet.Chance != lastChance || bet.High != lastHigh || (maxRoll ?? lastMaxRoll) != lastMaxRoll;
@@ -378,9 +418,6 @@ namespace Gambler.Bot.ViewModels.Common
             recentTimes.Enqueue(bet.Seconds);
             while (recentTimes.Count > SpeedWindow)
                 recentTimes.Dequeue();
-
-            if (output == null)
-                return zoneChanged;
 
             output[0].Add(new SimpleDataPoint(x, (double)profit, win));
             output[1].Add(new SimpleDataPoint(x, (double)bet.Amount, win));
@@ -437,7 +474,7 @@ namespace Gambler.Bot.ViewModels.Common
         /// <summary>
         /// Turns each streak into the top of a bar: a point on both sides of its bet, halfway to the next one.
         /// </summary>
-        List<SimpleDataPoint> Bars(List<SimpleDataPoint> points)
+        static List<SimpleDataPoint> Bars(List<SimpleDataPoint> points)
         {
             var bars = new List<SimpleDataPoint>(points.Count * 2);
             for (int i = 0; i < points.Count; i++)
@@ -445,12 +482,6 @@ namespace Gambler.Bot.ViewModels.Common
                 var p = points[i];
                 double left = i > 0 ? (points[i - 1].Argument + p.Argument) / 2 : p.Argument - 0.5;
                 double right = i < points.Count - 1 ? (p.Argument + points[i + 1].Argument) / 2 : p.Argument + 0.5;
-                // bets skipped while the chart was frozen: leave a gap
-                if (i == 0 && streakPoints.Count > 0 && streakPoints[^1].Argument < left)
-                {
-                    bars.Add(new SimpleDataPoint(streakPoints[^1].Argument, 0, false, p.Bet));
-                    bars.Add(new SimpleDataPoint(left, 0, false, p.Bet));
-                }
                 bars.Add(new SimpleDataPoint(left, p.Value, p.Win, p.Bet));
                 bars.Add(new SimpleDataPoint(right, p.Value, p.Win, p.Bet));
             }
@@ -469,20 +500,32 @@ namespace Gambler.Bot.ViewModels.Common
 
         void Trim()
         {
-            if (!IsLive)
-                return;
-            int max = UISettings.Settings.ChartBets;
-            if (max <= 0)
-                return;
-            double cutoff = betCount - 1 - max;
             foreach (var points in AllCollections)
             {
-                int remove = 0;
-                while (remove < points.Count && points[remove].Bet <= cutoff)
-                    remove++;
+                int remove = CountTooOld(points);
                 if (remove > 0)
                     points.RemoveRangeAt(0, remove);
             }
+        }
+
+        /// <summary>Drops pending points that would be trimmed anyway, so a long freeze doesn't pile them up.</summary>
+        void TrimPending()
+        {
+            foreach (var points in pending)
+                points.RemoveRange(0, CountTooOld(points));
+        }
+
+        /// <summary>How many points at the start are from before the last bets the chart is set to show.</summary>
+        int CountTooOld(IList<SimpleDataPoint> points)
+        {
+            int max = UISettings.Settings.ChartBets;
+            if (!IsLive || max <= 0)
+                return 0;
+            double cutoff = betCount - 1 - max;
+            int count = 0;
+            while (count < points.Count && points[count].Bet <= cutoff)
+                count++;
+            return count;
         }
 
         public void Reset()
@@ -499,9 +542,11 @@ namespace Gambler.Bot.ViewModels.Common
             lastMaxRoll = -1;
             foreach (var points in AllCollections)
                 points.Clear();
+            foreach (var points in pending)
+                points.Clear();
             Array.Clear(rollCounts);
             ShowRolls();
-            UpdateWinZone();
+            ShowZone();
         }
 
         void ToggleFreeze()
