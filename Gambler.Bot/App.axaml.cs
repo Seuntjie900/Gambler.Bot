@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Gambler.Bot.Classes;
 using Gambler.Bot.ViewModels;
 using Gambler.Bot.Views;
@@ -19,6 +20,9 @@ namespace Gambler.Bot
     public partial class App : Application
     {
         public IServiceProvider ServiceProvider { get; private set; }
+
+        /// <summary>Raised when the main window is shown, and has been loaded and drawn.</summary>
+        public static event Action? Ready;
 
         public override void Initialize()
         {
@@ -72,6 +76,8 @@ namespace Gambler.Bot
             {
                 //var logger = ServiceProvider.GetService<ILogger<MainWindowViewModel>>();
                 desktop.MainWindow = new MainWindow { DataContext = ViewModelFactory.Current.Create<MainWindowViewModel>(), };
+                // the priority is below that of loading and drawing the window, so this comes after those
+                desktop.MainWindow.Opened += (_, _) => Dispatcher.UIThread.Post(() => Ready?.Invoke(), DispatcherPriority.Background);
                 desktop.Exit += (_, _) => AppUpdater.OnAppExit();
             } else if(ApplicationLifetime is ISingleViewApplicationLifetime singleViewPlatform)
             {

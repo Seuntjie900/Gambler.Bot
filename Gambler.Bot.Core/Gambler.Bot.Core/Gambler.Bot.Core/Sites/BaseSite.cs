@@ -20,6 +20,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
@@ -203,6 +204,7 @@ namespace Gambler.Bot.Core.Sites
                         siteurl = SiteURL,
                         tipusingname = TipUsingName,
                         Currencies = CopyHelper.CreateCopy(Currencies.GetType(), Currencies) as string[],
+                        Games = SupportedGames.Select(game => game.ToString()).ToArray(),
                         NonceBased = NonceBased,
                         GameSettings = new Dictionary<string, IGameConfig>(),
                         canbank =AutoBank

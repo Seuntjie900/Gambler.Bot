@@ -42,6 +42,16 @@ namespace Gambler.Bot.Storage.Tests
             Assert.Equal(StorageSettings.Default, settings);
         }
 
+        [Fact]
+        public void WarmUp_WorksAndLeavesNoDatabaseFile()
+        {
+            string[] before = Directory.GetFiles(Environment.CurrentDirectory);
+
+            StorageSettings.WarmUp();
+
+            Assert.Equal(before, Directory.GetFiles(Environment.CurrentDirectory));
+        }
+
         [Theory]
         [InlineData(null)]
         [InlineData("")]

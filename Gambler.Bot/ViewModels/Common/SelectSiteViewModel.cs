@@ -79,7 +79,6 @@ namespace Gambler.Bot.ViewModels.Common
         public AvaSitesList(SitesList site)
         {
             Site = site;
-            image = new Bitmap(AssetLoader.Open(new Uri($"avares://Gambler.Bot/Assets/Images/Sites/{Site.Name.ToLower()}.png")));
             Currencies = site.Currencies.Select(x => new AvaCurrency (x)).ToList();
             Games = site.SupportedGames.Select(x => new AvaGame(x.ToString())).ToList();
         }
@@ -90,7 +89,8 @@ namespace Gambler.Bot.ViewModels.Common
 
         public Bitmap Image
         {
-            get { return image; }
+            // loaded when first shown: the list is not, if the user already chose a site
+            get { return image ??= new Bitmap(AssetLoader.Open(new Uri($"avares://Gambler.Bot/Assets/Images/Sites/{Site.Name.ToLower()}.png"))); }
             set { image = value; }
         }
         public List<AvaCurrency> Currencies { get; set; }
@@ -100,8 +100,18 @@ namespace Gambler.Bot.ViewModels.Common
     }
     static class SvgAsset
     {
-        /// <summary>The app's own SVG image, or null if there is none by that name.</summary>
+        // most sites have the same currencies and games
+        static readonly Dictionary<string, SvgImage?> loaded = new();
+
+        /// <summary>The app's own SVG image, or null if there is none by that name. Only for the UI thread.</summary>
         public static SvgImage? Load(string uri)
+        {
+            if (!loaded.TryGetValue(uri, out SvgImage? image))
+                loaded[uri] = image = Read(uri);
+            return image;
+        }
+
+        static SvgImage? Read(string uri)
         {
             var image = new Uri(uri);
             if (!AssetLoader.Exists(image))
@@ -115,9 +125,6 @@ namespace Gambler.Bot.ViewModels.Common
         public AvaCurrency(string currency)
         {
             Currency = currency;
-
-            Svg = SvgAsset.Load($"avares://Gambler.Bot/Assets/Images/Currencies/{Currency.ToLower()}.svg");
-            
         }
         
     
@@ -128,8 +135,8 @@ namespace Gambler.Bot.ViewModels.Common
             set; 
         }
 
-        SvgImage? Svg;
-        public IImage? Icon => Svg;
+        // loaded when first shown
+        public IImage? Icon => SvgAsset.Load($"avares://Gambler.Bot/Assets/Images/Currencies/{Currency.ToLower()}.svg");
         string INamedIcon.Name => Currency;
     }
     public class AvaGame : INamedIcon
@@ -137,14 +144,11 @@ namespace Gambler.Bot.ViewModels.Common
         public AvaGame(string game)
         {
             Game = game;
-            //Image = $"Assets/Images/Games/{Game.ToLower()}.svg";
-
-            Svg = SvgAsset.Load($"avares://Gambler.Bot/Assets/Images/Games/{Game.ToLower()}.svg");
         }
 
-        SvgImage? Svg; 
         public string Game { get; set; }
-        public IImage? Icon => Svg;
+        // loaded when first shown
+        public IImage? Icon => SvgAsset.Load($"avares://Gambler.Bot/Assets/Images/Games/{Game.ToLower()}.svg");
         string INamedIcon.Name => Game;
     }
 }

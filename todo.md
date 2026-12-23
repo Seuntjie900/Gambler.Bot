@@ -57,11 +57,11 @@
 - [X] Enable chart animation for normal bets but disable for simulation
 - [ ] Bet history for other kinds of bets
 - [ ] Chart labels
-- [ ] Update .NET and Avalonia
+- [x] Update .NET and Avalonia
 - [x] Test feasibility of removing Actipro. (paid package removed, the free theme stays)
 - [x] Block app and show update progress if user selected to upgrade immediately
 - [x] Give option to download update and update on close
-- [ ] freeze chart shoulkd only prevent rendering
+- [x] freeze chart shoulkd only prevent rendering
 
 ### Sites
 - [x] *wolfbet

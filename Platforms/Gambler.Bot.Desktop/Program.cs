@@ -1,5 +1,6 @@
 using Avalonia;
 using ReactiveUI.Avalonia;
+using Gambler.Bot.Storage;
 using Gambler.Bot.ViewModels.Common;
 using Serilog;
 using System;
@@ -18,6 +19,9 @@ class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // before anything else, so it is there at once
+        SplashScreen.Show(args);
+
         // Initialise Serilog first so the global exception handlers below can write
         // to the log file even when the crash occurs before Avalonia is initialised.
         Log.Logger = new LoggerConfiguration()
@@ -60,11 +64,15 @@ class Program
                 .SetAutoApplyOnStartup(!VelopackLocator.CreateDefaultForPlatform().IsPortable)
                 .Run();
             Log.Logger.Information("App starting");
+            // Setting up the database code takes a while: do it while Avalonia starts, instead of after
+            _ = Task.Run(StorageSettings.WarmUp);
+            App.Ready += SplashScreen.Close;
             // Now it's time to run Avalonia
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
         catch (Exception ex)
         {
+            SplashScreen.Close();
             string message = "Unhandled exception: " + ex.ToString();
             Log.Logger.Fatal(ex, "Unhandled exception in Main");
             Log.CloseAndFlush();

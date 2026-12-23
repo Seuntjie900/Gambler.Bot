@@ -92,6 +92,18 @@ namespace Gambler.Bot.Storage
         }
 
         /// <summary>
+        /// Prepares what Entity Framework only sets up once per run, so that opening the database is quicker
+        /// afterwards. Uses an empty database in memory, never the user's. Can run on any thread.
+        /// </summary>
+        public static void WarmUp()
+        {
+            using var db = new BotContext(new StorageSettings(StorageProvider.Sqlite, "Data Source=:memory:"));
+            db.Database.OpenConnection();
+            db.Database.GetPendingMigrations();
+            _ = db.Model;
+        }
+
+        /// <summary>
         /// One-time database setup: applies migrations and, for SQLite, switches the file to
         /// write-ahead logging. WAL lets the bet history and charts read while bets are written,
         /// and commits without rewriting a rollback journal file each time.

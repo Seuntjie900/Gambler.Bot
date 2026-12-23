@@ -12,8 +12,13 @@
     <UserSecretsId>ef5be181-7c33-4a6b-8d07-0b8cd94b8d6c</UserSecretsId>
     <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
+  <!-- Releases are compiled ahead of time, which makes them larger but start much faster. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
   <ItemGroup>
     <Content Include="app.ico" />
+    <EmbeddedResource Include="..\..\Gambler.Bot\Assets\Images\logo3.png" LogicalName="splash.png" />
   </ItemGroup>
   <ItemGroup>
     <AvaloniaUILicenseKey Include="$(AvaAcc)" />
