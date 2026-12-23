@@ -8,8 +8,8 @@
              xmlns:common="using:Gambler.Bot.ViewModels"
              xmlns:commonViews="using:Gambler.Bot.Views"
              x:DataType="vm:TwistLiveBetViewModel"
-             xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity;assembly=Avalonia.Xaml.Interactivity"
-             xmlns:ia="clr-namespace:Avalonia.Xaml.Interactions.Core;assembly=Avalonia.Xaml.Interactions"
+             xmlns:i="using:Avalonia.Xaml.Interactivity"
+             xmlns:ia="using:Avalonia.Xaml.Interactions.Core"
              xmlns:converters="using:Gambler.Bot.Converters"
              xmlns:games="using:Bot.Common.Games"
              >

@@ -1,4 +1,4 @@
-using ActiproSoftware.UI.Avalonia.Controls;
+using Gambler.Bot.Classes;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;

@@ -87,10 +87,10 @@ public sealed class LiveFindingsReplayTests
     const string TargetIssue = """{"origin":"number","code":"too_small","minimum":0.01,"path":["game_params","target"],"message":"Too small: expected number to be >=0.01"}""";
 
     [Theory]
-    [InlineData("[" + AmountIssue + "]", 0, ErrorType.BetTooLow, "Amount must be at least 0.10")]
-    [InlineData("[" + TargetIssue + "," + AmountIssue + "]", 0, ErrorType.InvalidBet, "Too small: expected number to be >=0.01. Amount must be at least 0.10")]
-    [InlineData("Bad request", 5, ErrorType.BalanceTooLow, "more than your balance")]
-    [InlineData("Bad request", 0, ErrorType.InvalidBet, "Bad request")]
+    [DecimalData("[" + AmountIssue + "]", 0, ErrorType.BetTooLow, "Amount must be at least 0.10")]
+    [DecimalData("[" + TargetIssue + "," + AmountIssue + "]", 0, ErrorType.InvalidBet, "Too small: expected number to be >=0.01. Amount must be at least 0.10")]
+    [DecimalData("Bad request", 5, ErrorType.BalanceTooLow, "more than your balance")]
+    [DecimalData("Bad request", 0, ErrorType.InvalidBet, "Bad request")]
     public async Task Frogbet_Refusals_SayWhatIsWrong(string answer, int amount, ErrorType type, string message)
     {
         client.On(HttpMethod.Post, "https://api.frogbet.com/api/v1/auth/refresh", """{"access_token":"a","expires_in":900}""");
@@ -124,11 +124,11 @@ public sealed class LiveFindingsReplayTests
 
     /// <summary>What the sites paid on a winning 0.000001 bet, rounded down to a satoshi.</summary>
     [Theory]
-    [InlineData(25, 0.00000292)]
-    [InlineData(35, 0.0000018)]
-    [InlineData(49.5, 0.00000097)]
-    [InlineData(75, 0.0000003)]
-    [InlineData(85, 0.00000015)]
+    [DecimalData(25, 0.00000292)]
+    [DecimalData(35, 0.0000018)]
+    [DecimalData(49.5, 0.00000097)]
+    [DecimalData(75, 0.0000003)]
+    [DecimalData(85, 0.00000015)]
     public void WinDice_Edge_MatchesWhatItPays(decimal chance, decimal paid)
     {
         decimal profit = 0.000001m * (100 - new WinDice(NullLogger.Instance).DiceSettings.Edge) / chance - 0.000001m;

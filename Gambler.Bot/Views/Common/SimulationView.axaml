@@ -7,9 +7,8 @@
              x:Class="Gambler.Bot.Views.Common.SimulationView"
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
              x:DataType="vm:SimulationViewModel"
-             xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity;assembly=Avalonia.Xaml.Interactivity"
+             xmlns:i="using:Avalonia.Xaml.Interactivity"
              xmlns:behaviours="using:Gambler.Bot.Behaviours"
-             xmlns:sg="clr-namespace:SpacedGridControl.Avalonia;assembly=SpacedGridControl.Avalonia"
              >
     <Grid>
         <Grid.RowDefinitions>
@@ -20,7 +19,7 @@
         </Grid.RowDefinitions>
         <TextBlock Grid.Row="0" Text="{Binding Error}" Foreground="Red" FontSize="14"
                    TextWrapping="Wrap" Margin="8,8,8,0" IsVisible="{Binding showError}"/>
-        <sg:SpacedGrid Margin="5" VerticalAlignment="Top" RowSpacing="3" ColumnSpacing="6" Grid.Column="0" Grid.Row="1">
+        <Grid Margin="5" VerticalAlignment="Top" RowSpacing="3" ColumnSpacing="6" Grid.Column="0" Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition/>
                 <ColumnDefinition/>
@@ -99,7 +98,7 @@
             </SelectableTextBlock>
 
 
-        </sg:SpacedGrid>
+        </Grid>
         <common:SessionStatsView Grid.Row="2" DataContext="{Binding Stats}"  />
         <common:ProfitChartView ShowAnimations="false" MinHeight="300" Grid.Row="3" DataContext="{Binding Chart}" IsVisible="{Binding Enabled}" />
     </Grid>

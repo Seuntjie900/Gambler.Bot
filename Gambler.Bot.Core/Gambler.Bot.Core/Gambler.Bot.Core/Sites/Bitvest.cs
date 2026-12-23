@@ -500,12 +500,12 @@ namespace Gambler.Bot.Core.Sites
 
                 for (int i = Limits.Length - 1; i >= 0; i--)
                 {
-                    if (i == Limits.Length - 1 && ((decimal)(BetDetails as PlaceDiceBet).Amount * weight) >= (decimal)Limits[i] * 0.00000001m)
+                    if (i == Limits.Length - 1 && ((decimal)(BetDetails as PlaceDiceBet).Amount * weight) >= DoubleDecimal.FromDouble(Limits[i]) * 0.00000001m)
                     {
                         return 0;
 
                     }
-                    else if (((decimal)(decimal)(BetDetails as PlaceDiceBet).Amount * weight) >= (decimal)Limits[i] * 0.00000001m)
+                    else if (((decimal)(decimal)(BetDetails as PlaceDiceBet).Amount * weight) >= DoubleDecimal.FromDouble(Limits[i]) * 0.00000001m)
                     {
                         int timeleft = (int)(((decimal)(DateTime.Now - Lastbet).TotalSeconds - (1.0m / ((decimal)i + 1.0m))) * 1000m);
                         return -timeleft;

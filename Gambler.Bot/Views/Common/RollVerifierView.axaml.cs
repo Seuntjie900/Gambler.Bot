@@ -1,6 +1,7 @@
+using System;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
-using Avalonia.ReactiveUI;
+using ReactiveUI.Avalonia;
 using Gambler.Bot.Classes;
 using Gambler.Bot.ViewModels.Common;
 using ReactiveUI;
@@ -13,7 +14,7 @@ namespace Gambler.Bot.Views.Common
         public RollVerifierView()
         {
             InitializeComponent();
-            this.WhenActivated(d =>
+            this.WhenActivated((Action<IDisposable> d) =>
             {
                 ViewModel.SaveFileInteraction.RegisterHandler(SaveFile);
             });

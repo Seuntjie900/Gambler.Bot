@@ -77,7 +77,7 @@ namespace Gambler.Bot.Strategies.Strategies
                 dynamic result = Scope.CalculateBet();
                 BetDelay = (int)Scope.GetVariable("BetDelay");
                 MaintainBetDelay = (bool)Scope.GetVariable("MaintainBetDelay");
-                return NextBet;
+                return ScriptBet.Clean(NextBet);
             }
             catch (Exception e)
             {
@@ -137,7 +137,7 @@ namespace Gambler.Bot.Strategies.Strategies
                 dynamic result = Scope.Reset();
                 BetDelay = (int)Scope.GetVariable("BetDelay");
                 MaintainBetDelay = (bool)Scope.GetVariable("MaintainBetDelay");
-                return NextBet;
+                return ScriptBet.Clean(NextBet);
             }
             catch (Exception e)
             {

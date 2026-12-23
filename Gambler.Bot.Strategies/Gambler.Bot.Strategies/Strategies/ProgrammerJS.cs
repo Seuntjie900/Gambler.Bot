@@ -74,7 +74,7 @@ namespace Gambler.Bot.Strategies.Strategies
                 Runtime.Invoke("CalculateBet");
                 this.BetDelay =(int) Runtime.GetValue("BetDelay").AsNumber();
                 this.MaintainBetDelay = Runtime.GetValue("MaintainBetDelay").AsBoolean();
-                return NextBet;
+                return ScriptBet.Clean(NextBet);
             }
             catch (Exception e)
             {
@@ -150,7 +150,7 @@ namespace Gambler.Bot.Strategies.Strategies
                 Runtime.Invoke("Reset" );
                 this.BetDelay =(int) Runtime.GetValue("BetDelay").AsNumber();
                 this.MaintainBetDelay = Runtime.GetValue("MaintainBetDelay").AsBoolean();
-                return NextBet;
+                return ScriptBet.Clean(NextBet);
             }
             catch (Exception e)
             {

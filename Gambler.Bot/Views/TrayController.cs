@@ -1,4 +1,3 @@
-using ActiproSoftware.UI.Avalonia.Controls;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;

@@ -18,8 +18,6 @@
 # Required repository secrets:
 #   NUGET_USER               nuget.org profile name (not email) of whoever created the trusted publishing policy
 #   AVALONIA_LICENSE_KEY     Avalonia Accelerate licence key (the old pipeline's AvaAcc)
-#   ACTIPRO_LICENSEE         Actipro licensee name
-#   ACTIPRO_LICENSE_KEY      Actipro licence key
 #
 # NuGet uses trusted publishing, so there is no long-lived API key. nuget.org needs a policy
 # (account menu -> Trusted Publishing) owned by the owner of the Gambler.Bot.* packages, with
@@ -43,7 +41,7 @@ permissions:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  VPK_VERSION: 0.0.1298   # keep in step with the Velopack package in Gambler.Bot.csproj
+  VPK_VERSION: 1.2.161   # keep in step with the Velopack package in Directory.Packages.props
   PACK_ID: Gambler.Bot
   LIBRARY_PROJECTS: >-
     Gambler.Bot.Core/Gambler.Bot.Core/Gambler.Bot.Common/Gambler.Bot.Common.csproj
@@ -117,7 +115,7 @@ jobs:
           ref: ${{ needs.version.outputs.sha }}
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 11.0.x
       # Never run Gambler.Bot.Core.Tests here (or dotnet test on the whole solution): it bets on the live
       # sites with real accounts. Its tests also skip themselves when the CI variable is set.
       - run: dotnet test Gambler.Bot.Strategies/Gambler.Bot.Strategies.Tests -c Release
@@ -141,7 +139,7 @@ jobs:
           ref: ${{ needs.version.outputs.sha }}
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 11.0.x
       - name: Pack
         shell: bash
         run: |
@@ -180,20 +178,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
-            8.0.x
+            11.0.x
             9.0.x
-
-      - name: Inject Actipro licence
-        shell: pwsh
-        env:
-          ACTIPRO_LICENSEE: ${{ secrets.ACTIPRO_LICENSEE }}
-          ACTIPRO_LICENSE_KEY: ${{ secrets.ACTIPRO_LICENSE_KEY }}
-        run: |
-          $path = 'Platforms/Gambler.Bot.Desktop/Program.cs'
-          $src = Get-Content $path -Raw
-          $src = $src.Replace('config.GetValue<string>("ActiproLicense:Licensee")', '"' + $env:ACTIPRO_LICENSEE + '"')
-          $src = $src.Replace('config.GetValue<string>("ActiproLicense:LisenceKey")', '"' + $env:ACTIPRO_LICENSE_KEY + '"')
-          Set-Content -Path $path -Value $src -NoNewline
 
       - name: Publish
         shell: bash
@@ -235,7 +221,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
-            8.0.x
+            11.0.x
             9.0.x
       - run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
       - uses: actions/download-artifact@v4

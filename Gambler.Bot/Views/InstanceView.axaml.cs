@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
-using Avalonia.ReactiveUI;
+using ReactiveUI.Avalonia;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Gambler.Bot.ViewModels;
@@ -31,7 +31,7 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         Loaded += InstanceView_Loaded;
         if (!Design.IsDesignMode)
         {
-            this.WhenActivated(action =>
+            this.WhenActivated((Action<IDisposable> action) =>
             {
                 ViewModel!.ShowSimulation.RegisterHandler(DoShowSimulation);
                 ViewModel!.ShowStreakTable.RegisterHandler(DoShowStreakTable);
@@ -84,8 +84,8 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         var dialog = new UserInputView();
         window.Content = dialog;
         window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        window.ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome;
-        window.ExtendClientAreaToDecorationsHint = true;
+        // no title bar
+        window.WindowDecorations = WindowDecorations.BorderOnly;
         window.Title = context.Input.Args.Prompt;
         dialog.DataContext = context.Input;
         window.SizeToContent = SizeToContent.WidthAndHeight;

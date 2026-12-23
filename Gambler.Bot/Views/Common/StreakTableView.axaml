@@ -6,10 +6,9 @@
              x:Class="Gambler.Bot.Views.Common.StreakTableView"
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
              x:DataType="vm:StreakTableViewModel"
-             xmlns:sg="clr-namespace:SpacedGridControl.Avalonia;assembly=SpacedGridControl.Avalonia"
              >
     <Grid RowDefinitions="auto,auto,auto,*">
-        <sg:SpacedGrid Grid.Row="0" Margin="5" RowSpacing="3" ColumnSpacing="6"
+        <Grid Grid.Row="0" Margin="5" RowSpacing="3" ColumnSpacing="6"
                        ColumnDefinitions="auto,auto,auto,auto" RowDefinitions="auto,auto,auto">
             <TextBlock Grid.Column="0" Grid.Row="0" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.RollVerify.NoBets}"/>
             <NumericUpDown Grid.Column="1" Grid.Row="0" FormatString="n0" Minimum="1" Maximum="100000" Increment="1"
@@ -30,7 +29,7 @@
                 <Button Content="{DynamicResource Localization.Common.StreakTable.Invert}" Command="{Binding InvertCommand}" IsEnabled="{Binding NotCalculating}"/>
                 <Button Content="{DynamicResource Localization.Common.StreakTable.Calculate}" Command="{Binding CalculateCommand}" IsEnabled="{Binding NotCalculating}" Classes="accent"/>
             </StackPanel>
-        </sg:SpacedGrid>
+        </Grid>
 
         <TextBlock Grid.Row="1" Margin="5,0" Foreground="Red" TextWrapping="Wrap" Text="{Binding Error}" IsVisible="{Binding ShowError}"/>
 

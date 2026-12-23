@@ -32,7 +32,7 @@
 
         </StackPanel>
         <WrapPanel Grid.Row="1">
-            <TextBox Text="{Binding SearchText}" Watermark="{DynamicResource Localization.BetHistory.Search}" Width="220" Margin="3">
+            <TextBox Text="{Binding SearchText}" PlaceholderText="{DynamicResource Localization.BetHistory.Search}" Width="220" Margin="3">
                 <TextBox.KeyBindings>
                     <KeyBinding Gesture="Enter" Command="{Binding Search}"/>
                 </TextBox.KeyBindings>

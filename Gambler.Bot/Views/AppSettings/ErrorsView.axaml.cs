@@ -1,5 +1,5 @@
 using Avalonia.Controls;
-using Avalonia.ReactiveUI;
+using ReactiveUI.Avalonia;
 using Gambler.Bot.ViewModels.AppSettings;
 
 namespace Gambler.Bot.Views.AppSettings

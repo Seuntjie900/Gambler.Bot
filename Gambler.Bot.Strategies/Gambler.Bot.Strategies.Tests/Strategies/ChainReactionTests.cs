@@ -67,14 +67,14 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
 
         // each match adds 1 to the bet, so the amounts show which bets the rule reacted to
         [Theory]
-        [InlineData(Losses, Every, 2, "LWLLWL", new[] { 1, 1, 1, 2, 2, 2, 3 })]
-        [InlineData(Wins, Every, 2, "WLWWLW", new[] { 1, 1, 1, 2, 2, 2, 3 })]
-        [InlineData(Bets, Every, 3, "LWLWLW", new[] { 1, 1, 1, 2, 2, 2, 3 })]
-        [InlineData(Losses, EveryStreakOf, 2, "LWLLLL", new[] { 1, 1, 1, 1, 2, 2, 3 })]
-        [InlineData(Losses, FirstStreakOf, 2, "LLLLWLL", new[] { 1, 1, 2, 2, 2, 2, 2, 3 })]
-        [InlineData(Losses, StreakGreaterThan, 2, "LLLLW", new[] { 1, 1, 1, 2, 3, 3 })]
-        [InlineData(Wins, StreakLowerThan, 2, "WWLW", new[] { 1, 2, 2, 2, 3 })]
-        [InlineData(Losses, Every, 0, "LL", new[] { 1, 1, 1 })]
+        [DecimalData(Losses, Every, 2, "LWLLWL", new[] { 1, 1, 1, 2, 2, 2, 3 })]
+        [DecimalData(Wins, Every, 2, "WLWWLW", new[] { 1, 1, 1, 2, 2, 2, 3 })]
+        [DecimalData(Bets, Every, 3, "LWLWLW", new[] { 1, 1, 1, 2, 2, 2, 3 })]
+        [DecimalData(Losses, EveryStreakOf, 2, "LWLLLL", new[] { 1, 1, 1, 1, 2, 2, 3 })]
+        [DecimalData(Losses, FirstStreakOf, 2, "LLLLWLL", new[] { 1, 1, 2, 2, 2, 2, 2, 3 })]
+        [DecimalData(Losses, StreakGreaterThan, 2, "LLLLW", new[] { 1, 1, 1, 2, 3, 3 })]
+        [DecimalData(Wins, StreakLowerThan, 2, "WWLW", new[] { 1, 2, 2, 2, 3 })]
+        [DecimalData(Losses, Every, 0, "LL", new[] { 1, 1, 1 })]
         public void CountConditions_ReactToTheRightBets(ReactionSubject subject, ReactionCondition condition, int threshold, string results, int[] expected)
         {
             var strategy = Create(Rule(subject, condition, threshold, AddToBet, 1));
@@ -83,13 +83,13 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
         }
 
         [Theory]
-        [InlineData(Profit, GreaterThan, 1, "WW", 1)]
-        [InlineData(Profit, GreaterThanOrEqualTo, 2, "WW", 1)]
-        [InlineData(Profit, LowerThan, -1, "LL", 1)]
-        [InlineData(Loss, GreaterThanOrEqualTo, 2, "LL", 1)]
-        [InlineData(Loss, GreaterThanOrEqualTo, 2, "WW", 0)]
-        [InlineData(Balance, LowerThanOrEqualTo, 1000, "L", 1)]
-        [InlineData(Balance, GreaterThan, 1000, "W", 0)]
+        [DecimalData(Profit, GreaterThan, 1, "WW", 1)]
+        [DecimalData(Profit, GreaterThanOrEqualTo, 2, "WW", 1)]
+        [DecimalData(Profit, LowerThan, -1, "LL", 1)]
+        [DecimalData(Loss, GreaterThanOrEqualTo, 2, "LL", 1)]
+        [DecimalData(Loss, GreaterThanOrEqualTo, 2, "WW", 0)]
+        [DecimalData(Balance, LowerThanOrEqualTo, 1000, "L", 1)]
+        [DecimalData(Balance, GreaterThan, 1000, "W", 0)]
         public void AmountConditions_CanStop(ReactionSubject subject, ReactionCondition condition, int threshold, string results, int stops)
         {
             Amounts(Create(Rule(subject, condition, threshold, Stop)), results);
@@ -98,18 +98,18 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
         }
 
         [Theory]
-        [InlineData(IncreaseBetPercent, 50, 1.5, 50, true)]
-        [InlineData(DecreaseBetPercent, 50, 0.5, 50, true)]
-        [InlineData(AddToBet, 2, 3, 50, true)]
-        [InlineData(SubtractFromBet, 5, 0, 50, true)]
-        [InlineData(SetBet, 7, 7, 50, true)]
-        [InlineData(IncreaseChancePercent, 10, 1, 55, true)]
-        [InlineData(IncreaseChancePercent, 500, 1, 98.99, true)]
-        [InlineData(DecreaseChancePercent, 10, 1, 45, true)]
-        [InlineData(AddToChance, 5, 1, 55, true)]
-        [InlineData(SubtractFromChance, 60, 1, 0.0001, true)]
-        [InlineData(SetChance, 20, 1, 20, true)]
-        [InlineData(SwitchHighLow, 0, 1, 50, false)]
+        [DecimalData(IncreaseBetPercent, 50, 1.5, 50, true)]
+        [DecimalData(DecreaseBetPercent, 50, 0.5, 50, true)]
+        [DecimalData(AddToBet, 2, 3, 50, true)]
+        [DecimalData(SubtractFromBet, 5, 0, 50, true)]
+        [DecimalData(SetBet, 7, 7, 50, true)]
+        [DecimalData(IncreaseChancePercent, 10, 1, 55, true)]
+        [DecimalData(IncreaseChancePercent, 500, 1, 98.99, true)]
+        [DecimalData(DecreaseChancePercent, 10, 1, 45, true)]
+        [DecimalData(AddToChance, 5, 1, 55, true)]
+        [DecimalData(SubtractFromChance, 60, 1, 0.0001, true)]
+        [DecimalData(SetChance, 20, 1, 20, true)]
+        [DecimalData(SwitchHighLow, 0, 1, 50, false)]
         public void Actions_ChangeTheNextBet(ReactionAction action, decimal value, decimal amount, decimal chance, bool high)
         {
             var strategy = Create(Rule(Losses, Every, 1, action, value));

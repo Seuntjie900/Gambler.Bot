@@ -222,9 +222,7 @@
                             <Button Margin="5" Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}">
                                 <StackPanel Orientation="Horizontal">
                                     <i:Icon Classes="btnIcon" Value="mdi-play" IsVisible="{Binding CanStart}" />
-                                    <actipro:RingSpinner Width="16" Height="16" Classes="accent"
-                                                         Background="{actipro:ThemeResource Container5BackgroundBrush}"
-                                                         LineThickness="3" LineCap="Flat" IsSpinning="True" IsVisible="{Binding Running}" />
+                                    <Arc Classes="spinner" Width="16" Height="16" IsVisible="{Binding Running}"/>
                                     <TextBlock Text="Start"/>
                                 </StackPanel>
                             </Button>

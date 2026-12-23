@@ -39,19 +39,43 @@ namespace Gambler.Bot.Strategies.Strategies.Abstractions
         public string FileName { get; set; }
     }
 
+    static class ScriptBet
+    {
+        /// <summary>The bet a script made, with the numbers the script set as the script wrote them (see <see cref="DoubleDecimal"/>).</summary>
+        public static PlaceBet Clean(PlaceBet bet)
+        {
+            if (bet == null)
+                return null;
+            foreach (var property in bet.GetType().GetProperties())
+            {
+                if (property.PropertyType != typeof(decimal) || !property.CanRead || property.GetSetMethod() == null)
+                    continue;
+                var value = (decimal)property.GetValue(bet);
+                decimal clean = DoubleDecimal.Clean(value);
+                if (clean != value)
+                    property.SetValue(bet, clean);
+            }
+            return bet;
+        }
+    }
+
+    // scripts supply the amounts in these, so the setters clean them as well
     public class WithdrawEventArgs : EventArgs
     {
         public string Address { get; set; }
-        public decimal Amount { get; set; }
+        decimal amount;
+        public decimal Amount { get => amount; set => amount = DoubleDecimal.Clean(value); }
     }
     public class InvestEventArgs : EventArgs
     {
-        public decimal Amount { get; set; }
+        decimal amount;
+        public decimal Amount { get => amount; set => amount = DoubleDecimal.Clean(value); }
     }
     public class TipEventArgs : EventArgs
     {
         public string Receiver { get; set; }
-        public decimal Amount { get; set; }
+        decimal amount;
+        public decimal Amount { get => amount; set => amount = DoubleDecimal.Clean(value); }
     }
     public class PrintEventArgs : EventArgs
     {
@@ -63,7 +87,8 @@ namespace Gambler.Bot.Strategies.Strategies.Abstractions
     }
     public class RunSimEventArgs : EventArgs
     {
-        public decimal Balance { get; set; }
+        decimal balance;
+        public decimal Balance { get => balance; set => balance = DoubleDecimal.Clean(value); }
         public long Bets { get; set; }
         public bool WriteLog { get; set; }
     }
@@ -89,7 +114,7 @@ namespace Gambler.Bot.Strategies.Strategies.Abstractions
         public SetBotSpeedEventArgs(bool Enabled, decimal BetsPerSecond)
         {
             this.Enabled = Enabled;
-            this.BetsPerSecond = BetsPerSecond;
+            this.BetsPerSecond = DoubleDecimal.Clean(BetsPerSecond);
         }
         public decimal BetsPerSecond { get; set; }
         public bool Enabled { get; set; }

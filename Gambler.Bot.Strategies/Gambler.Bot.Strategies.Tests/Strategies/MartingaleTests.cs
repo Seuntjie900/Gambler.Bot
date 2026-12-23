@@ -200,9 +200,9 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
         }
 
         [Theory]
-        [InlineData(Games.RangeDice)]
-        [InlineData(Games.Plinko)]
-        [InlineData(Games.Boom)]
+        [DecimalData(Games.RangeDice)]
+        [DecimalData(Games.Plinko)]
+        [DecimalData(Games.Boom)]
         public void RunReset_GameWithoutChanceBets_ThrowsNotSupported(Games game)
         {
             var strategy = CreateStrategy(new SessionStats());
@@ -231,8 +231,8 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
         }
 
         [Theory]
-        [InlineData(3, 25)]
-        [InlineData(2, 49.5)]
+        [DecimalData(3, 25)]
+        [DecimalData(2, 49.5)]
         public void CalculateNextBet_Loss_ChangesChanceAfterTheLosingStreak(int lossStreak, decimal expected)
         {
             var strategy = CreateStrategy(new SessionStats { LossStreak = lossStreak });

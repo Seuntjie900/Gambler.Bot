@@ -9,6 +9,7 @@ namespace Gambler.Bot.Storage
         None,
         Sqlite,
         SqlServer,
+        /// <summary>MariaDB and MySQL. The name is stored in settings, so it stays as it was.</summary>
         MySql,
         PostgreSql,
     }
@@ -43,7 +44,7 @@ namespace Gambler.Bot.Storage
         {
             "none" => StorageProvider.None,
             "mssql" or "sqlserver" => StorageProvider.SqlServer,
-            "mysql" => StorageProvider.MySql,
+            "mysql" or "mariadb" => StorageProvider.MySql,
             "postgres" or "postgresql" or "npgsql" => StorageProvider.PostgreSql,
             _ => StorageProvider.Sqlite,
         };
@@ -70,11 +71,11 @@ namespace Gambler.Bot.Storage
         static readonly System.Collections.Concurrent.ConcurrentDictionary<string, ServerVersion> mySqlVersions = new();
 
         /// <summary>
-        /// The MySQL or MariaDB version, which the provider writes its SQL for: asked of the server once
-        /// per connection string. The EF tools get MySQL 8.0 without connecting.
+        /// The MariaDB or MySQL version, which the provider writes its SQL for: asked of the server once
+        /// per connection string. The EF tools get MariaDB 10.11 without connecting.
         /// </summary>
         ServerVersion MySqlVersion() => ConnectionString == DesignTimeConnection
-            ? new MySqlServerVersion(new Version(8, 0, 36))
+            ? new MariaDbServerVersion(new Version(10, 11, 0))
             : mySqlVersions.GetOrAdd(ConnectionString, ServerVersion.AutoDetect);
 
         internal void Configure(DbContextOptionsBuilder options)

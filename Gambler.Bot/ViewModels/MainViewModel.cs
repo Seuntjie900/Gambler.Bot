@@ -1,4 +1,3 @@
-﻿using ActiproSoftware.UI.Avalonia.Controls;
 using ActiproSoftware.UI.Avalonia.Themes;
 using Gambler.Bot.Classes;
 using Gambler.Bot.ViewModels.Common;
@@ -78,7 +77,7 @@ namespace Gambler.Bot.ViewModels
                 }
                 _logger.LogDebug("Updates found");
                 // Yes: update now, No: update after closing, anything else: don't update
-                MessageBoxResult? choice = mode == "Auto" ? MessageBoxResult.Yes : await AskAboutUpdate(update);
+                MessageBoxResult choice = mode == "Auto" ? MessageBoxResult.Yes : await AskAboutUpdate(update);
                 if (choice == MessageBoxResult.Yes)
                     await UpdateNow(update);
                 else if (choice == MessageBoxResult.No)
@@ -90,16 +89,12 @@ namespace Gambler.Bot.ViewModels
             }
         }
 
-        private static async Task<MessageBoxResult?> AskAboutUpdate(AppUpdater update)
+        private static Task<MessageBoxResult> AskAboutUpdate(AppUpdater update)
         {
-            return await UserPromptBuilder.Configure()
-                .WithTitle("Update Available")
-                .WithStatusIcon(MessageBoxImage.Information)
-                .WithContent($"Version {update.Version} is available. Would you like to update?")
-                .WithButton(b => b.WithContent("Update now").WithResult(MessageBoxResult.Yes).UseAsDefaultResult())
-                .WithButton(b => b.WithContent("Update after closing").WithResult(MessageBoxResult.No))
-                .WithButton(b => b.WithContent("Don't update").WithResult(MessageBoxResult.Cancel).UseAsCloseResult())
-                .Show();
+            return MessageBox.Show($"Version {update.Version} is available. Would you like to update?", "Update Available", MessageBoxImage.Information,
+                new MessageBoxButton("Update now", MessageBoxResult.Yes, true),
+                new MessageBoxButton("Update after closing", MessageBoxResult.No),
+                new MessageBoxButton("Don't update", MessageBoxResult.Cancel));
         }
 
         /// <summary>Downloads the update while the app is blocked, then closes the app, installs the update and restarts.</summary>

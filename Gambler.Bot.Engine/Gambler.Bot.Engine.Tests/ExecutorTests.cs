@@ -12,17 +12,17 @@ namespace Gambler.Bot.Engine.Tests;
 public class SimulatedBetsTests
 {
     [Theory]
-    [InlineData(Games.Dice, true)]
-    [InlineData(Games.Twist, true)]
-    [InlineData(Games.Limbo, true)]
-    [InlineData(Games.Crash, false)]
-    [InlineData(Games.RangeDice, false)]
+    [DecimalData(Games.Dice, true)]
+    [DecimalData(Games.Twist, true)]
+    [DecimalData(Games.Limbo, true)]
+    [DecimalData(Games.Crash, false)]
+    [DecimalData(Games.RangeDice, false)]
     public void Supports(Games game, bool supported) => Assert.Equal(supported, SimulatedBets.Supports(game));
 
     [Theory]
-    [InlineData(49.5, 1, 1)]        // 99/49.5 = 2x: profit 1
-    [InlineData(9.9, 1, 9)]         // 10x: profit 9
-    [InlineData(49.5, 0.5, 0.5)]
+    [DecimalData(49.5, 1, 1)]        // 99/49.5 = 2x: profit 1
+    [DecimalData(9.9, 1, 9)]         // 10x: profit 9
+    [DecimalData(49.5, 0.5, 0.5)]
     public void DiceProfit_OnAWin_UsesTheEdge(decimal chance, decimal amount, decimal expected)
         => Assert.Equal(expected, SimulatedBets.Profit(new PlaceDiceBet(amount, true, chance), true, Dice));
 
@@ -51,12 +51,12 @@ public class SimulatedBetsTests
     }
 
     [Theory]
-    [InlineData(true, true)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(false, false)]
-    [InlineData(true, true, 95)]
-    [InlineData(false, false, 2)]
+    [DecimalData(true, true)]
+    [DecimalData(true, false)]
+    [DecimalData(false, true)]
+    [DecimalData(false, false)]
+    [DecimalData(true, true, 95)]
+    [DecimalData(false, false, 2)]
     public void ForcedDice_RollMatchesTheOutcome(bool high, bool win, double chance = 49.5)
     {
         var bet = (DiceBet)SimulatedBets.Forced(new PlaceDiceBet(1m, high, (decimal)chance), win, Dice);
@@ -66,9 +66,9 @@ public class SimulatedBetsTests
     }
 
     [Theory]
-    [InlineData(true, true)]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
+    [DecimalData(true, true)]
+    [DecimalData(false, false)]
+    [DecimalData(true, false)]
     public void ForcedTwist_RollMatchesTheOutcome(bool high, bool win)
     {
         var bet = (TwistBet)SimulatedBets.Forced(new PlaceTwistBet(1m, high, 30m), win, Twist);
@@ -76,9 +76,9 @@ public class SimulatedBetsTests
     }
 
     [Theory]
-    [InlineData(true, 2)]
-    [InlineData(false, 2)]
-    [InlineData(false, 1.01)]
+    [DecimalData(true, 2)]
+    [DecimalData(false, 2)]
+    [DecimalData(false, 1.01)]
     public void ForcedLimbo_ResultMatchesTheOutcome(bool win, double payout)
     {
         var bet = (LimboBet)SimulatedBets.Forced(new PlaceLimboBet(1m, (decimal)payout), win, Limbo);

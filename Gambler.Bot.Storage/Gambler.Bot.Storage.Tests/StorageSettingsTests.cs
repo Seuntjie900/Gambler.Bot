@@ -11,6 +11,7 @@ namespace Gambler.Bot.Storage.Tests
         [InlineData("SQLServer", StorageProvider.SqlServer)]
         [InlineData("MySql", StorageProvider.MySql)]
         [InlineData("MySQL", StorageProvider.MySql)]
+        [InlineData("MariaDB", StorageProvider.MySql)]
         [InlineData("PostGres", StorageProvider.PostgreSql)]
         [InlineData("None", StorageProvider.None)]
         [InlineData(" none ", StorageProvider.None)]

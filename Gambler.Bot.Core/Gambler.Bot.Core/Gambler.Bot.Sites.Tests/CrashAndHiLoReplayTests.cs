@@ -93,8 +93,8 @@ public sealed class CrashAndHiLoReplayTests
     }
 
     [Theory]
-    [InlineData(true, "K")]
-    [InlineData(false, "A")]
+    [DecimalData(true, "K")]
+    [DecimalData(false, "A")]
     public async Task Stake_HiLo_OneRank_GuessesEqual(bool high, string card)
     {
         Stake site = await Stake();
@@ -137,8 +137,8 @@ public sealed class CrashAndHiLoReplayTests
     }
 
     [Theory]
-    [InlineData("2.5", true, 1)]
-    [InlineData("1.99", false, -1)]
+    [DecimalData("2.5", true, 1)]
+    [DecimalData("1.99", false, -1)]
     public async Task Stake_Crash_WaitsForTheRoundToCrash(string crash, bool win, decimal profit)
     {
         var lookups = 0;

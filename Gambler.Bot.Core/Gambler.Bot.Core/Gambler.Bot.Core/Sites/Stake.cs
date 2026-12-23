@@ -1445,12 +1445,12 @@ x-operation-type: query*/
                 {
                     TotalAmount = amount,
                     Chance =
-                        state.condition.ToLower() == "above" ? maxroll - (decimal)state.target : (decimal)state.target,
+                        state.condition.ToLower() == "above" ? maxroll - DoubleDecimal.FromDouble(state.target) : DoubleDecimal.FromDouble(state.target),
                     High = state.condition.ToLower() == "above",
                     Currency = currency,
                     DateValue = DateTime.Now,
                     BetID = id.ToString(),
-                    Roll = (decimal)state.result,
+                    Roll = DoubleDecimal.FromDouble(state.result),
                     ClientSeed = clientSeed.seed,
                     ServerHash = serverSeed.seedHash,
                     Nonce = nonce
@@ -1462,7 +1462,7 @@ x-operation-type: query*/
                 else
                     bet.uid = (int)tmpu.Uid;*/
                 bool win = (((bool)bet.High
-                    ? (decimal)bet.Roll > (decimal)99.99 - (decimal)(bet.Chance)
+                    ? (decimal)bet.Roll > 99.99m - (decimal)(bet.Chance)
                     : (decimal)bet.Roll < (decimal)(bet.Chance)));
                 bet.Profit = win ? ((payout - amount)) : (-amount);
                 return bet;

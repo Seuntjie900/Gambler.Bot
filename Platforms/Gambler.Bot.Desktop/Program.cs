@@ -1,10 +1,9 @@
 using Avalonia;
-using Avalonia.ReactiveUI;
+using ReactiveUI.Avalonia;
 using Gambler.Bot.ViewModels.Common;
 using LiveChartsCore;
 using LiveChartsCore.Kernel;
 using LiveChartsCore.SkiaSharpView;
-using Microsoft.Extensions.Configuration;
 using Serilog;
 using System;
 using System.Threading.Tasks;
@@ -34,7 +33,7 @@ class Program
             .WriteTo.File("gamblerbotlog.log")
             .CreateLogger();
 
-        // On .NET 8, an unhandled exception on any ThreadPool thread (Task.Run body,
+        // On .NET, an unhandled exception on any ThreadPool thread (Task.Run body,
         // System.Timers.Timer callback, async void re-throw) does NOT propagate to
         // the try/catch below — it fires AppDomain.UnhandledException with
         // IsTerminating=true and terminates the process. On Windows Server 2022
@@ -86,12 +85,6 @@ class Program
     .HasMap<BarPoint>((sample, index) =>
          new Coordinate(sample.Streak, sample.Count)));
 
-
-        var config = new ConfigurationBuilder()
-           .AddUserSecrets<Program>()           
-           .Build();
-   
-
         var builder =  AppBuilder.Configure<App>()                
               .UsePlatformDetect()
 #if DEBUG
@@ -101,16 +94,8 @@ class Program
 #endif
               .WithInterFont()
               .LogToTrace()
-              .UseReactiveUI()
+              .UseReactiveUI(_ => { })
               ;
-        try
-        {
-            builder.RegisterActiproLicense(config.GetValue<string>("ActiproLicense:Licensee"), config.GetValue<string>("ActiproLicense:LisenceKey"));
-        }
-        catch (Exception ex)
-        {
-            Log.Logger.Error(ex, "Error registering Actipro license");
-        }
         return builder;
     }
 }

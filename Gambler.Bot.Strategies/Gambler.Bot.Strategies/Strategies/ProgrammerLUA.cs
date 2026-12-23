@@ -100,7 +100,7 @@ namespace Gambler.Bot.Strategies.Strategies
                 }
                 BetDelay = (int)(double)CurrentRuntime["BetDelay"];
                 MaintainBetDelay = (bool)CurrentRuntime["MaintainBetDelay"];
-                return NextBet;
+                return ScriptBet.Clean(NextBet);
             }
             //catch (InternalErrorException e)
             //{
@@ -129,47 +129,47 @@ namespace Gambler.Bot.Strategies.Strategies
         {
             if (NextBet is PlaceDiceBet dce)
             {
-                dce.Chance = (decimal)(double)CurrentRuntime["chance"];
-                dce.Amount = (decimal)(double)CurrentRuntime["nextbet"];
+                dce.Chance = DoubleDecimal.FromDouble((double)CurrentRuntime["chance"]);
+                dce.Amount = DoubleDecimal.FromDouble((double)CurrentRuntime["nextbet"]);
                 dce.High = (bool)CurrentRuntime["bethigh"];
 
             }
             else if (NextBet is PlaceLimboBet lmb)
             {
-                decimal chance = (decimal)(double)CurrentRuntime["chance"];
+                decimal chance = DoubleDecimal.FromDouble((double)CurrentRuntime["chance"]);
 
                 lmb.Payout = (100-(this.currentSite as iLimbo).LimboSettings.Edge)/ (chance <=0 ? 49.5m: (chance));
-                lmb.Amount = (decimal)(double)CurrentRuntime["nextbet"];
+                lmb.Amount = DoubleDecimal.FromDouble((double)CurrentRuntime["nextbet"]);
 
             }
             else if (NextBet is PlaceCrashBet crash)
             {
-                decimal chance = (decimal)(double)CurrentRuntime["chance"];
+                decimal chance = DoubleDecimal.FromDouble((double)CurrentRuntime["chance"]);
 
                 crash.Payout = (100 - (Config?.Edge ?? 0)) / (chance <= 0 ? 49.5m : chance);
-                crash.Amount = (decimal)(double)CurrentRuntime["nextbet"];
+                crash.Amount = DoubleDecimal.FromDouble((double)CurrentRuntime["nextbet"]);
             }
             else if (NextBet is PlaceHiLoBet hilo)
             {
-                hilo.Chance = (decimal)(double)CurrentRuntime["chance"];
-                hilo.Amount = (decimal)(double)CurrentRuntime["nextbet"];
+                hilo.Chance = DoubleDecimal.FromDouble((double)CurrentRuntime["chance"]);
+                hilo.Amount = DoubleDecimal.FromDouble((double)CurrentRuntime["nextbet"]);
                 hilo.High = (bool)CurrentRuntime["bethigh"];
             }
             else if (NextBet is PlaceTwistBet twst)
             {
-                twst.Chance = (decimal)(double)CurrentRuntime["chance"];
-                twst.Amount = (decimal)(double)CurrentRuntime["nextbet"];
+                twst.Chance = DoubleDecimal.FromDouble((double)CurrentRuntime["chance"]);
+                twst.Amount = DoubleDecimal.FromDouble((double)CurrentRuntime["nextbet"]);
                 twst.High = (bool)CurrentRuntime["bethigh"];
 
             }
             else if (NextBet is PlaceRangeDiceBet range)
             {
-                range.Amount = (decimal)(double)CurrentRuntime["nextbet"];
+                range.Amount = DoubleDecimal.FromDouble((double)CurrentRuntime["nextbet"]);
                 range.Type = Enum.Parse<RangeDiceType>( (string)CurrentRuntime["rangeType"]);
-                range.Min = (decimal)(double)CurrentRuntime["min"];
-                range.Max = (decimal)(double)CurrentRuntime["max"];
-                range.Min2 = (decimal)(double)CurrentRuntime["min2"];
-                range.Max2 = (decimal)(double)CurrentRuntime["max2"];
+                range.Min = DoubleDecimal.FromDouble((double)CurrentRuntime["min"]);
+                range.Max = DoubleDecimal.FromDouble((double)CurrentRuntime["max"]);
+                range.Min2 = DoubleDecimal.FromDouble((double)CurrentRuntime["min2"]);
+                range.Max2 = DoubleDecimal.FromDouble((double)CurrentRuntime["max2"]);
             }
         }
 
@@ -392,7 +392,7 @@ namespace Gambler.Bot.Strategies.Strategies
                     object[] Result = reset.Call();
                     BetDelay = (int)(double)CurrentRuntime["BetDelay"];
                     MaintainBetDelay = (bool)CurrentRuntime["MaintainBetDelay"];
-                    return NextBet;
+                    return ScriptBet.Clean(NextBet);
                 }
                 else
                 {
@@ -404,7 +404,7 @@ namespace Gambler.Bot.Strategies.Strategies
                     SetBetParams(nextbet);
                     BetDelay = (int)(double)CurrentRuntime["BetDelay"];
                     MaintainBetDelay = (bool)CurrentRuntime["MaintainBetDelay"];
-                    return nextbet;
+                    return ScriptBet.Clean(nextbet);
                 }
             }
             //catch (InternalErrorException e)

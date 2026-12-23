@@ -17,7 +17,7 @@ extremely fast simulator<br/>
 bet verifier<br/>
 Light and dark mode<br/>
 variety of colour schemes<br/>
-bet storage options including sqlite (default), sqlserver, mysql and postgres<br/>
+bet storage options including sqlite (default), sqlserver, mariadb/mysql and postgres<br/>
 dynamic triggers for notifications<br/>
 dynamic action triggers for stopping, resetting, withdrawing etc<br/>
 Error settings - define how the bot should behave upon certain errors<br/>

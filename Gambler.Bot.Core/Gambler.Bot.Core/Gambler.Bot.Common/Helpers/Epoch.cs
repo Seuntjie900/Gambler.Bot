@@ -70,7 +70,7 @@ namespace Gambler.Bot.Common.Helpers
         }
         public static decimal DateToDecimal(DateTime DateValue)
         {
-            return (decimal)(DateValue - new DateTime(1970, 1, 1)).TotalMilliseconds / 1000.0m;
+            return DoubleDecimal.FromDouble((DateValue - new DateTime(1970, 1, 1)).TotalMilliseconds) / 1000.0m;
         }
     }
 

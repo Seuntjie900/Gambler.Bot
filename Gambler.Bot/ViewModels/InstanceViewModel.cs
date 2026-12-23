@@ -1,4 +1,3 @@
-﻿using ActiproSoftware.UI.Avalonia.Controls;
 using ActiproSoftware.UI.Avalonia.Themes;
 using Avalonia.Controls.Notifications;
 using Avalonia.Markup.Xaml.Styling;
@@ -294,7 +293,7 @@ namespace Gambler.Bot.ViewModels
             player.ErrorOccurred += (s, e) => _logger.LogError("Alert sound {File}: {Error}", file, e.Message);
             // without this first, preparing and playing fail with "Cannot prepare in current state"
             await player.InitializeAsync();
-            player.Source = new UriSource(file);
+            await player.SetSourceAsync(new UriSource(file));
             await player.PrepareAsync();
             return player;
         }
@@ -1741,10 +1740,9 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         public async Task ResetCommand()
         {
             var result = await MessageBox.Show(
-                @"Are you sure you want to reset Gambler.Bot to its default settings?
-
-                                                                                                This will clear your bet settings, interface settings and personal settings.
-                                                                                                It will not delete or clear your bet history and it will not delete any programmer mode scripts from your computer.",
+                "Are you sure you want to reset Gambler.Bot to its default settings?\n\n" +
+                "This will clear your bet settings, interface settings and personal settings.\n" +
+                "It will not delete or clear your bet history and it will not delete any programmer mode scripts from your computer.",
                 "Reset Gambler.Bot to default",
                 MessageBoxButtons.YesNo);
             if (result == MessageBoxResult.Yes)

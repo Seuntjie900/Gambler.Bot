@@ -12,10 +12,10 @@ namespace Gambler.Bot.Strategies.Tests.Helpers
         }
 
         [Theory]
-        [InlineData("1\n\nabc", "Line 3: \"abc\" is not a number.")]
-        [InlineData("1/2", "Line 1: \"1/2\" is not a number.")]
-        [InlineData("-1", "Line 1: \"-1\" is less than 0.")]
-        [InlineData(" \n ", "The file has no bets in it.")]
+        [DecimalData("1\n\nabc", "Line 3: \"abc\" is not a number.")]
+        [DecimalData("1/2", "Line 1: \"1/2\" is not a number.")]
+        [DecimalData("-1", "Line 1: \"-1\" is less than 0.")]
+        [DecimalData(" \n ", "The file has no bets in it.")]
         public void Amounts_InvalidFile_SaysWhatIsWrong(string text, string message)
         {
             Assert.Equal(message, Assert.Throws<FormatException>(() => BetListFile.ParseAmounts(text)).Message);
@@ -23,13 +23,13 @@ namespace Gambler.Bot.Strategies.Tests.Helpers
 
         [Theory]
         // what DiceBot accepts
-        [InlineData("0.1", null, null, false)]
-        [InlineData("0.1-49.5", 49.5, null, false)]
-        [InlineData("0.1/low", null, false, false)]
-        [InlineData("0.1\\Hi\\33", 33.0, true, false)]
-        [InlineData("0.1&33&lo", 33.0, false, false)]
-        [InlineData("1e-1 - 20 - high", 20.0, true, false)]
-        [InlineData("0.1;;high;switch", null, true, true)]
+        [DecimalData("0.1", null, null, false)]
+        [DecimalData("0.1-49.5", 49.5, null, false)]
+        [DecimalData("0.1/low", null, false, false)]
+        [DecimalData("0.1\\Hi\\33", 33.0, true, false)]
+        [DecimalData("0.1&33&lo", 33.0, false, false)]
+        [DecimalData("1e-1 - 20 - high", 20.0, true, false)]
+        [DecimalData("0.1;;high;switch", null, true, true)]
         public void Presets_ReadsEveryForm(string line, double? chance, bool? high, bool switches)
         {
             PresetDiceBet bet = Assert.Single(BetListFile.ParsePresets(line));
@@ -38,9 +38,9 @@ namespace Gambler.Bot.Strategies.Tests.Helpers
         }
 
         [Theory]
-        [InlineData("1\n2/up", "Line 2: \"up\" is not a number.")]
-        [InlineData("1/100", "Line 1: \"100\" is not a chance between 0 and 100.")]
-        [InlineData("/50", "Line 1: \"\" is not a number.")]
+        [DecimalData("1\n2/up", "Line 2: \"up\" is not a number.")]
+        [DecimalData("1/100", "Line 1: \"100\" is not a chance between 0 and 100.")]
+        [DecimalData("/50", "Line 1: \"\" is not a number.")]
         public void Presets_InvalidFile_SaysWhatIsWrong(string text, string message)
         {
             Assert.Equal(message, Assert.Throws<FormatException>(() => BetListFile.ParsePresets(text)).Message);

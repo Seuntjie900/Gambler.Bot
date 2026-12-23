@@ -1,11 +1,16 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <UserSecretsId>6387f729-f908-4de9-9f63-425c74c3c2fc</UserSecretsId>
   </PropertyGroup>
+
+  <!-- ReactiveUI keeps Interaction and its context here -->
+  <ItemGroup>
+    <Using Include="ReactiveUI.Binding" />
+  </ItemGroup>
 
   <ItemGroup>
     <Folder Include="Models\" />
@@ -21,7 +26,6 @@
 
   <ItemGroup>
     <PackageReference Include="ActiproSoftware.Controls.Avalonia" />
-    <PackageReference Include="ActiproSoftware.Controls.Avalonia.Pro" />
     <PackageReference Include="ActiproSoftware.Controls.Avalonia.Themes.DataGrid" />
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.AvaloniaEdit" />
@@ -31,10 +35,8 @@
     <PackageReference Include="Avalonia.Controls.WebView" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
-    <!--Condition below is needed to remove Avalonia.Diagnostics package from build output in Release configuration.-->
-    <PackageReference Condition="'$(Configuration)' == 'Debug'" Include="Avalonia.Diagnostics" />
-    <PackageReference Include="Avalonia.ReactiveUI" />
-    <PackageReference Include="Avalonia.Xaml.Behaviors" />
+    <PackageReference Include="ReactiveUI.Avalonia" />
+    <PackageReference Include="Xaml.Behaviors.Avalonia" />
     <PackageReference Include="AvaloniaEdit.TextMate" />
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport" />
     <PackageReference Include="LiveChartsCore.SkiaSharpView.Avalonia" />
@@ -50,18 +52,15 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging.Console" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
-    <PackageReference Include="Projektanker.Icons.Avalonia" />
-    <PackageReference Include="Projektanker.Icons.Avalonia.MaterialDesign" />
+    <PackageReference Include="Optris.Icons.Avalonia" />
+    <PackageReference Include="Optris.Icons.Avalonia.MaterialDesign" />
     <PackageReference Include="Serilog" />
     <PackageReference Include="Serilog.Extensions.Logging" />
     <PackageReference Include="Serilog.Sinks.File" />
-    <PackageReference Include="SpacedGrid-Avalonia" />
     <PackageReference Include="Svg.Controls.Avalonia" />
-    <PackageReference Include="Svg.Skia" />
     <PackageReference Include="TextMateSharp.Grammars" />
     <PackageReference Include="Velopack" />
   </ItemGroup>

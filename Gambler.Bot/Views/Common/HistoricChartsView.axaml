@@ -34,15 +34,15 @@
             </StackPanel>
             <StackPanel Classes="filter" IsEnabled="{Binding UseDates}">
                 <TextBlock Text="From"/>
-                <CalendarDatePicker SelectedDate="{Binding FromDate}" Watermark="Any"/>
+                <CalendarDatePicker SelectedDate="{Binding FromDate}" PlaceholderText="Any"/>
             </StackPanel>
             <StackPanel Classes="filter" IsEnabled="{Binding UseDates}">
                 <TextBlock Text="To"/>
-                <CalendarDatePicker SelectedDate="{Binding ToDate}" Watermark="Any"/>
+                <CalendarDatePicker SelectedDate="{Binding ToDate}" PlaceholderText="Any"/>
             </StackPanel>
             <StackPanel Classes="filter">
                 <TextBlock Text="Last bets"/>
-                <NumericUpDown Value="{Binding LastBets}" Minimum="0" Increment="1000" FormatString="0" Watermark="All" MinWidth="120"
+                <NumericUpDown Value="{Binding LastBets}" Minimum="0" Increment="1000" FormatString="0" PlaceholderText="All" MinWidth="120"
                                ToolTip.Tip="Only chart the most recent this many matching bets. Leave empty for all."/>
             </StackPanel>
             <StackPanel Classes="filter">

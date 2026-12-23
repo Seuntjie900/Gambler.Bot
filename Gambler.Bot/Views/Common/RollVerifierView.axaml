@@ -6,7 +6,6 @@
              x:Class="Gambler.Bot.Views.Common.RollVerifierView"
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
              x:DataType="vm:RollVerifierViewModel"
-             xmlns:actipro="http://schemas.actiprosoftware.com/avaloniaui"
              >
 
     <Grid>
@@ -43,9 +42,7 @@
             <TextBlock Text="{DynamicResource Localization.Common.RollVerify.Game}" Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="5"/>
             <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Games}" SelectedItem="{Binding Game}"/>
             <StackPanel Grid.Row="4" Grid.Column="3" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                <actipro:RingSpinner IsVisible="{Binding IsWorking}" Width="24" Height="24" Classes="accent"
-                                     Background="{actipro:ThemeResource Container5BackgroundBrush}"
-                                     LineThickness="3" LineCap="Flat" IsSpinning="True" />
+                <Arc Classes="spinner" Width="24" Height="24" IsVisible="{Binding IsWorking}"/>
                 <Button  Content="{DynamicResource Localization.Common.RollVerify.GenerateRolls}" Command="{Binding Generate}"/>
                 <Button Grid.Row="4" Grid.Column="4" Content="{DynamicResource Localization.InstanceView.Menu.Save}" Command="{Binding Save}" IsEnabled="{Binding CanSave}"/>
             </StackPanel>

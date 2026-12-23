@@ -19,7 +19,7 @@ namespace Gambler.Bot.Views.Common
             Title = title;
             Width = 340;
             SizeToContent = SizeToContent.Height;
-            SystemDecorations = SystemDecorations.BorderOnly;
+            WindowDecorations = Avalonia.Controls.WindowDecorations.BorderOnly;
             CanResize = false;
             ShowInTaskbar = false;
             // must not take the focus from what the user is doing

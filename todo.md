@@ -58,7 +58,7 @@
 - [ ] Bet history for other kinds of bets
 - [ ] Chart labels
 - [ ] Update .NET and Avalonia
-- [ ] Test feasibility of removing Actipro.
+- [x] Test feasibility of removing Actipro. (paid package removed, the free theme stays)
 - [x] Block app and show update progress if user selected to upgrade immediately
 - [x] Give option to download update and update on close
 - [ ] freeze chart shoulkd only prevent rendering

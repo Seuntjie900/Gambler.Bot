@@ -1,12 +1,13 @@
 ﻿using Gambler.Bot.Classes;
+using Gambler.Bot.Controls;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Svg;
 using Gambler.Bot.Core.Helpers;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
-using Svg.Skia;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -97,22 +98,25 @@ namespace Gambler.Bot.ViewModels.Common
         public string SelectString { get => "Bet @ " + Site.Name; }
 
     }
-    public class AvaCurrency
+    static class SvgAsset
+    {
+        /// <summary>The app's own SVG image, or null if there is none by that name.</summary>
+        public static SvgImage? Load(string uri)
+        {
+            var image = new Uri(uri);
+            if (!AssetLoader.Exists(image))
+                return null;
+            using Stream asset = AssetLoader.Open(image);
+            return new SvgImage { Source = SvgSource.Load(asset) };
+        }
+    }
+    public class AvaCurrency : INamedIcon
     {
         public AvaCurrency(string currency)
         {
             Currency = currency;
 
-            var tmpImage = new SKSvg();
-            Uri image = new Uri($"avares://Gambler.Bot/Assets/Images/Currencies/{Currency.ToLower()}.svg");
-            if (AssetLoader.Exists(image))
-            {
-                var asset = AssetLoader.Open(image);
-                tmpImage.Load(asset);
-                Svg = new SvgImage();
-                Svg.Source = new SvgSource();
-                Svg.Source.Picture = tmpImage.Model;
-            }
+            Svg = SvgAsset.Load($"avares://Gambler.Bot/Assets/Images/Currencies/{Currency.ToLower()}.svg");
             
         }
         
@@ -124,36 +128,23 @@ namespace Gambler.Bot.ViewModels.Common
             set; 
         }
 
-        SvgImage Svg;
-        public Image Image
-        {
-            get => Svg != null ? new Image { Source = Svg } : null;
-        }
+        SvgImage? Svg;
+        public IImage? Icon => Svg;
+        string INamedIcon.Name => Currency;
     }
-    public class AvaGame
+    public class AvaGame : INamedIcon
     {
         public AvaGame(string game)
         {
             Game = game;
             //Image = $"Assets/Images/Games/{Game.ToLower()}.svg";
 
-            var tmpImage = new SKSvg();
-            Uri image = new Uri($"avares://Gambler.Bot/Assets/Images/Games/{Game.ToLower()}.svg");
-            if (AssetLoader.Exists(image))
-            {
-                var asset = AssetLoader.Open(image);
-                tmpImage.Load(asset);
-                Svg = new SvgImage();
-                Svg.Source = new SvgSource();
-                Svg.Source.Picture = tmpImage.Model;
-            }            
+            Svg = SvgAsset.Load($"avares://Gambler.Bot/Assets/Images/Games/{Game.ToLower()}.svg");
         }
 
-        SvgImage Svg; 
+        SvgImage? Svg; 
         public string Game { get; set; }
-        public Image Image
-        {
-            get => Svg != null ? new Image { Source = Svg } : null;            
-        }
+        public IImage? Icon => Svg;
+        string INamedIcon.Name => Game;
     }
 }

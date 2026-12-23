@@ -122,14 +122,14 @@
                 </Expander.HeaderTemplate>
                 <StackPanel Spacing="4">
                     <TextBlock Text="{DynamicResource Localization.AppSettings.AlarmSound}"/>
-                    <TextBox Text="{Binding UiSettings.AlarmSound, Mode=OneWay}" IsReadOnly="True" Watermark="{DynamicResource Localization.AppSettings.DefaultSound}"/>
+                    <TextBox Text="{Binding UiSettings.AlarmSound, Mode=OneWay}" IsReadOnly="True" PlaceholderText="{DynamicResource Localization.AppSettings.DefaultSound}"/>
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <Button Content="{DynamicResource Localization.AppSettings.ChooseSound}" Click="ChooseAlarm_Click"/>
                         <Button Content="{DynamicResource Localization.AppSettings.DefaultSound}" Command="{Binding DefaultAlarm}"/>
                         <Button Content="{DynamicResource Localization.AppSettings.PlaySound}" Command="{Binding PlayAlarm}"/>
                     </StackPanel>
                     <TextBlock Text="{DynamicResource Localization.AppSettings.ChimeSound}"/>
-                    <TextBox Text="{Binding UiSettings.ChimeSound, Mode=OneWay}" IsReadOnly="True" Watermark="{DynamicResource Localization.AppSettings.DefaultSound}"/>
+                    <TextBox Text="{Binding UiSettings.ChimeSound, Mode=OneWay}" IsReadOnly="True" PlaceholderText="{DynamicResource Localization.AppSettings.DefaultSound}"/>
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <Button Content="{DynamicResource Localization.AppSettings.ChooseSound}" Click="ChooseChime_Click"/>
                         <Button Content="{DynamicResource Localization.AppSettings.DefaultSound}" Command="{Binding DefaultChime}"/>

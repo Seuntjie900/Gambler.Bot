@@ -1,4 +1,4 @@
-using ActiproSoftware.UI.Avalonia.Controls;
+using Gambler.Bot.Classes;
 using Avalonia.Platform.Storage;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;

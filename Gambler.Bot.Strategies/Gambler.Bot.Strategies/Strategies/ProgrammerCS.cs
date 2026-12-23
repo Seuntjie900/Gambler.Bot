@@ -94,7 +94,7 @@ namespace Gambler.Bot.Strategies.Strategies
                 //;
                 /*else                
                     runtime = DoDiceBet.RunFromAsync(runtime).Result;*/
-                return NextBet;
+                return ScriptBet.Clean(NextBet);
             }
             catch (Exception e)
             {
@@ -194,7 +194,7 @@ namespace Gambler.Bot.Strategies.Strategies
                 //    runtime = ResetDice.RunFromAsync(runtime).Result;
                 BetDelay = globals.BetDelay;
                 MaintainBetDelay = globals.MaintainBetDelay;
-                return globals.NextBet as PlaceBet;
+                return ScriptBet.Clean(globals.NextBet as PlaceBet);
             }
             catch (Exception e)
             {

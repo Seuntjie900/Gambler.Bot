@@ -1,13 +1,11 @@
-using Acornima.Ast;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.ReactiveUI;
+using ReactiveUI.Avalonia;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Azure.Core;
 using Gambler.Bot.Classes;
 using Gambler.Bot.Core.Events;
 using Gambler.Bot.Core.Helpers;
