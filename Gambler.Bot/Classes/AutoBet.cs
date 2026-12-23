@@ -236,6 +236,11 @@ namespace Gambler.Bot.Classes
                     baseSite.Notify -= BaseSite_Notify;
                     baseSite.RegisterFinished -= BaseSite_RegisterFinished;
                     baseSite.StatsUpdated -= BaseSite_StatsUpdated;
+                    baseSite.SeedReset -= BaseSite_SeedReset;
+                    baseSite.OnWithdrawalFinished -= BaseSite_OnWithdrawalFinished;
+                    baseSite.OnTipFinished -= BaseSite_OnTipFinished;
+                    baseSite.OnInvestFinished -= BaseSite_OnInvestFinished;
+                    baseSite.OnBankFinished -= BaseSite_OnBankFinished;
                     baseSite.OnBrowserBypassRequired = null;
                     baseSite.OnCFCaptchaBypass = null;
                     baseSite.OnCodeRequired = null;
@@ -252,6 +257,12 @@ namespace Gambler.Bot.Classes
                     baseSite.Notify += BaseSite_Notify;
                     baseSite.RegisterFinished += BaseSite_RegisterFinished;
                     baseSite.StatsUpdated += BaseSite_StatsUpdated;
+                    baseSite.SeedReset += BaseSite_SeedReset;
+                    baseSite.OnWithdrawalFinished += BaseSite_OnWithdrawalFinished;
+                    baseSite.OnTipFinished += BaseSite_OnTipFinished;
+                    baseSite.OnInvestFinished += BaseSite_OnInvestFinished;
+                    baseSite.OnBankFinished += BaseSite_OnBankFinished;
+                    BetVerifier = new LiveBetVerifier(baseSite, SaveSeed, message => OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = message }));
                     baseSite.ExecJS = BaseSite_ExecJS;
                     baseSite.OnBrowserBypassRequired = BaseSite_OnBrowserBypassRequired;
                     baseSite.OnCFCaptchaBypass = OnCFCaptchaBypass;
@@ -328,6 +339,8 @@ namespace Gambler.Bot.Classes
         public event EventHandler<GetConstringPWEventArgs> NeedKeepassPassword;
         public event EventHandler OnStarted;
         public event EventHandler<GenericEventArgs> OnStopped;
+        /// <summary>A withdrawal, tip, investment or deposit in the bank succeeded or failed.</summary>
+        public event EventHandler<GenericEventArgs> OnTransferFinished;
         private Func<BypassRequiredArgs, Task<BrowserConfig>> onBrowserBypassRequired;
         public Func<BypassRequiredArgs, Task<BrowserConfig>> OnBrowserBypassRequired 
         { 
@@ -403,6 +416,51 @@ namespace Gambler.Bot.Classes
             if (Strategy is IProgrammerMode)
             {
                 (Strategy as IProgrammerMode).UpdateSiteStats(CopyHelper.CreateCopy<SiteStats>(e.NewStats));
+            }
+        }
+
+        private void BaseSite_OnWithdrawalFinished(object sender, GenericEventArgs e) => TransferFinished("Withdrawal", e);
+        private void BaseSite_OnTipFinished(object sender, GenericEventArgs e) => TransferFinished("Tip", e);
+        private void BaseSite_OnInvestFinished(object sender, GenericEventArgs e) => TransferFinished("Investment", e);
+        private void BaseSite_OnBankFinished(object sender, GenericEventArgs e) => TransferFinished("Transfer to the bank", e);
+
+        void TransferFinished(string what, GenericEventArgs e)
+        {
+            string message = $"{what} {(e.Success ? "finished" : "failed")}.";
+            if (!string.IsNullOrWhiteSpace(e.Message))
+                message += " " + e.Message;
+            OnTransferFinished?.Invoke(this, new GenericEventArgs { Success = e.Success, Message = message });
+        }
+
+        /// <summary>Checks the current site's bets against their seeds.</summary>
+        LiveBetVerifier BetVerifier;
+
+        private void BaseSite_SeedReset(object sender, SeedDetails seed)
+        {
+            LiveBetVerifier verifier = BetVerifier;
+            // in the background: betting must not wait for it
+            Task.Run(async () =>
+            {
+                try
+                {
+                    await verifier.SeedResetAsync(seed);
+                }
+                catch (Exception e)
+                {
+                    _Logger?.LogError(e, "Checking bets against their seeds failed");
+                }
+            });
+        }
+
+        void SaveSeed(SeedDetails seed)
+        {
+            try
+            {
+                History?.SaveSeed(seed);
+            }
+            catch (Exception e)
+            {
+                _Logger?.LogError(e, "Saving a server seed failed");
             }
         }
 
@@ -912,6 +970,7 @@ namespace Gambler.Bot.Classes
             // queued: the store writes in the background, so the database never holds up betting
             lock (StoreGate)
                 BetStore.Save(bet);
+            BetVerifier?.Add(bet);
             MostRecentBet = bet;
             OnSiteBetFinished?.Invoke(CurrentSite, new BetFinisedEventArgs(bet));
         }

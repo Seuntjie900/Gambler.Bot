@@ -39,6 +39,22 @@ namespace Gambler.Bot.Classes
         }
 
 
+        bool minimizeToTray;
+        /// <summary>Show an icon in the notification area, and hide the window there when it is minimised.</summary>
+        public bool MinimizeToTray { get => minimizeToTray; set { minimizeToTray = value; RaisePropertyChanged(); } }
+        bool emergencyStopKeys = true;
+        /// <summary>Ctrl+Shift+S stops the bot, also while another program has the focus.</summary>
+        public bool EmergencyStopKeys { get => emergencyStopKeys; set { emergencyStopKeys = value; RaisePropertyChanged(); } }
+        string alarmSound;
+        /// <summary>The sound file for the alarm, or null for the app's own.</summary>
+        public string AlarmSound { get => alarmSound; set { alarmSound = value; RaisePropertyChanged(); } }
+        string chimeSound;
+        /// <summary>The sound file for the chime, or null for the app's own.</summary>
+        public string ChimeSound { get => chimeSound; set { chimeSound = value; RaisePropertyChanged(); } }
+        string strategyFolder;
+        /// <summary>The folder with bet settings to switch between.</summary>
+        public string StrategyFolder { get => strategyFolder; set { strategyFolder = value; RaisePropertyChanged(); } }
+
         public event PropertyChangedEventHandler? PropertyChanged;
 
         public void RaisePropertyChanged( [CallerMemberName] string propertyName = null)

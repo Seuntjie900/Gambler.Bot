@@ -16,6 +16,13 @@
 - [X] Add browser based integration/betting for when CF is being dumb
 - [x] Opposite side tracking
 - [x] Conditions strategy (Chain Reaction)
+- [x] Automatic bet verification when the server seed is revealed
+- [x] Stop after a set time
+- [x] Emergency stop keys (Ctrl+Shift+S)
+- [x] Minimise to tray with start/stop and messages
+- [x] Quick switch strategy folder
+- [x] Load/save Labouchere and preset lists as text files
+- [x] Custom alarm and chime sounds
 
 	
 ### Tabs
@@ -26,6 +33,7 @@
 - [x] additional charts (streak occurance? roll distrobution? win/loss ratio? )
 - [x] *roll verifier
 - [x] *bet history
+- [x] Bet history search
 
 
 ### General

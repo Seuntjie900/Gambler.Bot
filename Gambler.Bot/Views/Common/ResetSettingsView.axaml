@@ -19,7 +19,7 @@
                         </Grid>
                     </DataTemplate>
                 </Expander.HeaderTemplate>
-                <Grid RowDefinitions="*,*" ColumnDefinitions="25,125,2*,*">
+                <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="25,125,2*,*">
                     <CheckBox IsChecked="{Binding BetSettings.EnableStopAfterBets}" Grid.Column="0" Grid.Row="0"/>
                     <TextBlock Grid.Column="1" Grid.Row="0" Text="{DynamicResource Localization.Common.Reset.StopAfter}" VerticalAlignment="Center"/>
                     <NumericUpDown Value="{Binding BetSettings.StopAfterBets}" Grid.Column="2" Grid.Row="0"/>
@@ -29,6 +29,17 @@
                     <TextBlock Grid.Column="1" Grid.Row="1" Text="{DynamicResource Localization.Common.Reset.ResetAfter}" VerticalAlignment="Center"/>
                     <NumericUpDown Value="{Binding BetSettings.ResetAfterBets}" Grid.Column="2" Grid.Row="1"/>
                     <TextBlock Text="{DynamicResource Localization.Common.Bets}" Grid.Column="3" Grid.Row="1" VerticalAlignment="Center"/>
+
+                    <CheckBox IsChecked="{Binding BetSettings.EnableStopAfterTime}" Grid.Column="0" Grid.Row="2"/>
+                    <TextBlock Grid.Column="1" Grid.Row="2" Text="{DynamicResource Localization.Common.Reset.StopAfter}" VerticalAlignment="Center"/>
+                    <Grid Grid.Column="2" Grid.Row="2" ColumnDefinitions="*,Auto,*,Auto,*">
+                        <NumericUpDown Grid.Column="0" Value="{Binding StopHours}" Minimum="0" Maximum="9999" FormatString="0" ShowButtonSpinner="False" ToolTip.Tip="{DynamicResource Localization.Common.Reset.Hours}"/>
+                        <TextBlock Grid.Column="1" Text=":" VerticalAlignment="Center" Margin="2,0"/>
+                        <NumericUpDown Grid.Column="2" Value="{Binding StopMinutes}" Minimum="0" Maximum="59" FormatString="00" ShowButtonSpinner="False" ToolTip.Tip="{DynamicResource Localization.Common.Reset.Minutes}"/>
+                        <TextBlock Grid.Column="3" Text=":" VerticalAlignment="Center" Margin="2,0"/>
+                        <NumericUpDown Grid.Column="4" Value="{Binding StopSeconds}" Minimum="0" Maximum="59" FormatString="00" ShowButtonSpinner="False" ToolTip.Tip="{DynamicResource Localization.Common.Reset.Seconds}"/>
+                    </Grid>
+                    <TextBlock Text="{DynamicResource Localization.Common.Reset.RunTime}" Grid.Column="3" Grid.Row="2" VerticalAlignment="Center" TextWrapping="Wrap"/>
                 </Grid>
 
             </Expander>
@@ -137,9 +148,9 @@
                     <NumericUpDown Value="{Binding BetSettings.StopAfterWins}" Grid.Column="2" Grid.Row="6"/>
                     <TextBlock Text="{DynamicResource Localization.Common.Wins}" Grid.Column="3" Grid.Row="6" VerticalAlignment="Center"/>
 
-                    <CheckBox IsChecked="{Binding BetSettings.EnableStopAfterBtcLoseStreak}" Grid.Column="0" Grid.Row="7"/>
+                    <CheckBox IsChecked="{Binding BetSettings.EnableStopAfterBtcWinStreak}" Grid.Column="0" Grid.Row="7"/>
                     <TextBlock Grid.Column="1" Grid.Row="7" Text="{DynamicResource Localization.Common.Reset.StopAfter}" VerticalAlignment="Center"/>
-                    <NumericUpDown FormatString="n8" Value="{Binding BetSettings.StopAfterBtcLoseStreak}" Grid.Column="2" Grid.Row="7"/>
+                    <NumericUpDown FormatString="n8" Value="{Binding BetSettings.StopAfterBtcWinStreak}" Grid.Column="2" Grid.Row="7"/>
                     <TextBlock Text="{DynamicResource Localization.Common.Reset.ValueWonRow}" Grid.Column="3" Grid.Row="7" VerticalAlignment="Center"/>
 
                     <CheckBox IsChecked="{Binding BetSettings.EnableStopAfterBtcWin}" Grid.Column="0" Grid.Row="8"/>

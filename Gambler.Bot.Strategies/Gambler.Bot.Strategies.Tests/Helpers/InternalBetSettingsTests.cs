@@ -526,6 +526,67 @@ namespace Gambler.Bot.Strategies.Tests.Helpers
             Assert.False(result);
         }
 
+        static InternalBetSettings LowerLimit(string? lowerCompare, InternalBetSettings.LimitAction action, string? upperCompare = null) => new()
+        {
+            EnableLowerLimit = true,
+            LowerLimitCompare = lowerCompare,
+            UpperLimitCompare = upperCompare,
+            LowerLimitAction = action,
+            LowerLimit = -5m,
+            LowerLimitActionAmount = 1m,
+        };
+
+        [Theory]
+        // the upper limit's comparison must not matter to the lower limit
+        [InlineData("Profit", "Balance", null)]
+        [InlineData("Profit", null, null)]
+        [InlineData("Balance", "Profit", null)]
+        // settings saved without a choice follow the upper limit's, as they used to
+        [InlineData(null, "Profit", "Profit")]
+        public void LowerLimit_UsesItsOwnComparison(string? lower, string? upper, string? expected)
+        {
+            bool profit = (expected ?? lower) == "Profit";
+            var stats = new SessionStats { Profit = profit ? -6m : 0m, PorfitSinceLimitAction = profit ? -6m : 0m };
+            var site = new SiteStats { Balance = profit ? 100m : -6m };
+            var bet = new DiceBet();
+
+            Assert.True(LowerLimit(lower, InternalBetSettings.LimitAction.Stop, upper).CheckStopPOstStats(bet, false, stats, out _, site));
+            Assert.True(LowerLimit(lower, InternalBetSettings.LimitAction.Withdraw, upper).CheckWithdraw(bet, false, stats, out _, site, out _));
+            Assert.True(LowerLimit(lower, InternalBetSettings.LimitAction.Tip, upper).CheckTips(bet, false, stats, out _, site, out _));
+            Assert.True(LowerLimit(lower, InternalBetSettings.LimitAction.Bank, upper).CheckBank(bet, false, stats, out _, site));
+            Assert.True(LowerLimit(lower, InternalBetSettings.LimitAction.Reset, upper).CheckResetPostStats(bet, false, stats, site));
+        }
+
+        [Fact]
+        public void LowerProfitReset_DoesNotFireAboveTheLimit()
+        {
+            var sut = LowerLimit("Profit", InternalBetSettings.LimitAction.Reset);
+
+            Assert.False(sut.CheckResetPostStats(new DiceBet(), true, new SessionStats { PorfitSinceLimitAction = 3m }, new SiteStats()));
+        }
+
+        [Fact]
+        public void StopAfterTime_CountsEarlierRunsOfTheSession()
+        {
+            var sut = new InternalBetSettings { EnableStopAfterTime = true, StopAfterTime = (long)TimeSpan.FromHours(30).TotalMilliseconds };
+            var stats = new SessionStats { StartTime = DateTime.Now.AddHours(-2), RunningTime = (long)TimeSpan.FromHours(27).TotalMilliseconds };
+
+            Assert.False(sut.CheckStopPOstStats(new DiceBet(), true, stats, out _, new SiteStats()));
+            stats.StartTime = DateTime.Now.AddHours(-3).AddSeconds(-5);
+            Assert.True(sut.CheckStopPOstStats(new DiceBet(), true, stats, out var reason, new SiteStats()));
+            Assert.Contains("Stop after 30:00:00", reason);
+            Assert.Contains("with 30:00:0", reason);
+        }
+
+        [Fact]
+        public void StopAfterTime_IgnoredWhenBetsTakeNoRealTime()
+        {
+            var sut = new InternalBetSettings { EnableStopAfterTime = true, StopAfterTime = 1 };
+            var stats = new SessionStats { StartTime = DateTime.Now.AddHours(-1) };
+
+            Assert.False(sut.CheckStopPOstStats(new DiceBet(), true, stats, out _, new SiteStats(), applyRunTime: false));
+        }
+
         private sealed class UnknownBet : Bet
         {
             public override PlaceBet CreateRetry() => throw new NotImplementedException();

@@ -89,6 +89,13 @@ namespace Gambler.Bot.ViewModels.AppSettings
             
         }
 
+        /// <summary>Plays the alarm (true) or the chime (false), to hear what was chosen.</summary>
+        public Action<bool> PlaySound { get; set; }
+        public void PlayAlarm() => PlaySound?.Invoke(true);
+        public void PlayChime() => PlaySound?.Invoke(false);
+        public void DefaultAlarm() => UiSettings.AlarmSound = null;
+        public void DefaultChime() => UiSettings.ChimeSound = null;
+
         public void ThemeToggled()
         {
             ModernTheme.TryGetCurrent(out var theme);

@@ -281,7 +281,7 @@ namespace Gambler.Bot.Strategies.Strategies
                 lastBet = ChangeLoseStreakTo;
             }
 
-            if (EnableChangeChanceLose && stats.WinStreak == ChangeChanceLoseStreak)
+            if (EnableChangeChanceLose && stats.LossStreak == ChangeChanceLoseStreak)
             {
                 Chance = ChangeChanceLoseTo;
             }

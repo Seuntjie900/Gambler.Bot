@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Gambler.Bot.Classes;
 
 namespace Gambler.Bot.Views.Games.Strategies.Labouchere
 {
@@ -7,6 +8,7 @@ namespace Gambler.Bot.Views.Games.Strategies.Labouchere
         public LabouchereView()
         {
             InitializeComponent();
+            IOHelper.HandleListFile(this);
         }
     }
 }

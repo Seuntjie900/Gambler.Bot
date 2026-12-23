@@ -439,6 +439,7 @@ namespace Gambler.Bot.Core.Sites
                             seedDetails.ClientSeed = client;
                     }
                     callResetSeedFinished(true, "");
+                    SeedReset?.Invoke(this, seedDetails);
                 }
                 catch (Exception e)
                 {
@@ -658,6 +659,30 @@ namespace Gambler.Bot.Core.Sites
         }
         protected virtual async Task<string> _GetSeed(string BetID) { return "-1"; }
 
+        // set for one call chain only, so a bet placed at the same time still reports its errors
+        readonly System.Threading.AsyncLocal<bool> quietErrors = new();
+
+        /// <summary>
+        /// Gets the server seed of a bet for a check in the background: returns null if the site does not
+        /// give it (yet), without raising <see cref="Error"/>, which could stop the bot.
+        /// </summary>
+        public async Task<string> TryGetSeed(string BetID)
+        {
+            if (!CanGetSeed)
+                return null;
+            quietErrors.Value = true;
+            try
+            {
+                string seed = await Task.Run(() => _GetSeed(BetID));
+                return string.IsNullOrWhiteSpace(seed) || seed == "-1" ? null : seed;
+            }
+            catch (Exception e)
+            {
+                _logger?.LogInformation("No server seed for bet {Bet}: {Message}", BetID, e.Message);
+                return null;
+            }
+        }
+
         public async Task<bool> SendTip(string Username, decimal Amount)
         {
             bool success = false;
@@ -720,6 +745,8 @@ namespace Gambler.Bot.Core.Sites
         public event EventHandler<GenericEventArgs> OnBankFinished;
         public event EventHandler<GenericEventArgs> OnTipFinished;
         public event EventHandler<GenericEventArgs> OnResetSeedFinished;
+        /// <summary>The server seed was replaced. The details include the previous seed if the site revealed it.</summary>
+        public event EventHandler<SeedDetails> SeedReset;
         public event EventHandler<GenericEventArgs> OnDonationFinished;
         public event EventHandler<GenericEventArgs> OnInvestFinished;
         public event EventHandler<GameMessageEventArgs> OnGameMessage;
@@ -804,6 +831,11 @@ namespace Gambler.Bot.Core.Sites
         }
         protected void callError(string Message, bool Fatal, ErrorType type)
         {
+            if (quietErrors.Value)
+            {
+                _logger?.LogInformation("{Site}: {Message}", SiteName, Message);
+                return;
+            }
             if (Error != null)
             {
                 Error(this, new ErrorEventArgs { Message = Message, Fatal = Fatal, Type= type });

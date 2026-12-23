@@ -101,7 +101,7 @@ namespace Gambler.Bot.Engine
             CurrentGame = startingGame;
             Stats = new SessionStats(true);
             _executor = new SimulatedExecutor(LuckyGenerator, Site, StartingBalance);
-            var context = new BettingContext(_executor, DiceStrategy, BetSettings, Stats, startingGame);
+            var context = new BettingContext(_executor, DiceStrategy, BetSettings, Stats, startingGame) { ApplyRunTimeLimit = false };
             _session = new BettingSession(context);
             _session.BetCompleted += Session_BetCompleted;
             _cancel = new CancellationTokenSource();

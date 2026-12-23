@@ -171,7 +171,7 @@ namespace Gambler.Bot.Engine
             SiteStats siteStats = context.Executor.SiteStats;
             if (context.ApplyResetConditions && settings.CheckResetPostStats(bet, bet.IsWin, context.Stats, siteStats))
                 state.Reset = true;
-            if (context.ApplyStopConditions && settings.CheckStopPOstStats(bet, bet.IsWin, context.Stats, out string response, siteStats))
+            if (context.ApplyStopConditions && settings.CheckStopPOstStats(bet, bet.IsWin, context.Stats, out string response, siteStats, applyRunTime: context.ApplyRunTimeLimit))
                 state.Stop(StopText(response));
         }
 

@@ -31,6 +31,9 @@ namespace Gambler.Bot.Engine
         /// <summary>When false, stop conditions, stop triggers and strategy stop requests are ignored.</summary>
         public bool ApplyStopConditions { get; set; } = true;
 
+        /// <summary>When false, stopping after a run time is ignored. Turn off when bets take no real time.</summary>
+        public bool ApplyRunTimeLimit { get; set; } = true;
+
         /// <summary>When false, reset conditions and reset triggers are ignored.</summary>
         public bool ApplyResetConditions { get; set; } = true;
 

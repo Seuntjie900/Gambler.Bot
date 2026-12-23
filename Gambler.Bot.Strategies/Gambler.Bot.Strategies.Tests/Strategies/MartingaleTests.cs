@@ -230,6 +230,22 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
             Assert.Equal(5m, strategy.WinMultiplier);
         }
 
+        [Theory]
+        [InlineData(3, 25)]
+        [InlineData(2, 49.5)]
+        public void CalculateNextBet_Loss_ChangesChanceAfterTheLosingStreak(int lossStreak, decimal expected)
+        {
+            var strategy = CreateStrategy(new SessionStats { LossStreak = lossStreak });
+            strategy.Chance = strategy.BaseChance = 49.5m;
+            strategy.EnableChangeChanceLose = true;
+            strategy.ChangeChanceLoseStreak = 3;
+            strategy.ChangeChanceLoseTo = 25m;
+
+            var bet = Assert.IsType<PlaceDiceBet>(strategy.CalculateNextBet(new DiceBet { TotalAmount = 1m, Chance = 49.5m }, false));
+
+            Assert.Equal(expected, bet.Chance);
+        }
+
         private static Martingale CreateStrategy(SessionStats stats, decimal balance = 0m, decimal edge = 1m)
         {
             var logger = new Mock<ILogger>();

@@ -79,6 +79,21 @@ public class SimulationTests
     }
 
     [Fact]
+    public void Simulation_IgnoresTheRunTimeLimit()
+    {
+        // simulated bets take no real time, so the limit would end a long simulation early
+        var sim = new Simulation(NullLogger.Instance);
+        using var done = new ManualResetEventSlim(false);
+        sim.OnSimulationComplete += (s, e) => done.Set();
+
+        sim.Initialize(100m, 10, new FakeProvablyFair(), Fixtures.Site(), new Martingale(NullLogger.Instance) { MinBet = 0.0001m }, new InternalBetSettings { EnableStopAfterTime = true, StopAfterTime = 0 }, "tmp", false);
+        sim.Start(Games.Dice);
+
+        Assert.True(done.Wait(TimeSpan.FromSeconds(20)));
+        Assert.Equal(10, sim.TotalBetsPlaced);
+    }
+
+    [Fact]
     public void Simulation_Limbo_RunsBets()
     {
         var fake = new FakeProvablyFair();

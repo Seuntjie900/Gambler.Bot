@@ -45,6 +45,7 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
                 ViewModel!.ShowUserInput.RegisterHandler(ShowUserInput);
                 ViewModel.SaveFileInteraction.RegisterHandler(SaveFile);
                 ViewModel.OpenFileInteraction.RegisterHandler(OpenFile);
+                ViewModel.OpenFolderInteraction.RegisterHandler(c => IOHelper.OpenFolder(c, TopLevel.GetTopLevel(this)!));
                 SetupBrowserUi();
             });
         }
@@ -89,6 +90,7 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         dialog.DataContext = context.Input;
         window.SizeToContent = SizeToContent.WidthAndHeight;
         window.Title = $"User input";
+        MainView.EnsureVisible(this.parentWindow);
         await window.ShowDialog(this.parentWindow);
         context.SetOutput(default);
     }

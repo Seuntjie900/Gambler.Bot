@@ -8,6 +8,7 @@
              x:DataType="vm:GeneralSettingsViewModel" xmlns:actipro="http://schemas.actiprosoftware.com/avaloniaui"
 
              >
+    <ScrollViewer>
     <StackPanel Orientation="Vertical">
 
        
@@ -94,6 +95,49 @@
                     <TextBlock Text="Or specify a list of sites to log into and their details (when tabs can be used)" />
                 </StackPanel>
             </Expander>
+            <Expander IsExpanded="True"  Width="250" Margin="5" Header="{Binding}">
+                <Expander.HeaderTemplate>
+                    <DataTemplate x:DataType="vm:GeneralSettingsViewModel">
+                        <Grid>
+                            <TextBlock Text="{DynamicResource Localization.AppSettings.BotControl}" HorizontalAlignment="Center"/>
+                        </Grid>
+                    </DataTemplate>
+                </Expander.HeaderTemplate>
+                <StackPanel Spacing="4">
+                    <CheckBox IsChecked="{Binding UiSettings.MinimizeToTray}">
+                        <TextBlock Text="{DynamicResource Localization.AppSettings.MinimizeToTray}" TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <CheckBox IsChecked="{Binding UiSettings.EmergencyStopKeys}">
+                        <TextBlock Text="{DynamicResource Localization.AppSettings.EmergencyStopKeys}" TextWrapping="Wrap"/>
+                    </CheckBox>
+                </StackPanel>
+            </Expander>
+            <Expander IsExpanded="True"  Width="250" Margin="5" Header="{Binding}">
+                <Expander.HeaderTemplate>
+                    <DataTemplate x:DataType="vm:GeneralSettingsViewModel">
+                        <Grid>
+                            <TextBlock Text="{DynamicResource Localization.AppSettings.Sounds}" HorizontalAlignment="Center"/>
+                        </Grid>
+                    </DataTemplate>
+                </Expander.HeaderTemplate>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{DynamicResource Localization.AppSettings.AlarmSound}"/>
+                    <TextBox Text="{Binding UiSettings.AlarmSound, Mode=OneWay}" IsReadOnly="True" Watermark="{DynamicResource Localization.AppSettings.DefaultSound}"/>
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Button Content="{DynamicResource Localization.AppSettings.ChooseSound}" Click="ChooseAlarm_Click"/>
+                        <Button Content="{DynamicResource Localization.AppSettings.DefaultSound}" Command="{Binding DefaultAlarm}"/>
+                        <Button Content="{DynamicResource Localization.AppSettings.PlaySound}" Command="{Binding PlayAlarm}"/>
+                    </StackPanel>
+                    <TextBlock Text="{DynamicResource Localization.AppSettings.ChimeSound}"/>
+                    <TextBox Text="{Binding UiSettings.ChimeSound, Mode=OneWay}" IsReadOnly="True" Watermark="{DynamicResource Localization.AppSettings.DefaultSound}"/>
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Button Content="{DynamicResource Localization.AppSettings.ChooseSound}" Click="ChooseChime_Click"/>
+                        <Button Content="{DynamicResource Localization.AppSettings.DefaultSound}" Command="{Binding DefaultChime}"/>
+                        <Button Content="{DynamicResource Localization.AppSettings.PlaySound}" Command="{Binding PlayChime}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Expander>
         </WrapPanel>
     </StackPanel>
+    </ScrollViewer>
 </UserControl>
