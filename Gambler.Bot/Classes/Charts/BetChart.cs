@@ -1,5 +1,7 @@
 using Avalonia.Media;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Gambler.Bot.Classes.Charts
 {
@@ -32,12 +34,32 @@ namespace Gambler.Bot.Classes.Charts
         /// <summary>Fixed ends for the bottom axis. By default it follows the points.</summary>
         public double? XMin { get; init; }
         public double? XMax { get; init; }
+        public string XFormat { get; init; } = "0";
+        /// <summary>
+        /// Keeps zero on the bottom axis and ends it on whole steps, so it only changes now and then
+        /// instead of with every new outermost point.
+        /// </summary>
+        public bool XWholeSteps { get; init; }
         public double? YMin { get; init; }
         public double? YMax { get; init; }
         public string YFormat { get; init; } = AmountFormat;
         /// <summary>The right axis. Only shown when a series uses it.</summary>
         public string? RightTitle { get; init; }
         public string RightFormat { get; init; } = AmountFormat;
+
+        /// <summary>Widens a range to zero and to whole steps of 1, 2, 5, 10, 20 and so on, with room for half a bar at the ends.</summary>
+        internal static (double Min, double Max, double Step) WholeSteps(double min, double max)
+        {
+            const int maxSteps = 12;
+            min = Math.Min(min, 0) - 0.5;
+            max = Math.Max(max, 0) + 0.5;
+            for (double unit = 1; ; unit *= 10)
+            {
+                double step = new[] { unit, 2 * unit, 5 * unit }.FirstOrDefault(s => (max - min) / s <= maxSteps);
+                if (step > 0)
+                    return (Math.Floor(min / step) * step, Math.Ceiling(max / step) * step, step);
+            }
+        }
     }
 
     /// <summary>The shaded part of the bottom axis where a dice roll wins.</summary>

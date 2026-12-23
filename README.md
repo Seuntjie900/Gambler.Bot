@@ -9,7 +9,7 @@ Betting for for a variety of online casinos, supporting a variety of games and s
 <br/>
 Freaturs include customizable betting strategies, including martingale, labouchere, d'alembert, fibonacci, preset list of bets, and Chain Reaction, which bets by your own list of conditions and actions.<br/>
 Variety of games - Dice, Limbo, Twist, Crash and HiLo currently supported. Plinko and Roulette planned<br/>
-Several programmer modes, including LUA, JS, Pythong and C# with additional features (error handling, resetting, more info).<br/>
+Several programmer modes, including LUA, JS, Pythong and C# with additional features (error handling, resetting, more info). See the [programmer mode guide](ProgrammerMode.md).<br/>
 Advanced reset and stop conditions.<br/>
 Automatic withdrawal, tipping, investing or banking/vaulting<br/>
 profit chart and bet history<br/>

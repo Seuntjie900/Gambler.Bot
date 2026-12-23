@@ -25,9 +25,12 @@ namespace Gambler.Bot.Classes.Charts
 
         static readonly DashStyle Dashes = new(new double[] { 6, 4 }, 0);
 
-        readonly NumericalAxis xAxis = new() { LabelFormat = "0" };
+        readonly NumericalAxis xAxis = new();
         readonly NumericalAxis yAxis = new();
         readonly NumericalAxis rightAxis = new() { Position = ChartAxisPosition.Right, ShowGridLines = false };
+        /// <summary>Whether to show the legend on a chart that has one.</summary>
+        public bool AllowLegend { get; set; } = true;
+
         BetChart? chart;
         bool attached;
 
@@ -96,6 +99,7 @@ namespace Gambler.Bot.Classes.Charts
                     return;
                 Title = chart.Title;
                 xAxis.Title = chart.XTitle;
+                xAxis.LabelFormat = chart.XFormat;
                 // with nothing on the left axis its numbers mean nothing
                 bool onlyRight = chart.Series.Count > 0 && chart.Series.All(s => s.RightAxis);
                 yAxis.ShowLabels = !onlyRight;
@@ -104,7 +108,7 @@ namespace Gambler.Bot.Classes.Charts
                 rightAxis.Title = chart.RightTitle;
                 rightAxis.LabelFormat = chart.RightFormat;
                 SecondaryVerticalAxis = chart.Series.Any(s => s.RightAxis) ? rightAxis : null;
-                ShowLegend = chart.Series.Count > 1 || chart.RightTitle != null;
+                ShowLegend = AllowLegend && (chart.Series.Count > 1 || chart.RightTitle != null);
                 foreach (var series in chart.Series)
                     Series.Add(Create(series, chart));
                 FitToPoints();
@@ -131,9 +135,13 @@ namespace Gambler.Bot.Classes.Charts
                     min = Math.Min(min ?? double.MaxValue, points[0].Bet);
                     max = Math.Max(max ?? double.MinValue, points[^1].Bet);
                 }
-                if (min == max)
+                if (min == max && !chart.XWholeSteps)
                     min = max = null;
             }
+            double? step = null;
+            if (chart.XWholeSteps)
+                (min, max, step) = BetChart.WholeSteps(min ?? 0, max ?? 0);
+            xAxis.MajorStep = step;
             xAxis.Minimum = min;
             xAxis.Maximum = max;
             FitFlatLine();
@@ -232,7 +240,7 @@ namespace Gambler.Bot.Classes.Charts
             result.TooltipTemplate = new FuncDataTemplate<TooltipDataContext>((tip, _) => new TextBlock
             {
                 Text = tip?.DataItem is SimpleDataPoint point
-                    ? $"{chart.XTitle} {point.Bet:0}\n{NameFor(series, point)}: {point.Value.ToString(format)}"
+                    ? $"{chart.XTitle} {point.Bet.ToString(chart.XFormat)}\n{NameFor(series, point)}: {point.Shown.ToString(format)}"
                     : null
             });
             result.ItemsSource = series.Points;

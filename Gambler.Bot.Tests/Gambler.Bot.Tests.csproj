@@ -32,6 +32,7 @@
     <Compile Include="..\Gambler.Bot\Classes\EmergencyStop.cs" Link="Linked\EmergencyStop.cs" />
     <Compile Include="..\Gambler.Bot\Classes\Strategies\StrategyFolder.cs" Link="Linked\StrategyFolder.cs" />
     <Compile Include="..\Gambler.Bot\Classes\UiThread.cs" Link="Linked\UiThread.cs" />
+    <Compile Include="..\Gambler.Bot\Classes\ScriptCurrency.cs" Link="Linked\ScriptCurrency.cs" />
     <Compile Include="..\Gambler.Bot\Classes\Strategies\StrategyEditors.cs" Link="Linked\StrategyEditors.cs" />
     <Compile Include="..\Gambler.Bot\Classes\ViewModelFactory.cs" Link="Linked\ViewModelFactory.cs" />
   </ItemGroup>

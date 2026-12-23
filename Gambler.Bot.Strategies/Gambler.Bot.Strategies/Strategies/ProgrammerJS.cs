@@ -74,7 +74,7 @@ namespace Gambler.Bot.Strategies.Strategies
                 Runtime.Invoke("CalculateBet");
                 this.BetDelay =(int) Runtime.GetValue("BetDelay").AsNumber();
                 this.MaintainBetDelay = Runtime.GetValue("MaintainBetDelay").AsBoolean();
-                return ScriptBet.Clean(NextBet);
+                return ScriptBet.Clean(CurrentNextBet());
             }
             catch (Exception e)
             {
@@ -83,18 +83,22 @@ namespace Gambler.Bot.Strategies.Strategies
             return null;
         }
 
-        public void OnError(BotErrorEventArgs e)
+        /// <summary>The bet to place: ChangeGame replaces the one the script started with.</summary>
+        PlaceBet CurrentNextBet() => Runtime.GetValue("NextBet").ToObject() as PlaceBet
+            ?? throw new InvalidOperationException("NextBet is not a bet.");
+
+        public override void OnError(BotErrorEventArgs e)
         {
             try
             {
-                //TypeReference.CreateTypeReference
-                Runtime.Invoke("OnError", e);
+                // optional: without it the user's error settings apply
+                if (Runtime.Evaluate("typeof OnError === 'function'").AsBoolean())
+                    Runtime.Invoke("OnError", e);
             }
             catch (Exception ex)
             {
-                OnScriptError?.Invoke(this, new PrintEventArgs { Message = e.ToString() });
+                OnScriptError?.Invoke(this, new PrintEventArgs { Message = ex.ToString() });
             }
-            
         }
 
         public void CreateRuntime()
@@ -150,7 +154,7 @@ namespace Gambler.Bot.Strategies.Strategies
                 Runtime.Invoke("Reset" );
                 this.BetDelay =(int) Runtime.GetValue("BetDelay").AsNumber();
                 this.MaintainBetDelay = Runtime.GetValue("MaintainBetDelay").AsBoolean();
-                return ScriptBet.Clean(NextBet);
+                return ScriptBet.Clean(CurrentNextBet());
             }
             catch (Exception e)
             {
@@ -265,7 +269,7 @@ namespace Gambler.Bot.Strategies.Strategies
         public PlaceBet ChangeGame(string Game)
         {
             var tmp = CreateEmptyPlaceBet(Enum.Parse<Games>(Game));
-            var nextbet = Runtime.GetValue("NextBet").AsInstance<PlaceBet>();
+            var nextbet = Runtime.GetValue("NextBet").ToObject() as PlaceBet;
             tmp.Amount = nextbet?.Amount ?? 0;
             Runtime.SetValue("NextBet",tmp);
             return tmp;

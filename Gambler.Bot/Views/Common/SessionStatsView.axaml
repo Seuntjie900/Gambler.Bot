@@ -10,6 +10,7 @@
              xmlns:ia="using:Avalonia.Xaml.Interactions.Core"
              xmlns:behaviours="using:Gambler.Bot.Behaviours"
               xmlns:controls="using:Gambler.Bot.Controls"
+              xmlns:charts="using:Gambler.Bot.Classes.Charts"
               xmlns:img="https://github.com/projektanker/icons.avalonia"
               >
 
@@ -305,21 +306,7 @@
                             <DataGridTextColumn Header="{DynamicResource Localization.Common.Losses}" Binding="{Binding Losses}"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <CartesianChart Grid.Column="1" Height="200" Margin="12,0,0,0" IsAnimationEnabled="False" IsTooltipEnabled="True" ShowLegend="False">
-                        <CartesianChart.HorizontalAxis>
-                            <CategoryAxis LabelFitMode="Auto"/>
-                        </CartesianChart.HorizontalAxis>
-                        <CartesianChart.VerticalAxis>
-                            <NumericalAxis Minimum="0" LabelFormat="0.#"/>
-                        </CartesianChart.VerticalAxis>
-                        <BarSeries ItemsSource="{Binding StreakBars}" CategoryPath="Label" ValuePath="Count" PointBrushPath="Brush" StrokeThickness="0">
-                            <BarSeries.TooltipTemplate>
-                                <DataTemplate x:DataType="TooltipDataContext">
-                                    <TextBlock Text="{Binding ((vm:StreakBar)DataItem).Description}"/>
-                                </DataTemplate>
-                            </BarSeries.TooltipTemplate>
-                        </BarSeries>
-                    </CartesianChart>
+                    <charts:BetChartControl Grid.Column="1" Height="200" Margin="12,0,0,0" AllowLegend="False" Data="{Binding StreakChart}"/>
                 </Grid>
             </TabItem>
 

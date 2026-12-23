@@ -15,6 +15,16 @@ namespace Gambler.Bot.Classes.Charts
                 Items.Add(item);
             OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, (IList)items, Items.Count - items.Count));
         }
+        /// <summary>Swaps all points for these, as one change.</summary>
+        public void ReplaceAll(IList<SimpleDataPoint> items)
+        {
+            if (Items.Count == 0 && items.Count == 0)
+                return;
+            Items.Clear();
+            foreach (SimpleDataPoint item in items)
+                Items.Add(item);
+            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+        }
         public void RemoveRangeAt(int startingIndex, int count)
         {
             // all at once: one by one moves every later point each time
@@ -33,6 +43,8 @@ namespace Gambler.Bot.Classes.Charts
         /// <summary>The bet it belongs to. Differs from <see cref="Argument"/> on the edges of a bar.</summary>
         public double Bet { get; }
         public double Value { get; }
+        /// <summary>The value to show in the tooltip. Differs from <see cref="Value"/> at the foot of a bar.</summary>
+        public double Shown { get; init; }
         public bool Win { get; set; }
 
         /// <summary>Green for a win, red for a loss.</summary>
@@ -49,6 +61,7 @@ namespace Gambler.Bot.Classes.Charts
             Bet = bet ?? arg;
             Argument = arg;
             Value = val;
+            Shown = val;
             Win = win;
         }
     }

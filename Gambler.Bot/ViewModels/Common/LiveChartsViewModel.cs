@@ -20,6 +20,7 @@ namespace Gambler.Bot.ViewModels.Common
         ExpectedProfit,
         WinRate,
         StreakTimeline,
+        StreakLengths,
         RollDistribution,
         BetSpeed,
         Combined
@@ -70,6 +71,7 @@ namespace Gambler.Bot.ViewModels.Common
             new LiveChartOption(LiveChartType.ExpectedProfit, "Actual vs expected profit"),
             new LiveChartOption(LiveChartType.WinRate, "Rolling win rate"),
             new LiveChartOption(LiveChartType.StreakTimeline, "Streak timeline"),
+            new LiveChartOption(LiveChartType.StreakLengths, "Streak lengths"),
             new LiveChartOption(LiveChartType.RollDistribution, "Roll distribution (dice)"),
             new LiveChartOption(LiveChartType.BetSpeed, "Bet speed"),
             new LiveChartOption(LiveChartType.Combined, "Combined"),
@@ -87,6 +89,9 @@ namespace Gambler.Bot.ViewModels.Common
         readonly RealTimeDataCollection speedPoints = new();
         readonly RealTimeDataCollection rollBins = new();
         readonly long[] rollCounts = new long[RollBins];
+        readonly StreakLengthChart streakLengths = new();
+        /// <summary>How often each finished streak happened, by length. Losing streaks are negative.</summary>
+        readonly Dictionary<long, long> streakCounts = new();
 
         /// <summary>Points not on the charts yet, in <see cref="AllCollections"/> order. They collect here while
         /// frozen, so the charts have nothing to draw until they resume.</summary>
@@ -139,6 +144,7 @@ namespace Gambler.Bot.ViewModels.Common
                 // losses are negative to draw them downwards, but read as a plain count
                 [LiveChartType.StreakTimeline] = Chart("Streak",
                     StreakBars(1)) with { YFormat = "0;0" },
+                [LiveChartType.StreakLengths] = streakLengths.Chart,
                 [LiveChartType.RollDistribution] = Chart("Rolls",
                     new BetSeries("Rolls", rollBins, Colors.SteelBlue, BetSeriesKind.Bars)) with { XTitle = "Roll", XMin = 0, XMax = RollBins, YMin = 0 },
                 [LiveChartType.BetSpeed] = Chart("Bets/s",
@@ -240,6 +246,7 @@ namespace Gambler.Bot.ViewModels.Common
                 {
                     ShowPending();
                     ShowRolls();
+                    ShowStreakLengths();
                     ShowZone();
                 }
                 this.RaisePropertyChanged();
@@ -286,6 +293,9 @@ namespace Gambler.Bot.ViewModels.Common
             rollBins.Clear();
             rollBins.AddRange(rollCounts.Select((count, i) => new SimpleDataPoint(i, count, false)).ToList());
         }
+
+        /// <summary>Puts the streak counts on the chart.</summary>
+        void ShowStreakLengths() => streakLengths.Show(StreakLengthChart.Bars.From(streakCounts));
 
         /// <summary>
         /// The parts of a bet the charts use. <see cref="Seconds"/> is when the bet happened, in seconds,
@@ -350,6 +360,7 @@ namespace Gambler.Bot.ViewModels.Common
             buffers[7] = Bars(buffers[7]);
             Flush(buffers);
             ShowRolls();
+            ShowStreakLengths();
             ShowZone();
         }
 
@@ -384,6 +395,12 @@ namespace Gambler.Bot.ViewModels.Common
                 peakProfit = profit;
             expectedProfit -= bet.Edge / 100m * bet.Amount;
 
+            if (currentStreak != 0 && win != currentStreak > 0)
+            {
+                streakCounts[currentStreak] = streakCounts.GetValueOrDefault(currentStreak) + 1;
+                if (IsLive && Enabled)
+                    ShowStreakLengths();
+            }
             if (win)
                 currentStreak = currentStreak > 0 ? currentStreak + 1 : 1;
             else
@@ -546,6 +563,8 @@ namespace Gambler.Bot.ViewModels.Common
                 points.Clear();
             Array.Clear(rollCounts);
             ShowRolls();
+            streakCounts.Clear();
+            ShowStreakLengths();
             ShowZone();
         }
 

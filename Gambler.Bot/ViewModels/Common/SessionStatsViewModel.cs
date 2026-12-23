@@ -1,7 +1,7 @@
 ﻿using Gambler.Bot.Strategies.Helpers;
 using Gambler.Bot.Common.Helpers;
 using Gambler.Bot.Core.Helpers;
-using Avalonia.Media;
+using Gambler.Bot.Classes.Charts;
 using ReactiveUI;
 using System;
 using System.Collections.Generic;
@@ -26,8 +26,9 @@ namespace Gambler.Bot.ViewModels.Common
 
         public IReadOnlyList<StreakLengthRow> StreakRows { get; set; } = new List<StreakLengthRow>();
 
-        /// <summary>The bars of the streak chart.</summary>
-        public IReadOnlyList<StreakBar> StreakBars { get; private set; } = new List<StreakBar>();
+        readonly StreakLengthChart streakLengths = new();
+        /// <summary>How often each length of streak happened.</summary>
+        public BetChart StreakChart => streakLengths.Chart;
 
         public string name { get; set; }
 
@@ -67,26 +68,18 @@ namespace Gambler.Bot.ViewModels.Common
         {
             StreakRows = streaks.Rows;
             this.RaisePropertyChanged(nameof(StreakRows));
-            StreakBars = streaks.Bars;
-            this.RaisePropertyChanged(nameof(StreakBars));
+            streakLengths.Show(streaks.Bars);
         }
 
         /// <summary>The streak table and chart figures, worked out off the UI thread.</summary>
-        internal sealed record StreakView(IReadOnlyList<StreakLengthRow> Rows, IReadOnlyList<StreakBar> Bars)
+        internal sealed record StreakView(IReadOnlyList<StreakLengthRow> Rows, StreakLengthChart.Bars Bars)
         {
             public static StreakView From(Dictionary<long, long> streaks)
             {
                 streaks ??= new Dictionary<long, long>();
-                return new StreakView(BuildStreakRows(streaks), BuildStreakBars(streaks));
+                return new StreakView(BuildStreakRows(streaks), StreakLengthChart.Bars.From(streaks));
             }
         }
-
-        /// <summary>One bar per streak, from the longest losing streak to the longest winning streak.</summary>
-        internal static IReadOnlyList<StreakBar> BuildStreakBars(Dictionary<long, long> streaks)
-            => streaks
-                .OrderBy(kv => kv.Key)
-                .Select(kv => new StreakBar(Math.Abs(kv.Key), kv.Value, kv.Key > 0))
-                .ToList();
 
         internal static IReadOnlyList<StreakLengthRow> BuildStreakRows(Dictionary<long, long> streaks)
             => streaks
@@ -106,14 +99,5 @@ namespace Gambler.Bot.ViewModels.Common
             OnResetStats?.Invoke(this, new EventArgs());
 
         }
-    }
-
-    /// <summary>A bar of the streak chart. The chart reads the properties by name.</summary>
-    public record StreakBar(long Length, double Count, bool Win)
-    {
-        /// <summary>Short, because a long session has dozens of bars.</summary>
-        public string Label => Length + (Win ? "W" : "L");
-        public string Description => $"{Length} {(Win ? "Wins" : "Losses")}: {Count}";
-        public IBrush Brush => Win ? Brushes.Green : Brushes.Red;
     }
 }

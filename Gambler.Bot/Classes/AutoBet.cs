@@ -695,7 +695,7 @@ namespace Gambler.Bot.Classes
         {
             if (CurrentSite != null)
             {
-                if (Array.IndexOf(this.CurrentSite.Currencies, e.Message) > 0)//should I do this check?
+                if (ScriptCurrency.IsOffered(this.CurrentSite.Currencies, e.Message))
                 {
                     CurrentCurrency = e.Message;
                     

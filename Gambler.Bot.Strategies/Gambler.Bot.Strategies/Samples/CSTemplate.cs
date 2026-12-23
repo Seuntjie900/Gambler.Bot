@@ -10,11 +10,6 @@ void CalculateBet()
     {
         NextBet.Amount = PreviousBet.TotalAmount * 2m;
     }
-    if (Stats.Profit > SiteDetails.Wagered * 0.0001m)
-    {
-        Withdraw("your address here", Stats.Balance * 0.01m);
-    }
-
 }
 
 void Reset()

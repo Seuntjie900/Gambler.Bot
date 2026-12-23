@@ -2,11 +2,15 @@
 using Gambler.Bot.Strategies.Strategies.Abstractions;
 using Gambler.Bot.Common.Helpers;
 using Gambler.Bot.Core;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Scripting;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Scripting;
 using Microsoft.Extensions.Logging;
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using Gambler.Bot.Common.Games.Dice;
 using Gambler.Bot.Common.Games;
@@ -50,6 +54,7 @@ namespace Gambler.Bot.Strategies.Strategies
         Globals globals;
         Script DoDiceBet = null;
         Script ResetDice = null;
+        bool hasOnError;
 
         public ProgrammerCS(ILogger logger) : base(logger)
         {
@@ -94,7 +99,8 @@ namespace Gambler.Bot.Strategies.Strategies
                 //;
                 /*else                
                     runtime = DoDiceBet.RunFromAsync(runtime).Result;*/
-                return ScriptBet.Clean(NextBet);
+                // ChangeGame replaces the bet the script started with
+                return ScriptBet.Clean(globals.NextBet as PlaceBet);
             }
             catch (Exception e)
             {
@@ -160,6 +166,7 @@ namespace Gambler.Bot.Strategies.Strategies
         {
             string scriptBody = File.ReadAllText(FileName);
             runtime = runtime.Script.ContinueWith(scriptBody).RunFromAsync(runtime).Result;
+            hasOnError = DefinesOnError(scriptBody);
             DoDiceBet = null;
             globals.Stats = Stats;
             globals.Balance = Balance;
@@ -168,13 +175,27 @@ namespace Gambler.Bot.Strategies.Strategies
         public override void OnError(BotErrorEventArgs ErrorDetails)
         {
             
+            // optional: without it the user's error settings apply
+            if (!hasOnError)
+                return;
             globals.ErrorArgs = ErrorDetails;
-            //if (ResetDice == null)
+            try
             {
-                runtime = runtime.ContinueWithAsync("OnError(ErrorArgs)").Result;
+                // a statement, not an expression, so that OnError may be void
+                runtime = runtime.ContinueWithAsync("OnError(ErrorArgs);").Result;
                 ResetDice = runtime.Script;
             }
+            catch (Exception e)
+            {
+                OnScriptError?.Invoke(this, new PrintEventArgs { Message = e.ToString() });
+            }
         }
+
+        static bool DefinesOnError(string script)
+            => CSharpSyntaxTree.ParseText(script, new CSharpParseOptions(kind: SourceCodeKind.Script))
+                .GetCompilationUnitRoot().Members
+                .OfType<MethodDeclarationSyntax>()
+                .Any(m => m.Identifier.ValueText == "OnError");
 
         public override PlaceBet RunReset(Games Game)
         {
