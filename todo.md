@@ -116,5 +116,5 @@
 - [x] *bot speed
 - [ ] ???Specify system requirements in the readme file???
 - [ ] Linux browser bypass
-- [ ] charting line colours
+- [x] charting line colours
 - [x] *Programmer mode crash when file dialog cancelled
