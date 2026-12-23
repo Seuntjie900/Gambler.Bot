@@ -29,7 +29,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\Gambler.Bot\Classes\Charts\ChartRepaintGate.cs" Link="Linked\ChartRepaintGate.cs" />
     <Compile Include="..\Gambler.Bot\Classes\EmergencyStop.cs" Link="Linked\EmergencyStop.cs" />
     <Compile Include="..\Gambler.Bot\Classes\Strategies\StrategyFolder.cs" Link="Linked\StrategyFolder.cs" />
     <Compile Include="..\Gambler.Bot\Classes\UiThread.cs" Link="Linked\UiThread.cs" />

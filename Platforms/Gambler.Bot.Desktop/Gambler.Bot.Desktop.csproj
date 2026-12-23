@@ -20,7 +20,6 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />
-    <PackageReference Include="LiveChartsCore.SkiaSharpView.Avalonia" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Gambler.Bot\Gambler.Bot.csproj" />

@@ -1,13 +1,13 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Charts;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
-using LiveChartsCore.SkiaSharpView.Avalonia;
-using LiveChartsCore.SkiaSharpView.Drawing;
-using SkiaSharp;
 using System;
+using System.IO;
 using System.Linq;
 
 namespace Gambler.Bot.Classes.Charts
@@ -20,43 +20,50 @@ namespace Gambler.Bot.Classes.Charts
         /// Must be called on the UI thread.
         /// </summary>
         /// <remarks>
-        /// This draws the chart's own canvas. Avalonia's RenderTargetBitmap puts LiveCharts' drawing in the wrong
-        /// place, and LiveCharts' SKCartesianChart ignores the size and background when given a chart on screen.
+        /// One pixel per unit on purpose: larger images, and the chart's own ExportAsync, come out with
+        /// misplaced or unreadable text. Still so in Avalonia Charts 12.3.1.
         /// </remarks>
-        /// <param name="scale">Image pixels per chart unit; more than 1 keeps small charts sharp.</param>
-        public static byte[] ToPng(CartesianChart chart, float scale = 2)
+        public static byte[] ToPng(CartesianChart chart)
         {
-            int width = (int)Math.Ceiling(chart.Bounds.Width * scale);
-            int height = (int)Math.Ceiling(chart.Bounds.Height * scale);
-            if (width < 1 || height < 1)
+            var size = new PixelSize((int)Math.Ceiling(chart.Bounds.Width), (int)Math.Ceiling(chart.Bounds.Height));
+            if (size.Width < 1 || size.Height < 1)
                 throw new InvalidOperationException("The chart is not visible.");
 
-            var background = BackgroundOf(chart);
-            using var surface = SKSurface.Create(new SKImageInfo(width, height))
-                ?? throw new InvalidOperationException($"Could not create a {width}x{height} image.");
-            surface.Canvas.Clear(background);
-            surface.Canvas.Scale(scale);
+            using var drawn = new RenderTargetBitmap(size);
+            var textMode = RenderOptions.GetTextRenderingMode(chart);
+            // the usual text smoothing needs a background to draw on; without one it is unreadable
+            RenderOptions.SetTextRenderingMode(chart, TextRenderingMode.Antialias);
+            try
+            {
+                drawn.Render(chart);
+            }
+            finally
+            {
+                RenderOptions.SetTextRenderingMode(chart, textMode);
+            }
 
-            var canvas = chart.CoreChart.Canvas;
-            canvas.DrawFrame(new SkiaSharpDrawingContext(canvas, surface.Canvas, background));
-            // Drawing marks the canvas as up to date, so have the one on screen drawn again too.
-            canvas.Invalidate();
-
-            using var image = surface.Snapshot();
-            using var png = image.Encode(SKEncodedImageFormat.Png, 100);
+            using var image = new RenderTargetBitmap(size);
+            using (var context = image.CreateDrawingContext())
+            {
+                var area = new Rect(size.ToSize(1));
+                context.FillRectangle(BackgroundOf(chart), area);
+                context.DrawImage(drawn, area);
+            }
+            using var png = new MemoryStream();
+            image.Save(png, new PngBitmapEncoderOptions());
             return png.ToArray();
         }
 
         /// <summary>The chart is transparent, so use the first solid background behind it.</summary>
-        static SKColor BackgroundOf(Control chart)
+        static IBrush BackgroundOf(Control chart)
         {
             foreach (var brush in chart.GetVisualAncestors().Select(BackgroundBrush))
                 if (brush is ISolidColorBrush { Color.A: 255, Opacity: 1 } solid)
-                    return new SKColor(solid.Color.R, solid.Color.G, solid.Color.B);
-            return chart.ActualThemeVariant == ThemeVariant.Dark ? SKColors.Black : SKColors.White;
+                    return solid;
+            return chart.ActualThemeVariant == ThemeVariant.Dark ? Brushes.Black : Brushes.White;
         }
 
-        static IBrush BackgroundBrush(Visual visual) => visual switch
+        static IBrush? BackgroundBrush(Visual visual) => visual switch
         {
             Border border => border.Background,
             Panel panel => panel.Background,

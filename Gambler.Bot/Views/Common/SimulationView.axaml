@@ -100,6 +100,6 @@
 
         </Grid>
         <common:SessionStatsView Grid.Row="2" DataContext="{Binding Stats}"  />
-        <common:ProfitChartView ShowAnimations="false" MinHeight="300" Grid.Row="3" DataContext="{Binding Chart}" IsVisible="{Binding Enabled}" />
+        <common:ProfitChartView MinHeight="300" Grid.Row="3" DataContext="{Binding Chart}" IsVisible="{Binding Enabled}" />
     </Grid>
 </UserControl>

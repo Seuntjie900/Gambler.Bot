@@ -1,9 +1,9 @@
-﻿using LiveChartsCore.Kernel;
+using Avalonia.Media;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Linq;
 
 namespace Gambler.Bot.Classes.Charts
 {
@@ -26,25 +26,32 @@ namespace Gambler.Bot.Classes.Charts
             if (count > 0)
                 OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, removedItems, startingIndex));
         }
-       
-
     }
-    public class SimpleDataPoint : IChartEntity
+
+    /// <summary>One point of a chart. The chart reads the properties by name, see <see cref="BetChartControl"/>.</summary>
+    public class SimpleDataPoint
     {
-
-        public double Argument { get; private set; }
-        public double Value { get; private set; }
+        public double Argument { get; }
+        /// <summary>The bet it belongs to. Differs from <see cref="Argument"/> on the edges of a bar.</summary>
+        public double Bet { get; }
+        public double Value { get; }
         public bool Win { get; set; }
-        public ChartEntityMetaData? MetaData { get ; set ; }
-        public Coordinate Coordinate { get ; set; }
 
-        public SimpleDataPoint(double arg, double val, bool win)
+        /// <summary>Green for a win, red for a loss.</summary>
+        public IBrush Brush => Win ? Brushes.Green : Brushes.Red;
+
+        /// <summary>The top of a bar or area drawn between the value and zero.</summary>
+        public double High => Math.Max(0, Value);
+        /// <summary>The bottom of a bar or area drawn between the value and zero.</summary>
+        public double Low => Math.Min(0, Value);
+        public double Zero => 0;
+
+        public SimpleDataPoint(double arg, double val, bool win, double? bet = null)
         {
+            Bet = bet ?? arg;
             Argument = arg;
             Value = val;
             Win = win;
-            Coordinate = new Coordinate(arg, val);
-            
         }
     }
 }

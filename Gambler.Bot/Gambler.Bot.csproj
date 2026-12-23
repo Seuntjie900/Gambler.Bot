@@ -29,6 +29,7 @@
     <PackageReference Include="ActiproSoftware.Controls.Avalonia.Themes.DataGrid" />
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.AvaloniaEdit" />
+    <PackageReference Include="Avalonia.Controls.Charts" />
     <PackageReference Include="Avalonia.Controls.DataGrid" />
     <PackageReference Include="Avalonia.Controls.ItemsRepeater" />
     <PackageReference Include="Avalonia.Controls.MediaPlayer" />
@@ -39,7 +40,6 @@
     <PackageReference Include="Xaml.Behaviors.Avalonia" />
     <PackageReference Include="AvaloniaEdit.TextMate" />
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport" />
-    <PackageReference Include="LiveChartsCore.SkiaSharpView.Avalonia" />
     <PackageReference Include="Microsoft.CodeAnalysis.Common" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />

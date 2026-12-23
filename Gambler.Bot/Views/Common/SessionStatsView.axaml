@@ -2,7 +2,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:skiasharpview="using:LiveChartsCore.SkiaSharpView"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
              x:DataType="vm:SessionStatsViewModel"
@@ -12,7 +11,6 @@
              xmlns:behaviours="using:Gambler.Bot.Behaviours"
               xmlns:controls="using:Gambler.Bot.Controls"
               xmlns:img="https://github.com/projektanker/icons.avalonia"
-              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
               >
 
     <Grid>
@@ -307,7 +305,21 @@
                             <DataGridTextColumn Header="{DynamicResource Localization.Common.Losses}" Binding="{Binding Losses}"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <lvc:CartesianChart EasingFunction="{x:Null}" Grid.Column="1" Series="{Binding StreakSeries}" XAxes="{Binding StreakAxes}" Height="200" Margin="12,0,0,0"/>
+                    <CartesianChart Grid.Column="1" Height="200" Margin="12,0,0,0" IsAnimationEnabled="False" IsTooltipEnabled="True" ShowLegend="False">
+                        <CartesianChart.HorizontalAxis>
+                            <CategoryAxis LabelFitMode="Auto"/>
+                        </CartesianChart.HorizontalAxis>
+                        <CartesianChart.VerticalAxis>
+                            <NumericalAxis Minimum="0" LabelFormat="0.#"/>
+                        </CartesianChart.VerticalAxis>
+                        <BarSeries ItemsSource="{Binding StreakBars}" CategoryPath="Label" ValuePath="Count" PointBrushPath="Brush" StrokeThickness="0">
+                            <BarSeries.TooltipTemplate>
+                                <DataTemplate x:DataType="TooltipDataContext">
+                                    <TextBlock Text="{Binding ((vm:StreakBar)DataItem).Description}"/>
+                                </DataTemplate>
+                            </BarSeries.TooltipTemplate>
+                        </BarSeries>
+                    </CartesianChart>
                 </Grid>
             </TabItem>
 

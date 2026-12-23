@@ -18,6 +18,10 @@ namespace Gambler.Bot.Classes
         string selectedLiveChart = "Profit";
         public string SelectedLiveChart { get => selectedLiveChart; set { selectedLiveChart = value; RaisePropertyChanged(); } }
 
+        string combinedChartSeries = "Profit,Drawdown,Streak";
+        /// <summary>The lines shown on the combined live chart, separated by commas.</summary>
+        public string CombinedChartSeries { get => combinedChartSeries; set { combinedChartSeries = value; RaisePropertyChanged(); } }
+
         int liveBets = 100;
         public int LiveBets { get => liveBets; set { liveBets = value; RaisePropertyChanged(); } }
         int consoleLines = 1000;

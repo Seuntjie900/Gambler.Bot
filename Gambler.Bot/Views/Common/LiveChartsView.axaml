@@ -6,17 +6,23 @@
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
              x:DataType="vm:LiveChartsViewModel"
              x:Class="Gambler.Bot.Views.Common.LiveChartsView"
-             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+             xmlns:charts="using:Gambler.Bot.Classes.Charts"
              xmlns:img="https://github.com/projektanker/icons.avalonia">
-    <Grid>
-        <lvc:CartesianChart x:Name="Chart"
-                            Series="{Binding Series}"
-                            Title="{Binding Title}"
-                            XAxes="{Binding XAxes}"
-                            YAxes="{Binding YAxes}"
-                            Sections="{Binding Sections}"
-                            LegendPosition="{Binding LegendPosition}" />
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+    <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,Auto">
+        <charts:BetChartControl x:Name="Chart" Grid.Row="1" Grid.ColumnSpan="2" Data="{Binding Current}" WinZone="{Binding WinZone}"/>
+        <ItemsControl ItemsSource="{Binding CombinedChoices}" IsVisible="{Binding IsCombined}" VerticalAlignment="Center" Margin="6,0">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CombinedSeries">
+                    <CheckBox Content="{Binding Name}" IsChecked="{Binding IsShown}" Margin="0,0,10,0"/>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
             <ComboBox ItemsSource="{x:Static vm:LiveChartsViewModel.ChartOptions}"
                       SelectedItem="{Binding SelectedChart}"
                       MinWidth="160"
