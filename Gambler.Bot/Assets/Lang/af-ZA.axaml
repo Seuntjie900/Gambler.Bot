@@ -54,6 +54,8 @@
     <system:String x:Key="Localization.Common.WinsInARow">Agtereenvolgende Wen</system:String>
     <system:String x:Key="Localization.Common.Losses">Verliese</system:String>
     <system:String x:Key="Localization.Common.LossesInARow">Agtereenvolgende Verliese</system:String>
+    <system:String x:Key="Localization.Common.MissedOppositeHits">gemiste wenne aan die ander kant</system:String>
+    <system:String x:Key="Localization.Common.MissedOppositeHits.Tip">Tel hoe gereeld die ander kant (hoog of laag) tydens die huidige verloorreeks sou gewen het. Rolle is onafhanklik, so om van kant te wissel verander nie die kanse nie.</system:String>
     <system:String x:Key="Localization.Common.Profit">Wins</system:String>
     <system:String x:Key="Localization.Common.Loss">Verlies</system:String>
     <system:String x:Key="Localization.Common.Canel">Kanselleer</system:String>
@@ -129,6 +131,8 @@
         <system:String x:Key="Localization.Common.SessionStats.LargestBet">Grootste weddenskap</system:String>
         <system:String x:Key="Localization.Common.SessionStats.LargestWin">Grootste wen</system:String>
         <system:String x:Key="Localization.Common.SessionStats.LargestLoss">Grootste verlies</system:String>
+        <system:String x:Key="Localization.Common.SessionStats.MissedOppositeHits">Gemis aan ander kant</system:String>
+        <system:String x:Key="Localization.Common.SessionStats.OppositeWins">Wenne ander kant</system:String>
         <system:String x:Key="Localization.Common.SessionStats.ResetStats">Herstel statistieke</system:String>
         <system:String x:Key="Localization.Common.SessionStats.Basic">Basies</system:String>
         <system:String x:Key="Localization.Common.SessionStats.More">Meer</system:String>

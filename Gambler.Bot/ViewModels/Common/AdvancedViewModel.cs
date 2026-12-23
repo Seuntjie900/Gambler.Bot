@@ -1,4 +1,6 @@
-﻿using Gambler.Bot.Strategies.Helpers;
+﻿using Gambler.Bot.Common.Games;
+using Gambler.Bot.Common.Games.Handlers;
+using Gambler.Bot.Strategies.Helpers;
 using ReactiveUI;
 using System;
 using System.Collections.Generic;
@@ -18,6 +20,17 @@ namespace Gambler.Bot.ViewModels.Common
 			get { return _settings; }
 			set { _settings = value; this.RaisePropertyChanged(); }
 		}
+        private bool _canTrackOpposite = true;
+
+        /// <summary>The current game can tell what the other side of a bet would have done.</summary>
+        public bool CanTrackOpposite
+        {
+            get { return _canTrackOpposite; }
+            private set { _canTrackOpposite = value; this.RaisePropertyChanged(); }
+        }
+
+        public void GameChanged(Bot.Common.Games.Games game) => CanTrackOpposite = GameHandlers.TryGet(game)?.CanTrackOpposite ?? false;
+
         public List<LimitAction> Actions { get; set; } = new List<LimitAction> { LimitAction.Bank, LimitAction.Invest, LimitAction.Stop, LimitAction.Tip, LimitAction.Withdraw };
         public List<string> Compares { get; set; } = new List<string> { "Balance", "Profit" };
 

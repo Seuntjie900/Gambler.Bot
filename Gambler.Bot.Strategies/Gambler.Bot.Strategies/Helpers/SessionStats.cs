@@ -1,4 +1,5 @@
 ﻿using Gambler.Bot.Common.Games;
+using Gambler.Bot.Common.Games.Handlers;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -90,6 +91,23 @@ namespace Gambler.Bot.Strategies.Helpers
         public decimal BettingSpeed { get; set; } = 0;
         public decimal AvgBettingSpeed { get; set; } = 0;
 
+        /// <summary>
+        /// How often the other side (low for high) would have won during the current losing streak.
+        /// Starts again after a win or a change of side. Null when the last bet's game cannot tell.
+        /// </summary>
+        [NotMapped]
+        public long? MissedOppositeHits { get; set; }
+
+        /// <summary>
+        /// How often the other side would have won, whether the bet itself won or not. Null when the
+        /// last bet's game cannot tell; counting starts again when betting returns to one that can.
+        /// </summary>
+        [NotMapped]
+        public long? OppositeWins { get; set; }
+
+        // the game and side MissedOppositeHits is counting for
+        (Games Game, bool? High)? _oppositeOf;
+
         [NotMapped]
         public Dictionary<long, long> Streaks { get; set; } = new Dictionary<long, long>();
         Queue<DateTime> dateTimes = new Queue<DateTime>();
@@ -97,8 +115,10 @@ namespace Gambler.Bot.Strategies.Helpers
         /// False skips the time-based stats (betting speed, profit per hour/day), for callers whose
         /// bets take no real time, where the speed division can throw.
         /// </param>
-        public void UpdateStats(Bet newBet, bool Win, bool trackBettingSpeed = true)
+        /// <param name="oppositeWin">Whether the other side would have won, or null if that is not known.</param>
+        public void UpdateStats(Bet newBet, bool Win, bool trackBettingSpeed = true, bool? oppositeWin = null)
         {
+            CountOpposite(newBet, Win, oppositeWin);
             //RunningTime = (long)(DateTime.Now - StartTime).TotalMilliseconds;
             Bets++;
             Profit += (decimal)newBet.Profit;
@@ -259,6 +279,29 @@ namespace Gambler.Bot.Strategies.Helpers
             if (totalseconds > 1)
             {
                 BettingSpeed = (decimal)(dateTimes.Count / totalseconds);
+            }
+        }
+
+        void CountOpposite(Bet bet, bool win, bool? oppositeWin)
+        {
+            if (oppositeWin == null)
+            {
+                // no old count may stay behind for triggers to keep firing on
+                MissedOppositeHits = null;
+                OppositeWins = null;
+                _oppositeOf = null;
+                return;
+            }
+            var side = (bet.Game, GameHandlers.TryGet(bet.Game)?.GetHigh(bet));
+            if (win || MissedOppositeHits == null || _oppositeOf != side)
+                MissedOppositeHits = 0;
+            _oppositeOf = side;
+            OppositeWins ??= 0;
+            if (oppositeWin.Value)
+            {
+                OppositeWins++;
+                if (!win)
+                    MissedOppositeHits++;
             }
         }
 

@@ -82,12 +82,13 @@ namespace Gambler.Bot.Strategies.Strategies
                 }
             }
             LastBet = CalculateFibonacci(FibonacciLevel);
-            return RepeatBet(PreviousBet, LastBet, High);
+            return RepeatOrChangedBet(PreviousBet, LastBet, Chance, High);
         }
 
         public override PlaceBet RunReset(Games game)
         {
             FibonacciLevel = 1;
+            UseChance(Chance);
             return CreateBet(game, CalculateFibonacci(FibonacciLevel), Chance, High);
         }
         int Fib(int n)

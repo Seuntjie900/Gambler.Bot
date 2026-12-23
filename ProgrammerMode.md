@@ -112,6 +112,8 @@ The gethistory methods will be added in time, but the other methods will be adde
 - long NumLossStreaks 
 - long NumWinStreaks 
 - long NumStreaks 
+- long? MissedOppositeHits: times the other side (high/low) would have won during the current losing streak. Null/nil for games that cannot tell (only dice, twist and hilo can)
+- long? OppositeWins: times the other side would have won. Null/nil for games that cannot tell
 - decimal PorfitSinceLimitAction 
 
 ## SiteDetails

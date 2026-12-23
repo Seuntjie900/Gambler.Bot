@@ -206,7 +206,7 @@
                         <RowDefinition/>
                         <RowDefinition/>
                         <RowDefinition/>
-
+                        <RowDefinition/>
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Column="0" Grid.Row="0" Text="{DynamicResource Localization.Common.SessionStats.AvgStreak}" />
                     <TextBlock Grid.Column="0" Grid.Row="1" Text="{DynamicResource Localization.Common.SessionStats.AvgWinStreak}" />
@@ -286,6 +286,10 @@
                             <behaviours:NumberFormatBehaviour Mask="n8"  Text="{Binding Stats.LargestLoss, Mode=OneWay}"/>
                         </i:Interaction.Behaviors>
                     </SelectableTextBlock>
+                    <TextBlock Grid.Column="0" Grid.Row="7" Text="{DynamicResource Localization.Common.SessionStats.MissedOppositeHits}" ToolTip.Tip="{DynamicResource Localization.Common.MissedOppositeHits.Tip}" />
+                    <SelectableTextBlock Grid.Column="1" Grid.Row="7" Text="{Binding Stats.MissedOppositeHits, Mode=OneWay, TargetNullValue=N/A, FallbackValue=N/A}" />
+                    <TextBlock Grid.Column="2" Grid.Row="7" Text="{DynamicResource Localization.Common.SessionStats.OppositeWins}" />
+                    <SelectableTextBlock Grid.Column="3" Grid.Row="7" Text="{Binding Stats.OppositeWins, Mode=OneWay, TargetNullValue=N/A, FallbackValue=N/A}" />
 
 
                 </Grid>

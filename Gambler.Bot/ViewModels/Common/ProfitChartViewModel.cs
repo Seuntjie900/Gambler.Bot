@@ -114,15 +114,13 @@ new LabelVisual
                 if (obj.Model.Win)
                 {
 
-                    obj.Visual.Fill = WinPointPaint;
-                    obj.Visual.Stroke = WinPointPaint;
+                    PointColor.Set(obj.Visual, WinPointPaint);
 
                     //obj.Visual.
                 }
                 else
                 { //if going down: red
-                    obj.Visual.Fill = LossPointPaint;
-                    obj.Visual.Stroke = LossPointPaint;
+                    PointColor.Set(obj.Visual, LossPointPaint);
 
                 }
             }

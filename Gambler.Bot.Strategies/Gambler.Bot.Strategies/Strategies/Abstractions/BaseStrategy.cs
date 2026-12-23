@@ -85,6 +85,32 @@ namespace Gambler.Bot.Strategies.Strategies.Abstractions
         protected PlaceBet RepeatBet(Bet previous, decimal amount, bool high)
             => GameHandlers.For(previous).Repeat(previous, amount, high);
 
+        // the chance and range as last used, to pick up changes made while betting
+        LiveSetting<decimal> _chance;
+        LiveSetting<PlaceRangeDiceBet> _range;
+
+        /// <summary>For strategies that repeat the previous bet's chance: notes the chance of a reset bet.</summary>
+        protected void UseChance(decimal chance)
+        {
+            _chance.Use(chance);
+            _range.Use(StartRange);
+        }
+
+        /// <summary>True, once per change, when the chance or range setting was changed since the last bet.</summary>
+        protected bool ChanceChanged(decimal chance)
+        {
+            bool chanceChanged = _chance.Changed(chance, out _);
+            bool rangeChanged = _range.Changed(StartRange, out _);
+            return chanceChanged || rangeChanged;
+        }
+
+        /// <summary>
+        /// <see cref="RepeatBet"/>, unless the chance or range setting was changed since the last bet:
+        /// then a bet with the new one, which the following bets repeat.
+        /// </summary>
+        protected PlaceBet RepeatOrChangedBet(Bet previous, decimal amount, decimal chance, bool high)
+            => ChanceChanged(chance) ? CreateBet(previous.Game, amount, chance, high) : RepeatBet(previous, amount, high);
+
         protected abstract PlaceBet NextBet(Bet PreviousBet, bool Win);
 
         /// <summary>

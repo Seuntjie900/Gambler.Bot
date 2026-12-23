@@ -15,6 +15,7 @@ public sealed class FakeSite : BaseSite, iDice
     {
         Stats = new SiteStats { Balance = 100m };
         CanChangeSeed = true;
+        Currencies = new[] { "BTC" };
     }
 
     public DiceConfig DiceSettings { get; set; } = Fixtures.Dice;

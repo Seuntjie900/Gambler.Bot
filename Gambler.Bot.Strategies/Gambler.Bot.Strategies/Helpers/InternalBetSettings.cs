@@ -130,6 +130,9 @@ namespace Gambler.Bot.Strategies.Helpers
         public int SwitchLossStreak { get; set; }
         public bool EnableSwitchBets { get; set; } = false;
         public int SwitchBets { get; set; }
+        /// <summary>Switch once the other side would have won <see cref="SwitchOppositeHits"/> times in a losing streak.</summary>
+        public bool EnableSwitchOppositeHits { get; set; } = false;
+        public int SwitchOppositeHits { get; set; }
 
         public bool EnableResetLossFromMaxProfit { get; set; }
         public bool EnableResetWinFromMinProfit { get; set; }
@@ -471,6 +474,12 @@ namespace Gambler.Bot.Strategies.Helpers
                 return true;
             }
             if (EnableSwitchBets && SwitchBets > 0 && Stats.Bets % SwitchBets == 0)
+            {
+                NewHigh = !High;
+                return true;
+            }
+            // false when the count is null (not tracked)
+            if (EnableSwitchOppositeHits && SwitchOppositeHits > 0 && Stats.MissedOppositeHits >= SwitchOppositeHits && !win)
             {
                 NewHigh = !High;
                 return true;

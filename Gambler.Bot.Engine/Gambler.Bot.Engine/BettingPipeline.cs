@@ -76,7 +76,7 @@ namespace Gambler.Bot.Engine
                 decision.StopIsError = true;
                 return decision;
             }
-            ApplyHighLowSwitch(context, bet, next);
+            ApplyHighLowSwitch(context, bet, next, state.SwitchSide);
             ApplyBetLimits(next, context.BetSettings);
             decision.NextBet = next;
             return decision;
@@ -99,7 +99,16 @@ namespace Gambler.Bot.Engine
             if (context.CountBet != null)
                 context.CountBet(bet, bet.IsWin);
             else
-                context.Stats.UpdateStats(bet, bet.IsWin, context.TrackBettingSpeed);
+                context.Stats.UpdateStats(bet, bet.IsWin, context.TrackBettingSpeed,
+                    context.TrackOppositeSide ? OppositeWins(bet, context.Executor.SiteDetails) : null);
+        }
+
+        /// <summary>Whether the other side of the bet would have won, or null if the game or site cannot tell.</summary>
+        public static bool? OppositeWins(Bet bet, SiteDetails? site)
+        {
+            IGameConfig? config = null;
+            site?.GameSettings?.TryGetValue(bet.Game.ToString(), out config);
+            return GameHandlers.TryGet(bet.Game)?.OppositeWins(bet, config);
         }
 
         /// <summary>Raises <see cref="BettingContext.OnNotification"/> for every enabled notification trigger that fires.</summary>
@@ -114,7 +123,7 @@ namespace Gambler.Bot.Engine
             }
         }
 
-        /// <summary>Runs the bet settings' triggers that fire: site actions, reset and stop.</summary>
+        /// <summary>Runs the bet settings' triggers that fire: site actions, reset, switch side and stop.</summary>
         public static async ValueTask RunBetTriggersAsync(BettingContext context, BetDecision decision, BetProcessingState state)
         {
             IBetExecutor executor = context.Executor;
@@ -143,6 +152,9 @@ namespace Gambler.Bot.Engine
                     case TriggerAction.Reset:
                         if (context.ApplyResetConditions)
                             state.Reset = true;
+                        break;
+                    case TriggerAction.Switch:
+                        state.SwitchSide = true;
                         break;
                     case TriggerAction.Stop:
                         if (context.ApplyStopConditions)
@@ -199,13 +211,19 @@ namespace Gambler.Bot.Engine
         }
 
         /// <summary>
-        /// Applies the "switch high/low" bet setting to the next bet, and tells the strategy so its
-        /// own direction stays in step. Returns true if the setting fired.
+        /// Applies the "switch high/low" bet setting, or a switch a trigger asked for, to the next bet,
+        /// and tells the strategy so its own direction stays in step. Both together switch once.
+        /// Returns true if the side was switched.
         /// </summary>
-        public static bool ApplyHighLowSwitch(BettingContext context, Bet bet, PlaceBet next)
+        public static bool ApplyHighLowSwitch(BettingContext context, Bet bet, PlaceBet next, bool switchRequested = false)
         {
             if (!context.BetSettings.CheckHighLow(bet, bet.IsWin, context.Stats, out bool newHigh, context.Executor.SiteStats))
-                return false;
+            {
+                // games without a high/low direction have nothing to switch
+                if (!switchRequested || GameHandlers.TryGet(bet.Game)?.GetHigh(bet) is not bool high)
+                    return false;
+                newHigh = !high;
+            }
             context.Strategy.SetHigh(newHigh);
             SetDirection(next, newHigh);
             return true;
@@ -261,6 +279,9 @@ namespace Gambler.Bot.Engine
     {
         /// <summary>True when the strategy must be reset for the next bet.</summary>
         public bool Reset { get; set; }
+
+        /// <summary>True when a trigger asked to switch between high and low for the next bet.</summary>
+        public bool SwitchSide { get; set; }
 
         /// <summary>The first stop reason found, or null.</summary>
         public string? StopReason { get; private set; }

@@ -54,6 +54,8 @@
     <system:String x:Key="Localization.Common.WinsInARow">Wins in a row</system:String>
     <system:String x:Key="Localization.Common.Losses">Losses</system:String>
     <system:String x:Key="Localization.Common.LossesInARow">Losses in a row</system:String>
+    <system:String x:Key="Localization.Common.MissedOppositeHits">missed wins on the other side</system:String>
+    <system:String x:Key="Localization.Common.MissedOppositeHits.Tip">Counts how often the other side (high or low) would have won during the current losing streak. Rolls are independent, so switching sides does not change the odds.</system:String>
     <system:String x:Key="Localization.Common.Profit">Profit</system:String>
     <system:String x:Key="Localization.Common.Loss">Loss</system:String>
     <system:String x:Key="Localization.Common.Canel">Cancel</system:String>
@@ -131,6 +133,8 @@
         <system:String x:Key="Localization.Common.SessionStats.LargestBet">Largest bet</system:String>
         <system:String x:Key="Localization.Common.SessionStats.LargestWin">Largest win</system:String>
         <system:String x:Key="Localization.Common.SessionStats.LargestLoss">largest loss</system:String>
+        <system:String x:Key="Localization.Common.SessionStats.MissedOppositeHits">Missed on other side</system:String>
+        <system:String x:Key="Localization.Common.SessionStats.OppositeWins">Other side wins</system:String>
         <system:String x:Key="Localization.Common.SessionStats.ResetStats">Reset stats</system:String>
         <system:String x:Key="Localization.Common.SessionStats.Basic">Basic</system:String>
         <system:String x:Key="Localization.Common.SessionStats.More">More</system:String>

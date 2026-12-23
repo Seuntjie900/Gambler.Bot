@@ -44,6 +44,12 @@ namespace Gambler.Bot.Engine
         public bool TrackBettingSpeed { get; set; } = true;
 
         /// <summary>
+        /// Track what the other side of each bet would have done. Turn off when results are made up
+        /// to fit a win or loss, which says nothing about the other side.
+        /// </summary>
+        public bool TrackOppositeSide { get; set; } = true;
+
+        /// <summary>
         /// Counts a finished bet into the session stats. Defaults to <see cref="SessionStats.UpdateStats"/>;
         /// the live bot replaces it to guard against counting a bet twice.
         /// </summary>

@@ -117,12 +117,7 @@ namespace Gambler.Bot.ViewModels.Common
                 GeometrySize = isLive ? 3 : 0,
                 LineSmoothness = 0,
             };
-            profitSeries.PointMeasured += point =>
-            {
-                var paint = point.Model.Win ? WinPaint : LossPaint;
-                point.Visual.Fill = paint;
-                point.Visual.Stroke = paint;
-            };
+            profitSeries.PointMeasured += point => PointColor.Set(point.Visual, point.Model.Win ? WinPaint : LossPaint);
 
             seriesByChart = new Dictionary<LiveChartType, ISeries[]>
             {

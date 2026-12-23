@@ -38,8 +38,15 @@ namespace Gambler.Bot.Strategies.Strategies
             High = high;
         }
 
+        // the starting side as last used, to pick up a change made while betting
+        LiveSetting<bool> _startHigh;
+
         protected override PlaceBet NextBet(Bet PreviousBet, bool Win)
         {
+            if (_startHigh.Changed(starthigh, out _))
+                High = starthigh;
+            // taken before the list can run out below, which resets the strategy
+            bool newChance = ChanceChanged(Chance);
             decimal Lastbet = PreviousBet.TotalAmount;
             if (Win)
             {
@@ -148,7 +155,9 @@ namespace Gambler.Bot.Strategies.Strategies
                         Lastbet = LabList[0] + LabList[LabList.Count - 1];
                 }
             }
-            return RepeatBet(PreviousBet, Lastbet, High);
+            return newChance
+                ? CreateBet(PreviousBet.Game, Lastbet, Chance, High)
+                : RepeatBet(PreviousBet, Lastbet, High);
         }
 
         public override PlaceBet RunReset(Games Game)
@@ -160,6 +169,8 @@ namespace Gambler.Bot.Strategies.Strategies
             else if (LabList.Count > 1)
                 Amount= LabList[0] + LabList[LabList.Count - 1];
             High = starthigh;
+            _startHigh.Use(starthigh);
+            UseChance(Chance);
             return CreateBet(Game, Amount, Chance, High);
            
         }

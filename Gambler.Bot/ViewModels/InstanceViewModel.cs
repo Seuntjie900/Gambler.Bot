@@ -412,6 +412,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             }
             ShowManualBetPanel();
             SetGameVM(botIns.CurrentGame);
+            AdvancedSettingsVM.GameChanged(botIns.CurrentGame);
             if (StrategyVM != null)
                 StrategyVM.GameChanged(botIns.CurrentGame, botIns?.GetCurrentSite()?.GetGameSettings(botIns.CurrentGame));
             setTitle();

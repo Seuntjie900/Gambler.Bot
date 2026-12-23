@@ -807,7 +807,7 @@ namespace Gambler.Bot.Classes
                 return false;
             LastCountedBetGuid = bet.Guid;
             lock (StoreGate)
-                Stats.UpdateStats(bet, bet.IsWin);
+                Stats.UpdateStats(bet, bet.IsWin, oppositeWin: BettingPipeline.OppositeWins(bet, CurrentSite?.SiteDetails));
             OnSessionStatsUpdated?.Invoke(this, EventArgs.Empty);
             return true;
         }

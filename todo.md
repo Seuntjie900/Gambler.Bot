@@ -14,7 +14,7 @@
 - [x] Move browser to tab in instance view so each instance can have its own browser.
 - [X] fix browser login
 - [X] Add browser based integration/betting for when CF is being dumb
-- [ ] Opposite side tracking
+- [x] Opposite side tracking
 - [x] Conditions strategy (Chain Reaction)
 
 	

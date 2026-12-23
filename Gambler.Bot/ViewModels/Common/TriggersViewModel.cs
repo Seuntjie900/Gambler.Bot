@@ -16,6 +16,7 @@ namespace Gambler.Bot.ViewModels.Common
     {
         public bool IsNumber(Type value)
         {
+            value = Nullable.GetUnderlyingType(value) ?? value;
             return value == typeof(sbyte  )
                 || value == typeof(byte   )
                 || value == typeof(short  )

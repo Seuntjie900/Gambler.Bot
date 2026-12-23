@@ -89,9 +89,39 @@ namespace Gambler.Bot.Strategies.Strategies
             High = high;
         }
 
+        // the starting settings as last used, to pick up changes made while betting
+        LiveSetting<decimal> _minBet, _baseChance, _baseMultiplier, _winBaseMultiplier;
+        LiveSetting<bool> _startHigh;
+
+        void UseStartSettings()
+        {
+            _minBet.Use(MinBet);
+            _baseChance.Use(BaseChance);
+            _baseMultiplier.Use(BaseMultiplier);
+            _winBaseMultiplier.Use(WinBaseMultiplier);
+            _startHigh.Use(starthigh);
+        }
+
+        void FollowStartSettings(ref decimal lastBet)
+        {
+            _minBet.Follow(MinBet, ref lastBet);
+
+            decimal chance = Chance, multiplier = Multiplier, winMultiplier = WinMultiplier;
+            _baseChance.Follow(BaseChance, ref chance);
+            _baseMultiplier.Follow(BaseMultiplier, ref multiplier);
+            _winBaseMultiplier.Follow(WinBaseMultiplier, ref winMultiplier);
+            Chance = chance;
+            Multiplier = multiplier;
+            WinMultiplier = winMultiplier;
+
+            if (_startHigh.Changed(starthigh, out _))
+                High = starthigh;
+        }
+
         protected override PlaceBet NextBet(Bet PreviousBet, bool Win)
         {
             decimal lastBet = PreviousBet.TotalAmount;
+            FollowStartSettings(ref lastBet);
             var stats = Stats;
 
             lastBet = Win
@@ -270,6 +300,7 @@ namespace Gambler.Bot.Strategies.Strategies
             Chance = BaseChance;
             Multiplier = BaseMultiplier;
             WinMultiplier = WinBaseMultiplier;
+            UseStartSettings();
             return CreateBet(Game, MinBet, Chance, High);
         }
 

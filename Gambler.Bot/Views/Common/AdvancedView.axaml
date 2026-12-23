@@ -173,7 +173,10 @@
 					<NumericUpDown Value="{Binding BetSettings.SwitchLossStreak}" Margin="1" Grid.Row="4" Grid.Column="2" HorizontalAlignment="Stretch"/>
 					<TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.LossesInARow}" Margin="1" Grid.Row="4" Grid.Column="3"/>
 
-					
+					<CheckBox IsEnabled="{Binding CanTrackOpposite}" IsChecked="{Binding BetSettings.EnableSwitchOppositeHits}" Margin="1" Grid.Row="5" Grid.Column="0"/>
+					<TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.AfterEvery}" Margin="1" Grid.Row="5" Grid.Column="1"/>
+					<NumericUpDown IsEnabled="{Binding CanTrackOpposite}" Value="{Binding BetSettings.SwitchOppositeHits}" Margin="1" Grid.Row="5" Grid.Column="2" HorizontalAlignment="Stretch"/>
+					<TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource Localization.Common.MissedOppositeHits}" ToolTip.Tip="{DynamicResource Localization.Common.MissedOppositeHits.Tip}" Margin="1" Grid.Row="5" Grid.Column="3"/>
 				</Grid>
 			</Expander>
         </StackPanel>

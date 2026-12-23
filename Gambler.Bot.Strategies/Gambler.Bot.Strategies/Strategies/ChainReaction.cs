@@ -42,6 +42,10 @@ namespace Gambler.Bot.Strategies.Strategies
 
         BetValues? _current;
 
+        // the starting bet as last used, to pick up changes made while betting
+        LiveSetting<decimal> _startAmount, _startChance;
+        LiveSetting<bool> _startHigh;
+
         // the last bet the rules ran for, and the values from before they did
         Bet _lastBet;
         bool _lastWin;
@@ -82,6 +86,9 @@ namespace Gambler.Bot.Strategies.Strategies
         {
             _lastBet = null;
             _current = StartValues;
+            _startAmount.Use(StartAmount);
+            _startChance.Use(StartChance);
+            _startHigh.Use(StartHigh);
             return CreateBet(game, StartAmount, StartChance, StartHigh);
         }
 
@@ -103,6 +110,7 @@ namespace Gambler.Bot.Strategies.Strategies
 
             // the amount that was really bet, which the bot's bet limits may have changed
             values.Amount = PreviousBet.TotalAmount;
+            values = FollowStartValues(values);
 
             Tally tally = CountSinceStart(Win);
             foreach (ReactionRule rule in Rules)
@@ -112,6 +120,17 @@ namespace Gambler.Bot.Strategies.Strategies
             }
             _current = values;
             return CreateBet(PreviousBet.Game, values.Amount, values.Chance, values.High);
+        }
+
+        /// <summary>Takes over starting values the user changed since the last bet.</summary>
+        BetValues FollowStartValues(BetValues values)
+        {
+            (decimal amount, decimal chance, bool high) = values;
+            _startAmount.Follow(StartAmount, ref amount);
+            _startChance.Follow(StartChance, ref chance);
+            if (_startHigh.Changed(StartHigh, out _))
+                high = StartHigh;
+            return new BetValues(amount, chance, high);
         }
 
         record struct Tally(bool Win, long Wins, long Losses, long Bets, long WinStreak, long LossStreak, decimal Profit);
