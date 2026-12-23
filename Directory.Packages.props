@@ -14,8 +14,7 @@
     <PackageVersion Include="Avalonia.Browser" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
     <PackageVersion Include="Avalonia.Controls.ItemsRepeater" Version="12.0.0" />
-    <!-- 12.0.0 is the last version the current Avalonia licence covers; newer ones throw at run time, so sounds would not play. -->
-    <PackageVersion Include="Avalonia.Controls.MediaPlayer" Version="12.0.0" />
+    <PackageVersion Include="Avalonia.Controls.MediaPlayer" Version="12.0.9" />
     <PackageVersion Include="Avalonia.Controls.WebView" Version="12.1.2" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
