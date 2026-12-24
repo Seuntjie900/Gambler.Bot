@@ -11,6 +11,7 @@ namespace Gambler.Bot.Storage.Tests
         [InlineData("SQLServer", StorageProvider.SqlServer)]
         [InlineData("MySql", StorageProvider.MySql)]
         [InlineData("MySQL", StorageProvider.MySql)]
+        [InlineData("MariaDB", StorageProvider.MySql)]
         [InlineData("PostGres", StorageProvider.PostgreSql)]
         [InlineData("None", StorageProvider.None)]
         [InlineData(" none ", StorageProvider.None)]
@@ -39,6 +40,16 @@ namespace Gambler.Bot.Storage.Tests
             var settings = StorageSettings.From("MongoDB", "Data Source=mongo.example;Initial Catalog=bets");
 
             Assert.Equal(StorageSettings.Default, settings);
+        }
+
+        [Fact]
+        public void WarmUp_WorksAndLeavesNoDatabaseFile()
+        {
+            string[] before = Directory.GetFiles(Environment.CurrentDirectory);
+
+            StorageSettings.WarmUp();
+
+            Assert.Equal(before, Directory.GetFiles(Environment.CurrentDirectory));
         }
 
         [Theory]

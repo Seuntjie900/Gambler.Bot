@@ -13,9 +13,9 @@ namespace Gambler.Bot.Engine.Tests;
 public class ApplyBetLimitsTests
 {
     [Theory]
-    [InlineData(5, 2, 2)]   // above max: clamped
-    [InlineData(1, 2, 1)]   // below max: unchanged
-    [InlineData(2, 2, 2)]   // at max: unchanged
+    [DecimalData(5, 2, 2)]   // above max: clamped
+    [DecimalData(1, 2, 1)]   // below max: unchanged
+    [DecimalData(2, 2, 2)]   // at max: unchanged
     public void MaxBet(decimal amount, decimal max, decimal expected)
     {
         var bet = new PlaceDiceBet(amount, true, 49.5m);
@@ -24,8 +24,8 @@ public class ApplyBetLimitsTests
     }
 
     [Theory]
-    [InlineData(0.5, 1, 1)]
-    [InlineData(3, 1, 3)]
+    [DecimalData(0.5, 1, 1)]
+    [DecimalData(3, 1, 3)]
     public void MinBet(decimal amount, decimal min, decimal expected)
     {
         var bet = new PlaceDiceBet(amount, true, 49.5m);
@@ -63,8 +63,8 @@ public class ApplyBetLimitsTests
 public class SetDirectionTests
 {
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [DecimalData(true)]
+    [DecimalData(false)]
     public void Dice(bool high)
     {
         var bet = new PlaceDiceBet(1m, !high, 49.5m);
@@ -73,8 +73,8 @@ public class SetDirectionTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [DecimalData(true)]
+    [DecimalData(false)]
     public void Twist(bool high)
     {
         var bet = new PlaceTwistBet(1m, !high, 49.5m);
@@ -83,8 +83,8 @@ public class SetDirectionTests
     }
 
     [Theory]
-    [InlineData(RangeDiceType.In, RangeDiceType.Out)]
-    [InlineData(RangeDiceType.Out, RangeDiceType.In)]
+    [DecimalData(RangeDiceType.In, RangeDiceType.Out)]
+    [DecimalData(RangeDiceType.Out, RangeDiceType.In)]
     public void RangeDice_FlipsInsideAndOutside(RangeDiceType from, RangeDiceType to)
     {
         var bet = new PlaceRangeDiceBet(from, 1m, 10, 20);
@@ -279,9 +279,9 @@ public class ConditionStepTests
     }
 
     [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
+    [DecimalData(null)]
+    [DecimalData("")]
+    [DecimalData("   ")]
     public void StopText_FillsInAnEmptyReason(string? reason)
         => Assert.Equal(BettingPipeline.DefaultStopReason, BettingPipeline.StopText(reason));
 }
@@ -362,12 +362,12 @@ public class TriggerStepTests
     }
 
     [Theory]
-    [InlineData(TriggerComparison.LargerThan, 0, true)]
-    [InlineData(TriggerComparison.LargerThan, 1, false)]
-    [InlineData(TriggerComparison.SmallerThan, 2, true)]
-    [InlineData(TriggerComparison.LargerOrEqualTo, 1, true)]
-    [InlineData(TriggerComparison.SmallerOrEqualTo, 0, false)]
-    [InlineData(TriggerComparison.Modulus, 1, true)]
+    [DecimalData(TriggerComparison.LargerThan, 0, true)]
+    [DecimalData(TriggerComparison.LargerThan, 1, false)]
+    [DecimalData(TriggerComparison.SmallerThan, 2, true)]
+    [DecimalData(TriggerComparison.LargerOrEqualTo, 1, true)]
+    [DecimalData(TriggerComparison.SmallerOrEqualTo, 0, false)]
+    [DecimalData(TriggerComparison.Modulus, 1, true)]
     public async Task Comparisons(TriggerComparison comparison, decimal target, bool fires)
     {
         var (executor, _, _, _) = await Run(Fixtures.Trigger(TriggerAction.Bank, "SessionStats.Bets", comparison, target, 1m));
@@ -512,9 +512,9 @@ public class ChooseNextBetTests
     }
 
     [Theory]
-    [InlineData(Games.Dice, typeof(PlaceDiceBet))]
-    [InlineData(Games.Limbo, typeof(PlaceLimboBet))]
-    [InlineData(Games.Twist, typeof(PlaceTwistBet))]
+    [DecimalData(Games.Dice, typeof(PlaceDiceBet))]
+    [DecimalData(Games.Limbo, typeof(PlaceLimboBet))]
+    [DecimalData(Games.Twist, typeof(PlaceTwistBet))]
     public void Reset_UsesTheStrategysResetForTheCurrentGame(Games game, Type expected)
     {
         var strategy = new StubStrategy();

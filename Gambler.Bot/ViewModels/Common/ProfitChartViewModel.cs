@@ -1,18 +1,8 @@
-﻿using Avalonia.Threading;
+﻿using Avalonia.Media;
+using Avalonia.Threading;
 using Gambler.Bot.Classes;
 using Gambler.Bot.Classes.Charts;
-using LiveChartsCore;
-using LiveChartsCore.ConditionalDraw;
-using LiveChartsCore.Drawing;
-using LiveChartsCore.Kernel;
-using LiveChartsCore.Kernel.Sketches;
-using LiveChartsCore.SkiaSharpView;
-using LiveChartsCore.SkiaSharpView.Drawing;
-using LiveChartsCore.SkiaSharpView.Drawing.Geometries;
-using LiveChartsCore.SkiaSharpView.Painting;
-using LiveChartsCore.SkiaSharpView.VisualElements;
 using ReactiveUI;
-using SkiaSharp;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,29 +17,17 @@ namespace Gambler.Bot.ViewModels.Common
         public int MaxItems { get; set; } = -1;
         RealTimeDataCollection DataPoints = new RealTimeDataCollection();
 
-        public ISeries[] Series { get; set; }
-
-        public LabelVisual Title
-        {
-            get;
-            set;
-        } =
-new LabelVisual
-        {
-            Text = "Profit over bets",
-            TextSize = 25,
-            Padding = new LiveChartsCore.Drawing.Padding(15),
-            Paint = new SolidColorPaint(SKColors.DarkSlateGray)
-        };
+        /// <summary>What the chart shows.</summary>
+        public BetChart Current { get; }
 
         int ChartItems = 0;
         decimal ChartProfit = 0;
-        delegate void dAddPoint(decimal profit);
         bool enabled = true;
+        bool frozen;
+        /// <summary>Points added while frozen, shown when the chart resumes.</summary>
+        List<SimpleDataPoint> pending = new();
 
-        static readonly SolidColorPaint WinPointPaint = new SolidColorPaint(SKColors.Green);
-        static readonly SolidColorPaint LossPointPaint = new SolidColorPaint(SKColors.Red);
-
+        /// <summary>Whether the chart is used at all. Freezing leaves this alone.</summary>
         public bool Enabled
         {
             get => enabled;
@@ -77,60 +55,8 @@ new LabelVisual
             ResetCommand = ReactiveCommand.Create(Reset);
             FreezeCommand = ReactiveCommand.Create(ToggleFreeze);
             FreezeText = "Freeze Chart";
-            LineSeries<SimpleDataPoint> series =
-        new LineSeries<SimpleDataPoint>
-            {
-                Values = DataPoints,
-                Fill = null,
-                   
-                Stroke = new SolidColorPaint(SKColors.LightBlue, 1) ,
-                //Mapping = (sample, index) => new(sample.Argument, sample.Value),
-                GeometrySize = 3,
-                LineSmoothness = 0,
-            };
-            
-            series.PointMeasured += Series_PointMeasured;            
-            series.PointCreated += Series_PointCreated;
-            
-            ;
-
-            Series = new ISeries[] { series };
-        }
-
-        private void Series_PointCreated(
-            LiveChartsCore.Kernel.ChartPoint<SimpleDataPoint, LiveChartsCore.SkiaSharpView.Drawing.Geometries.CircleGeometry, LiveChartsCore.SkiaSharpView.Drawing.Geometries.LabelGeometry> obj)
-        {
-            /*foreach(var x in obj.Context.Entity.MetaData.ChartPoints)
-            {
-            }*/
-        }
-
-        private void Series_PointMeasured(
-            LiveChartsCore.Kernel.ChartPoint<SimpleDataPoint, LiveChartsCore.SkiaSharpView.Drawing.Geometries.CircleGeometry, LiveChartsCore.SkiaSharpView.Drawing.Geometries.LabelGeometry> obj)
-        {
-            //if going up: green
-            try
-            {
-                if (obj.Model.Win)
-                {
-
-                    obj.Visual.Fill = WinPointPaint;
-                    obj.Visual.Stroke = WinPointPaint;
-
-                    //obj.Visual.
-                }
-                else
-                { //if going down: red
-                    obj.Visual.Fill = LossPointPaint;
-                    obj.Visual.Stroke = LossPointPaint;
-
-                }
-            }
-            catch(Exception ex)
-            {
-
-            }
-            //(obj.Context.Series as LineSeries<SimpleDataPoint>).Stroke = obj.Visual.Stroke;
+            Current = new BetChart("Profit over bets",
+                new[] { new BetSeries("Profit", DataPoints, Colors.SteelBlue, ColourByWin: true, ShowPoints: true) }, "Profit");
         }
 
         public void AddPoint(decimal BetProfit, bool win)
@@ -139,17 +65,7 @@ new LabelVisual
             {
                 if (UiThread.Redirect(() => AddPoint(BetProfit, win)))
                     return;
-                {
-                    ChartProfit += BetProfit;
-                    DataPoints.Add(new SimpleDataPoint(ChartItems++, (double)ChartProfit, win));
-                    //profitChart.AddPoint(ChartItems++, (double)Profit);
-                    while(DataPoints.Count > (MaxItems > 0 ? MaxItems : UISettings.Settings.ChartBets))
-                    {
-                        DataPoints.RemoveRangeAt(
-                            0,
-                            (DataPoints.Count - (MaxItems > 0 ? MaxItems : UISettings.Settings.ChartBets)) + 1);
-                    }
-                }
+                Add(new List<SimpleDataPoint> { new SimpleDataPoint(ChartItems++, (double)(ChartProfit += BetProfit), win) });
             }
         }
 
@@ -163,16 +79,25 @@ new LabelVisual
                             await AddRange(points);
                         });
             else
+                Add(points.Select(m => new SimpleDataPoint(ChartItems++, (double)(ChartProfit += m), m > 0)).ToList());
+        }
+
+        int MaxPoints => MaxItems > 0 ? MaxItems : UISettings.Settings.ChartBets;
+
+        /// <summary>Shows the points, or while frozen, keeps them for when the chart resumes.</summary>
+        void Add(List<SimpleDataPoint> points)
+        {
+            if(frozen)
             {
-                DataPoints.AddRange(
-                    points.Select(m => new SimpleDataPoint(ChartItems++, (double)(ChartProfit += m), m > 0)).ToList());
-                while(DataPoints.Count > (MaxItems > 0 ? MaxItems : UISettings.Settings.ChartBets))
-                {
-                    DataPoints.RemoveRangeAt(
-                        0,
-                        (DataPoints.Count - (MaxItems > 0 ? MaxItems : UISettings.Settings.ChartBets)) + 1);
-                }
+                pending.AddRange(points);
+                // older ones would be trimmed on resuming anyway
+                if(pending.Count > MaxPoints)
+                    pending.RemoveRange(0, pending.Count - Math.Max(0, MaxPoints));
+                return;
             }
+            DataPoints.AddRange(points);
+            if(DataPoints.Count > MaxPoints)
+                DataPoints.RemoveRangeAt(0, DataPoints.Count - Math.Max(0, MaxPoints));
         }
 
         public ICommand ResetCommand { get; }
@@ -184,6 +109,7 @@ new LabelVisual
             ChartProfit = 0;
             ChartItems = 0;
             DataPoints.Clear();
+            pending.Clear();
             Enabled = OriginalEnabled;
         }
 
@@ -192,11 +118,14 @@ new LabelVisual
 
         private void ToggleFreeze()
         {
-            Enabled = !Enabled;
-            if(Enabled)
-                FreezeText = "Freeze";
-            else
-                FreezeText = "Resume";
+            frozen = !frozen;
+            FreezeText = frozen ? "Resume" : "Freeze";
+            if(!frozen && pending.Count > 0)
+            {
+                var points = pending;
+                pending = new();
+                Add(points);
+            }
         }
     }
 

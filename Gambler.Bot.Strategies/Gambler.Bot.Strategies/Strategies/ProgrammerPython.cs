@@ -77,7 +77,7 @@ namespace Gambler.Bot.Strategies.Strategies
                 dynamic result = Scope.CalculateBet();
                 BetDelay = (int)Scope.GetVariable("BetDelay");
                 MaintainBetDelay = (bool)Scope.GetVariable("MaintainBetDelay");
-                return NextBet;
+                return ScriptBet.Clean(CurrentNextBet());
             }
             catch (Exception e)
             {
@@ -110,7 +110,7 @@ namespace Gambler.Bot.Strategies.Strategies
             (Scope as ScriptScope).SetVariable("ExportSim", (Action<string>)ExportSim);
             (Scope as ScriptScope).SetVariable("Stop", (Action)_Stop);
             (Scope as ScriptScope).SetVariable("SetCurrency", (Action<string>)SetCurrency);
-            (Scope as ScriptScope).SetVariable("SetCurrency", (Func<string,PlaceBet>)ChangeGame);
+            (Scope as ScriptScope).SetVariable("ChangeGame", (Func<string,PlaceBet>)ChangeGame);
             
             (Scope as ScriptScope).SetVariable("Sleep", (Action<int>)Sleep);
             (Scope as ScriptScope).SetVariable("BetDelay", BetDelay);
@@ -137,7 +137,7 @@ namespace Gambler.Bot.Strategies.Strategies
                 dynamic result = Scope.Reset();
                 BetDelay = (int)Scope.GetVariable("BetDelay");
                 MaintainBetDelay = (bool)Scope.GetVariable("MaintainBetDelay");
-                return NextBet;
+                return ScriptBet.Clean(CurrentNextBet());
             }
             catch (Exception e)
             {
@@ -151,8 +151,21 @@ namespace Gambler.Bot.Strategies.Strategies
 
         public override void OnError(BotErrorEventArgs e)
         {
-            dynamic result = Scope.OnError(e);
+            try
+            {
+                // optional: without it the user's error settings apply
+                if ((Scope as ScriptScope).ContainsVariable("OnError"))
+                    Scope.OnError(e);
+            }
+            catch (Exception ex)
+            {
+                OnScriptError?.Invoke(this, new PrintEventArgs { Message = ex.ToString() });
+            }
         }
+
+        /// <summary>The bet to place: ChangeGame replaces the one the script started with.</summary>
+        PlaceBet CurrentNextBet() => (Scope as ScriptScope).GetVariable("NextBet") as PlaceBet
+            ?? throw new InvalidOperationException("NextBet is not a bet.");
 
         public void UpdateSessionStats(SessionStats Stats)
         {

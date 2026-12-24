@@ -52,9 +52,9 @@ namespace Gambler.Bot.Core.Sites
             SupportedGames = new Games[] { Games.Dice };
             CurrentCurrency ="btc";
             this.DiceBetURL = "https://www.crypto.games/fair.aspx?coin=BTC&type=3&id={0}";
-            //this.Edge = 0.8m;
+            // the site gives its edge at https://api.crypto.games/v1/settings/btc
             NonceBased = true;
-            DiceSettings = new DiceConfig() { Edge = 0.8m, MaxRoll = 99.99m };
+            DiceSettings = new DiceConfig() { Edge = 1, MaxRoll = 99.99m };
         }
 
 

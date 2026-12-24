@@ -6,9 +6,6 @@
              x:Class="Gambler.Bot.Views.Common.LoginView"
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
              x:DataType="vm:LoginViewModel"
-
-
-             xmlns:actipro="http://schemas.actiprosoftware.com/avaloniaui"
              >
 
     <StackPanel Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -52,9 +49,7 @@
         <StackPanel  Orientation="Horizontal" HorizontalAlignment="Center" IsEnabled="{Binding CanLogIn}">
             <Button IsVisible="{Binding Site.SupportsNormalLogin}" Margin="5" Command="{Binding LoginCommand}" >
                 <StackPanel Orientation="Horizontal">
-                    <actipro:RingSpinner Width="24" Height="24" Classes="accent"
-                                         Background="{actipro:ThemeResource Container5BackgroundBrush}"
-                                         LineThickness="3" LineCap="Flat" IsSpinning="True" IsVisible="{Binding LoggingIn}" />
+                    <Arc Classes="spinner" Width="24" Height="24" IsVisible="{Binding LoggingIn}"/>
                     <TextBlock Text="{DynamicResource Localization.InstanceView.Menu.LogIn}"></TextBlock>
                 </StackPanel>
             </Button>

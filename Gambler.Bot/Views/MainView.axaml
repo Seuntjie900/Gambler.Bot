@@ -7,7 +7,6 @@
              xmlns:views="using:Gambler.Bot.Views"
              xmlns:vm="using:Gambler.Bot.ViewModels"
              x:DataType="vm:MainViewModel"
-             xmlns:actipro="http://schemas.actiprosoftware.com/avaloniaui"
 
              >
 

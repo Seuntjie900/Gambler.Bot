@@ -6,14 +6,10 @@
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
              x:DataType="vm:ProfitChartViewModel"
              x:Class="Gambler.Bot.Views.Common.ProfitChartView"
-             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+             xmlns:charts="using:Gambler.Bot.Classes.Charts"
              xmlns:img="https://github.com/projektanker/icons.avalonia">
     <Grid>
-        <lvc:CartesianChart 
-                            Series="{Binding Series}"
-                            Title="{Binding Title}" Loaded="CartesianChart_Loaded" x:Name="CartessianChart"  >
-
-        </lvc:CartesianChart>
+        <charts:BetChartControl Data="{Binding Current}"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
             <Button Command="{Binding FreezeCommand}" >
                 <StackPanel Orientation="Horizontal">

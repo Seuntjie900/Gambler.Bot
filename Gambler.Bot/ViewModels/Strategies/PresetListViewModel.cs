@@ -1,4 +1,5 @@
-﻿using Gambler.Bot.Strategies.Strategies;
+﻿using Gambler.Bot.Strategies.Helpers;
+using Gambler.Bot.Strategies.Strategies;
 using Gambler.Bot.Strategies.Strategies.Abstractions;
 using Gambler.Bot.Strategies.Strategies.PresetListModels;
 using Gambler.Bot.Classes.BetsPanel;
@@ -8,13 +9,14 @@ using ReactiveUI;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows.Input;
 using Gambler.Bot.Common.Games;
 
 namespace Gambler.Bot.ViewModels.Strategies
 {
     [EditsStrategy(typeof(Gambler.Bot.Strategies.Strategies.PresetList))]
-    public class PresetListViewModel : ViewModelBase, IStrategy
+    public class PresetListViewModel : ViewModelBase, IStrategy, IHasListFile
     {
         public string[] Options { get; set; } = new string[] { "Step","Reset","Stop" };
         
@@ -82,12 +84,21 @@ namespace Gambler.Bot.ViewModels.Strategies
 
         public PresetListViewModel(Microsoft.Extensions.Logging.ILogger logger) : base(logger)
         {
+            ListFile = new ListFile(text =>
+            {
+                var bets = BetListFile.ParsePresets(text);
+                BetList.Clear();
+                foreach (PresetDiceBet bet in bets)
+                    BetList.Add(bet);
+            },
+                () => BetListFile.FormatPresets(BetList),
+                logger);
             MoveUpCommand = ReactiveCommand.Create(MoveUp);
             MoveDownCommand = ReactiveCommand.Create(MoveDown);
             RemoveCommand = ReactiveCommand.Create(Remove);
             AddCommand = ReactiveCommand.Create(Add);
-            OpenCommand = ReactiveCommand.Create(Open);
-            SaveCommand = ReactiveCommand.Create(Save);
+            OpenCommand = ReactiveCommand.CreateFromTask(ListFile.OpenAsync);
+            SaveCommand = ReactiveCommand.CreateFromTask(ListFile.SaveAsync);
         }
 
         public ICommand AddCommand { get; set; }
@@ -129,12 +140,13 @@ namespace Gambler.Bot.ViewModels.Strategies
                 throw new ArgumentException("Must be martingale to use thise viewmodel");
 
             this.Strategy = mart;
-            BetList = new ObservableCollection<PresetDiceBet>(mart.PresetBets);
+            BetList = new ObservableCollection<PresetDiceBet>(mart.PresetBets.Select(b => b.Clone()));
            
         }
         public void Saving()
         {
-            Strategy.PresetBets = new BindingList<PresetDiceBet>(BetList);
+            // copies: the bot may be betting from this list while the user edits or opens another
+            Strategy.PresetBets = new BindingList<PresetDiceBet>(BetList.Select(b => b.Clone()).ToList());
         }
         public bool TopAlign()
         {
@@ -173,17 +185,11 @@ namespace Gambler.Bot.ViewModels.Strategies
             BetList.RemoveAt(SelectedIndex);
         }
 
-        public ICommand OpenCommand { get; set; }
-        void Open()
-        {
+        public ListFile ListFile { get; }
 
-        }
+        public ICommand OpenCommand { get; set; }
 
         public ICommand SaveCommand { get; set; }
-        void Save()
-        {
-
-        }
         public void Dispose()
         {
             

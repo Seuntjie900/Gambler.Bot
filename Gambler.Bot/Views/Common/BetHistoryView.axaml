@@ -5,8 +5,13 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Gambler.Bot.Views.Common.BetHistoryView"
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
+             xmlns:bets="using:Gambler.Bot.Common.Games"
+             xmlns:converters="using:Gambler.Bot.Converters"
              x:DataType="vm:BetHistoryViewModel"
              >
+    <UserControl.Resources>
+        <converters:BetVerificationConverter x:Key="Verification"/>
+    </UserControl.Resources>
     <Grid RowDefinitions="auto,auto,*">
 
 
@@ -26,15 +31,73 @@
             <NumericUpDown  Margin="3" Value="{Binding PageSize}" HorizontalAlignment="Right" Minimum="1" Maximum="100" MinWidth="100" />
 
         </StackPanel>
-        <Grid Grid.Row="1">
-            <TextBlock Text="{DynamicResource Localization.Common.Filters}"/>
-        </Grid>
+        <WrapPanel Grid.Row="1">
+            <TextBox Text="{Binding SearchText}" PlaceholderText="{DynamicResource Localization.BetHistory.Search}" Width="220" Margin="3">
+                <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding Search}"/>
+                </TextBox.KeyBindings>
+            </TextBox>
+            <ComboBox SelectedIndex="{Binding SearchField}" MinWidth="130" Margin="3">
+                <ComboBoxItem Content="{DynamicResource Localization.BetHistory.AnyField}"/>
+                <ComboBoxItem Content="{DynamicResource Localization.BetHistory.BetId}"/>
+                <ComboBoxItem Content="{DynamicResource Localization.Game.Amount}"/>
+                <ComboBoxItem Content="{DynamicResource Localization.BetHistory.Chance}"/>
+                <ComboBoxItem Content="{DynamicResource Localization.BetHistory.Roll}"/>
+                <ComboBoxItem Content="{DynamicResource Localization.BetHistory.Profit}"/>
+                <ComboBoxItem Content="{DynamicResource Localization.BetHistory.ClientSeed}"/>
+                <ComboBoxItem Content="{DynamicResource Localization.BetHistory.ServerSeed}"/>
+                <ComboBoxItem Content="{DynamicResource Localization.BetHistory.ServerHash}"/>
+            </ComboBox>
+            <TextBlock Text="{DynamicResource Localization.BetHistory.From}" VerticalAlignment="Center" Margin="6,0,3,0"/>
+            <CalendarDatePicker SelectedDate="{Binding FromDate}" Margin="3" MinWidth="130"/>
+            <TextBlock Text="{DynamicResource Localization.BetHistory.To}" VerticalAlignment="Center" Margin="3,0"/>
+            <CalendarDatePicker SelectedDate="{Binding ToDate}" Margin="3" MinWidth="130"/>
+            <ComboBox SelectedIndex="{Binding DirectionIndex}" MinWidth="110" Margin="3" IsVisible="{Binding HasDirection}">
+                <ComboBoxItem Content="{DynamicResource Localization.BetHistory.HighAndLow}"/>
+                <ComboBoxItem Content="{DynamicResource Localization.Games.Dice.BetHigh}"/>
+                <ComboBoxItem Content="{DynamicResource Localization.Games.Dice.BetLow}"/>
+            </ComboBox>
+            <ComboBox SelectedIndex="{Binding ResultIndex}" MinWidth="110" Margin="3">
+                <ComboBoxItem Content="{DynamicResource Localization.BetHistory.WinsAndLosses}"/>
+                <ComboBoxItem Content="{DynamicResource Localization.Common.Wins}"/>
+                <ComboBoxItem Content="{DynamicResource Localization.Common.Losses}"/>
+            </ComboBox>
+            <ComboBox SelectedIndex="{Binding VerificationIndex}" MinWidth="130" Margin="3">
+                <ComboBoxItem Content="{DynamicResource Localization.BetHistory.AnyVerification}"/>
+                <ComboBoxItem Content="{DynamicResource Localization.BetVerification.Verified}"/>
+                <ComboBoxItem Content="{DynamicResource Localization.BetVerification.Failed}"/>
+                <ComboBoxItem Content="{DynamicResource Localization.BetHistory.NotVerified}"/>
+            </ComboBox>
+            <Button Content="{DynamicResource Localization.BetHistory.Search}" Command="{Binding Search}" Classes="accent" Margin="3"/>
+            <Button Content="{DynamicResource Localization.BetHistory.Clear}" Command="{Binding ClearSearch}" Margin="3"/>
+            <TextBlock VerticalAlignment="Center" Margin="6,0,3,0" Text="{Binding TotalBets, StringFormat='{}{0:N0}'}"/>
+            <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Bets}"/>
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}" Width="80" Margin="6,0" VerticalAlignment="Center"/>
+        </WrapPanel>
         <DataGrid IsReadOnly="True"
                   CanUserSortColumns="True"
                   CanUserReorderColumns="True" CanUserResizeColumns="True"
                   Grid.Row="2" ItemsSource="{Binding Bets}" AutoGenerateColumns="True"
 
                   >
+            <!-- the columns of the game's own bets come after this one -->
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="{DynamicResource Localization.BetHistory.Verification}">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="bets:Bet">
+                            <TextBlock VerticalAlignment="Center" Margin="6,0">
+                                <TextBlock.Text>
+                                    <MultiBinding Converter="{StaticResource Verification}">
+                                        <Binding/>
+                                        <Binding Path="$parent[DataGrid].DataContext"/>
+                                        <Binding Path="$parent[DataGrid].((vm:BetHistoryViewModel)DataContext).VerificationVersion"/>
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
         </DataGrid>
     </Grid>
 

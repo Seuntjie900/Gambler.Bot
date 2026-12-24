@@ -20,7 +20,7 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
     /// </summary>
     public class MultiGameStrategyTests
     {
-        public static TheoryData<string> Strategies => new() { "Martingale", "DAlembert", "Fibonacci", "Labouchere", "PresetList" };
+        public static TheoryData<string> Strategies => new() { "Martingale", "DAlembert", "Fibonacci", "Labouchere", "PresetList", "ChainReaction" };
 
         static BaseStrategy Create(string name)
         {
@@ -30,6 +30,7 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
                 "Martingale" => new Martingale(logger) { BaseChance = 33m, Chance = 33m },
                 "DAlembert" => new DAlembert(logger) { Chance = 33m },
                 "Fibonacci" => new Fibonacci(logger) { Chance = 33m },
+                "ChainReaction" => new ChainReaction(logger) { StartChance = 33m },
                 "Labouchere" => new Labouchere(logger) { Chance = 33m, BetList = new List<decimal> { 1m, 2m } },
                 "PresetList" => new PresetList(logger) { Chance = 33m, PresetBets = new System.ComponentModel.BindingList<PresetDiceBet> { new PresetDiceBet { Amount = 1m }, new PresetDiceBet { Amount = 2m }, new PresetDiceBet { Amount = 3m } } },
                 _ => throw new ArgumentOutOfRangeException(nameof(name)),
@@ -45,6 +46,7 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
         [InlineData("DAlembert")]
         [InlineData("Fibonacci")]
         [InlineData("Labouchere")]
+        [InlineData("ChainReaction")]
         public void RangeDice_StartsFromTheRange_AndKeepsIt(string name)
         {
             BaseStrategy strategy = Create(name);

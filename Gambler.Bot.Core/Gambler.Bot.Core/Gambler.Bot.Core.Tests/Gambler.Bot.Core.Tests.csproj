@@ -1,25 +1,32 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
+  <!--
+    Tests against the live sites. They log in with real accounts and place real bets, so they are only
+    ever run by hand: no workflow may run this project, and the tests skip themselves on a build server.
+    See README.md. Tests that need no account belong in Gambler.Bot.Sites.Tests.
+
+    Sites behind Cloudflare are tested through the app's own browser classes. As in Gambler.Bot.Tests,
+    those source files are compiled in here rather than referencing the whole app.
+  -->
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-	  <UseWindowsForms>true</UseWindowsForms>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <UserSecretsId>f6e125c8-8589-454b-a53b-e08bf6eb2671</UserSecretsId>
     <OutputType>Library</OutputType>
+    <UserSecretsId>f6e125c8-8589-454b-a53b-e08bf6eb2671</UserSecretsId>
   </PropertyGroup>
-	<PropertyGroup Condition="'$(OS)' == 'Linux' Or '$(OS)' == 'OSX'">
-		<EnableWindowsTargeting>true</EnableWindowsTargeting>
-	</PropertyGroup>
-	
-	
+
   <ItemGroup>
-    <None Remove="Code\google_auth.proto" />
+    <AvaloniaUILicenseKey Include="$(AvaAcc)" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Controls.WebView" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Google.Protobuf" />
     <PackageReference Include="Grpc.Tools">
       <PrivateAssets>all</PrivateAssets>
@@ -27,20 +34,24 @@
     </PackageReference>
     <PackageReference Include="Microsoft.Extensions.Configuration" />
     <PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Configuration" />
     <PackageReference Include="Microsoft.Extensions.Logging.Console" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="Microsoft.Web.WebView2" />
     <PackageReference Include="Otp.NET" />
     <PackageReference Include="xunit" />
+    <PackageReference Include="Xunit.SkippableFact" />
     <PackageReference Include="xunit.runner.visualstudio">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
-    <PackageReference Include="coverlet.collector">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\..\Gambler.Bot\Classes\SiteBrowser\*.cs" LinkBase="Linked\SiteBrowser" />
+    <Compile Include="..\..\..\Gambler.Bot\Classes\SiteClient\*.cs" LinkBase="Linked\SiteClient" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="Code\google_auth.proto" />
   </ItemGroup>
 
   <ItemGroup>
@@ -48,7 +59,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Protobuf Include="Code\google_auth.proto" />
+    <Using Include="Xunit" />
   </ItemGroup>
 
 </Project>

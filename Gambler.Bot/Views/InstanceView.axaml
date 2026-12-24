@@ -31,6 +31,7 @@
              xmlns:fibonacci="using:Gambler.Bot.Views.Games.Strategies.Fibonacci"
              xmlns:labouchere="using:Gambler.Bot.Views.Games.Strategies.Labouchere"
              xmlns:presetlist="using:Gambler.Bot.Views.Games.Strategies.PresetList"
+             xmlns:chainreaction="using:Gambler.Bot.Views.Games.Strategies.ChainReaction"
              Tag="{Binding}"
              xmlns:actipro="http://schemas.actiprosoftware.com/avaloniaui"
              xmlns:i="https://github.com/projektanker/icons.avalonia"
@@ -211,13 +212,17 @@
                       </Grid>
                     </Grid>
                     <DockPanel Grid.Column="2" Grid.RowSpan="3" >
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="2" IsEnabled="{Binding Stopped}">
+                            <ComboBox ItemsSource="{Binding StrategyFiles}" SelectedItem="{Binding SelectedStrategyFile}" HorizontalAlignment="Stretch"
+                                      PlaceholderText="{DynamicResource Localization.InstanceView.QuickSwitch}" ToolTip.Tip="{DynamicResource Localization.InstanceView.QuickSwitch}"/>
+                            <Button Grid.Column="1" i:Attached.Icon="mdi-refresh" Margin="2,0" Command="{Binding RefreshStrategyFilesCommand}" ToolTip.Tip="{DynamicResource Localization.InstanceView.QuickSwitch.Refresh}"/>
+                            <Button Grid.Column="2" i:Attached.Icon="mdi-folder-open" Command="{Binding ChooseStrategyFolderCommand}" ToolTip.Tip="{DynamicResource Localization.InstanceView.QuickSwitch.Folder}"/>
+                        </Grid>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center">
                             <Button Margin="5" Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}">
                                 <StackPanel Orientation="Horizontal">
                                     <i:Icon Classes="btnIcon" Value="mdi-play" IsVisible="{Binding CanStart}" />
-                                    <actipro:RingSpinner Width="16" Height="16" Classes="accent"
-                                                         Background="{actipro:ThemeResource Container5BackgroundBrush}"
-                                                         LineThickness="3" LineCap="Flat" IsSpinning="True" IsVisible="{Binding Running}" />
+                                    <Arc Classes="spinner" Width="16" Height="16" IsVisible="{Binding Running}"/>
                                     <TextBlock Text="Start"/>
                                 </StackPanel>
                             </Button>
@@ -269,6 +274,9 @@
                                                 </DataTemplate>
                                                 <DataTemplate DataType="stratVM:PresetListViewModel">
                                                     <presetlist:PresetListView/>
+                                                </DataTemplate>
+                                                <DataTemplate DataType="stratVM:ChainReactionViewModel">
+                                                    <chainreaction:ChainReactionView/>
                                                 </DataTemplate>
                                                 <DataTemplate DataType="stratVM:ProgrammerModeCSViewModel">
                                                     <strat:ProgrammerModeCSView/>

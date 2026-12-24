@@ -6,8 +6,8 @@
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
              x:DataType="vm:SiteStatsViewModel"
              x:Class="Gambler.Bot.Views.Common.SiteStatsView"
-             xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity;assembly=Avalonia.Xaml.Interactivity"
-             xmlns:ia="clr-namespace:Avalonia.Xaml.Interactions.Core;assembly=Avalonia.Xaml.Interactions"
+             xmlns:i="using:Avalonia.Xaml.Interactivity"
+             xmlns:ia="using:Avalonia.Xaml.Interactions.Core"
              xmlns:behaviours="using:Gambler.Bot.Behaviours"
              xmlns:controls="using:Gambler.Bot.Controls"
              >

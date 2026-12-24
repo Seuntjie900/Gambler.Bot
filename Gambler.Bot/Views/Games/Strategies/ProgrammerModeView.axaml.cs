@@ -1,6 +1,7 @@
+using System;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
-using Avalonia.ReactiveUI;
+using ReactiveUI.Avalonia;
 using AvaloniaEdit;
 using AvaloniaEdit.TextMate;
 using Gambler.Bot.Classes;
@@ -21,7 +22,7 @@ namespace Gambler.Bot.Views.Games.Strategies
         {
             InitializeComponent();
 
-            this.WhenActivated(d =>
+            this.WhenActivated((Action<IDisposable> d) =>
             { 
                 ViewModel.SaveFileInteraction.RegisterHandler(SaveFile);
                 ViewModel.OpenFileInteraction.RegisterHandler(OpenFile);

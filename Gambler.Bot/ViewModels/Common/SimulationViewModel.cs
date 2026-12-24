@@ -165,10 +165,11 @@ namespace Gambler.Bot.ViewModels.Common
                 SimTimer.Start();
                 Running = true;
                 CanSave = false;
+                // before the simulation starts adding to them
+                Bets.Clear();
+                Chart.Reset();
                 CurrentSimulation.Start(Game);
                 Stats.Stats = CurrentSimulation.Stats;
-                Chart.Reset();
-                //chrt.MaxItems = 10000;
             }
             catch (Exception e)
             {
@@ -188,6 +189,7 @@ namespace Gambler.Bot.ViewModels.Common
                 Error = "Simulation stopped with an error: " + e.Message;
             }
         }
+        /// <summary>Profits not on the chart yet. They go there in batches, as each trip to the UI thread is slow.</summary>
         List<decimal> Bets = new List<decimal>();
         DateTime LastCheck = DateTime.Today;
         long counter = 0;
@@ -196,30 +198,35 @@ namespace Gambler.Bot.ViewModels.Common
             if (e?.NewBet == null)
                 return;
 
-            Bets.Add(e.NewBet.Profit);
             if (chrt.Enabled)
             {
-                //chrt.AddPoint(e.NewBet.Profit, e.NewBet.IsWin);
-                if (Bets.Count % 100 == 0)
-                {
-                    chrt.AddRange(Bets).Wait();
-                    //Thread.Sleep(10);
-
-                    Bets.Clear();
-                }
+                Bets.Add(e.NewBet.Profit);
+                if (Bets.Count >= 100)
+                    ChartBets();
             }
+            else
+                Bets.Clear();
             if (simulation.TotalBetsPlaced % 10000 == 0 || (DateTime.Now - LastCheck).Seconds >=1)
             {
                 LastCheck = DateTime.Now;
                 UpdateStats();
-                Bets.Clear();
+                ChartBets();
             }
-            /*if (Bets.Count > 100)
-                Bets.RemoveAt(0);*/
+        }
+
+        /// <summary>Moves the waiting bets to the chart. Call it from the simulation's thread.</summary>
+        void ChartBets()
+        {
+            if (Bets.Count == 0)
+                return;
+            chrt.AddRange(Bets).Wait();
+            Bets.Clear();
         }
 
         private void CurrentSimulation_OnSimulationComplete(object? sender, EventArgs e)
         {
+            // the last bets, too few to fill a batch
+            ChartBets();
             Finished();
         }
 

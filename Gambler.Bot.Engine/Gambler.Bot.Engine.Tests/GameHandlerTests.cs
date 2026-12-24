@@ -16,14 +16,14 @@ namespace Gambler.Bot.Engine.Tests
     public class GameHandlerRegistryTests
     {
         [Theory]
-        [InlineData(Games.Dice, typeof(DiceHandler))]
-        [InlineData(Games.Twist, typeof(TwistHandler))]
-        [InlineData(Games.Limbo, typeof(LimboHandler))]
-        [InlineData(Games.Crash, typeof(CrashHandler))]
-        [InlineData(Games.HiLo, typeof(HiLoHandler))]
-        [InlineData(Games.RangeDice, typeof(RangeDiceHandler))]
-        [InlineData(Games.Plinko, typeof(PlinkoHandler))]
-        [InlineData(Games.Roulette, typeof(RouletteHandler))]
+        [DecimalData(Games.Dice, typeof(DiceHandler))]
+        [DecimalData(Games.Twist, typeof(TwistHandler))]
+        [DecimalData(Games.Limbo, typeof(LimboHandler))]
+        [DecimalData(Games.Crash, typeof(CrashHandler))]
+        [DecimalData(Games.HiLo, typeof(HiLoHandler))]
+        [DecimalData(Games.RangeDice, typeof(RangeDiceHandler))]
+        [DecimalData(Games.Plinko, typeof(PlinkoHandler))]
+        [DecimalData(Games.Roulette, typeof(RouletteHandler))]
         public void For_ReturnsTheGamesHandler(Games game, Type expected)
         {
             IGameHandler handler = GameHandlers.For(game);
@@ -33,8 +33,8 @@ namespace Gambler.Bot.Engine.Tests
         }
 
         [Theory]
-        [InlineData(Games.Boom)]
-        [InlineData((Games)999)]
+        [DecimalData(Games.Boom)]
+        [DecimalData((Games)999)]
         public void UnhandledGame_TryGetIsNull_ForThrows(Games game)
         {
             Assert.Null(GameHandlers.TryGet(game));
@@ -57,14 +57,14 @@ namespace Gambler.Bot.Engine.Tests
         }
 
         [Theory]
-        [InlineData(Games.Dice, true, true, true)]
-        [InlineData(Games.Twist, true, true, true)]
-        [InlineData(Games.Limbo, false, true, true)]
-        [InlineData(Games.Crash, false, true, false)]
-        [InlineData(Games.HiLo, true, true, false)]
-        [InlineData(Games.RangeDice, true, false, false)]
-        [InlineData(Games.Plinko, false, false, false)]
-        [InlineData(Games.Roulette, false, false, false)]
+        [DecimalData(Games.Dice, true, true, true)]
+        [DecimalData(Games.Twist, true, true, true)]
+        [DecimalData(Games.Limbo, false, true, true)]
+        [DecimalData(Games.Crash, false, true, false)]
+        [DecimalData(Games.HiLo, true, true, false)]
+        [DecimalData(Games.RangeDice, true, false, false)]
+        [DecimalData(Games.Plinko, false, false, false)]
+        [DecimalData(Games.Roulette, false, false, false)]
         public void Capabilities(Games game, bool direction, bool create, bool simulate)
         {
             IGameHandler handler = GameHandlers.For(game);
@@ -75,9 +75,9 @@ namespace Gambler.Bot.Engine.Tests
         }
 
         [Theory]
-        [InlineData(Games.Plinko)]
-        [InlineData(Games.Roulette)]
-        [InlineData(Games.RangeDice)]
+        [DecimalData(Games.Plinko)]
+        [DecimalData(Games.Roulette)]
+        [DecimalData(Games.RangeDice)]
         public void GamesWithoutChanceBets_RefuseCreateAndSimulation(Games game)
         {
             IGameHandler handler = GameHandlers.For(game);
@@ -180,8 +180,8 @@ namespace Gambler.Bot.Engine.Tests
         }
 
         [Theory]
-        [InlineData(true, 1)]
-        [InlineData(false, -1)]
+        [DecimalData(true, 1)]
+        [DecimalData(false, -1)]
         public void Profit_AtEvenMoney(bool win, decimal expected)
         {
             Assert.Equal(expected, GameHandlers.For(Games.Dice).Profit(new PlaceDiceBet(1, true, 49.5m), win, Dice));
@@ -189,10 +189,10 @@ namespace Gambler.Bot.Engine.Tests
         }
 
         [Theory]
-        [InlineData(true, true)]
-        [InlineData(true, false)]
-        [InlineData(false, true)]
-        [InlineData(false, false)]
+        [DecimalData(true, true)]
+        [DecimalData(true, false)]
+        [DecimalData(false, true)]
+        [DecimalData(false, false)]
         public void Forced_RollMatchesTheOutcome(bool high, bool win)
         {
             var place = new PlaceDiceBet(1, high, 25m);
@@ -233,9 +233,9 @@ namespace Gambler.Bot.Engine.Tests
         }
 
         [Theory]
-        [InlineData(-1, 50, ErrorType.BetTooLow)]
-        [InlineData(1, 0, ErrorType.InvalidBet)]
-        [InlineData(1, -5, ErrorType.InvalidBet)]
+        [DecimalData(-1, 50, ErrorType.BetTooLow)]
+        [DecimalData(1, 0, ErrorType.InvalidBet)]
+        [DecimalData(1, -5, ErrorType.InvalidBet)]
         public void Validate_RejectsBadBets(decimal amount, decimal chance, ErrorType expected)
         {
             Assert.Equal(expected, GameHandlers.For(Games.Dice).Validate(new PlaceDiceBet(amount, true, chance))?.Type);
@@ -328,8 +328,8 @@ namespace Gambler.Bot.Engine.Tests
         }
 
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
+        [DecimalData(true)]
+        [DecimalData(false)]
         public void Limbo_Forced_ResultMatchesTheOutcome(bool win)
         {
             var bet = Assert.IsType<LimboBet>(GameHandlers.For(Games.Limbo).Forced(new PlaceLimboBet(1, 3), win, Limbo));
@@ -361,9 +361,9 @@ namespace Gambler.Bot.Engine.Tests
         static readonly CrashConfig Crash = new() { Edge = 1 };
 
         [Theory]
-        [InlineData(1.99, false)]
-        [InlineData(2, true)]
-        [InlineData(7.5, true)]
+        [DecimalData(1.99, false)]
+        [DecimalData(2, true)]
+        [DecimalData(7.5, true)]
         public void Wins_WhenTheRoundReachesThePayout(decimal crash, bool win)
             => Assert.Equal(win, new CrashBet { Payout = 2, Crash = crash }.GetWin(Crash));
 
@@ -380,9 +380,9 @@ namespace Gambler.Bot.Engine.Tests
             => Assert.Equal("4,1.2,2,N/A,lose,1,-1,9,-1", new CrashBet { Payout = 2, Crash = 1.2m, TotalAmount = 1, Profit = -1 }.ToCSV(Crash, 4, 9));
 
         [Theory]
-        [InlineData(0, false)]
-        [InlineData(1, false)]
-        [InlineData(1.01, true)]
+        [DecimalData(0, false)]
+        [DecimalData(1, false)]
+        [DecimalData(1.01, true)]
         public void Validate_NeedsAPayoutAboveOne(decimal payout, bool valid)
             => Assert.Equal(valid, GameHandlers.For(Games.Crash).Validate(new PlaceCrashBet(payout, 1)) == null);
     }
@@ -394,19 +394,19 @@ namespace Gambler.Bot.Engine.Tests
         static IGameHandler Handler => GameHandlers.For(Games.HiLo);
 
         [Theory]
-        [InlineData(0.1, 1)]
-        [InlineData(33, 4)]
-        [InlineData(49.5, 6)]
-        [InlineData(50.1, 7)]
-        [InlineData(99, 12)]
+        [DecimalData(0.1, 1)]
+        [DecimalData(33, 4)]
+        [DecimalData(49.5, 6)]
+        [DecimalData(50.1, 7)]
+        [DecimalData(99, 12)]
         public void Chance_GoesToTheClosestNumberOfRanks(decimal chance, int ranks)
             => Assert.Equal(ranks, new PlaceHiLoBet(1, true, chance).WinningRanks);
 
         [Theory]
-        [InlineData(true, false)]
-        [InlineData(false, false)]
-        [InlineData(true, true)]
-        [InlineData(false, true)]
+        [DecimalData(true, false)]
+        [DecimalData(false, false)]
+        [DecimalData(true, true)]
+        [DecimalData(false, true)]
         public void StartCard_HasTheWinningRanksAskedFor(bool high, bool equalLoses)
         {
             for (int ranks = 1; ranks <= HiLoCards.MaxWinningRanks; ranks++)
@@ -453,9 +453,9 @@ namespace Gambler.Bot.Engine.Tests
         }
 
         [Theory]
-        [InlineData(0, false)]
-        [InlineData(50, true)]
-        [InlineData(100, false)]
+        [DecimalData(0, false)]
+        [DecimalData(50, true)]
+        [DecimalData(100, false)]
         public void Validate_NeedsAChance(decimal chance, bool valid)
             => Assert.Equal(valid, Handler.Validate(new PlaceHiLoBet(1, true, chance)) == null);
     }
@@ -463,8 +463,8 @@ namespace Gambler.Bot.Engine.Tests
     public class RangeDiceHandlerTests
     {
         [Theory]
-        [InlineData(RangeDiceType.In, RangeDiceType.Out)]
-        [InlineData(RangeDiceType.Out, RangeDiceType.In)]
+        [DecimalData(RangeDiceType.In, RangeDiceType.Out)]
+        [DecimalData(RangeDiceType.Out, RangeDiceType.In)]
         public void SetDirection_FlipsInsideAndOutside(RangeDiceType from, RangeDiceType to)
         {
             var bet = new PlaceRangeDiceBet(from, 1, 10, 20);

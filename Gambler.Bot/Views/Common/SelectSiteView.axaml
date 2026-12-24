@@ -7,7 +7,8 @@
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
              x:DataType="vm:SelectSiteViewModel"
              xmlns:actipro="http://schemas.actiprosoftware.com/avaloniaui"
-             xmlns:svg="clr-namespace:Avalonia.Svg;assembly=Avalonia.Svg"
+             xmlns:svg="using:Avalonia.Svg"
+             xmlns:controls="using:Gambler.Bot.Controls"
              xmlns:converters="using:Gambler.Bot.Converters"
              >
 
@@ -46,28 +47,11 @@
                                            />
 
 
-                                <actipro:AvatarGroup Margin="24,0,12,0" Grid.Column="1" OverlapPercentage="0.3" ItemLength="48" MaxInlineCount="18" ItemsSource="{Binding Currencies}" HorizontalAlignment="Right">
-                                    <actipro:AvatarGroup.ItemContainerTheme>
-                                        <ControlTheme TargetType="actipro:Avatar" BasedOn="{StaticResource {x:Type actipro:Avatar}}" x:DataType="vm:AvaCurrency">
-                                            <Setter Property="BorderBrush" Value="{actipro:ThemeResource Container2BackgroundBrush}" />
-                                            <Setter Property="BorderThickness" Value="2" />
-                                            <Setter Property="Content" Value="{Binding Image}"  />
-
-                                            <Setter Property="Description" Value="{Binding Currency}" />
-                                        </ControlTheme>
-                                    </actipro:AvatarGroup.ItemContainerTheme>
-                                </actipro:AvatarGroup>
+                                <controls:IconStack Margin="24,0,12,0" Grid.Column="1" MaxCount="18" Items="{Binding Currencies}" HorizontalAlignment="Right"
+                                                    RingBrush="{actipro:ThemeResource Container2BackgroundBrush}" />
                                 <Border Grid.Column="2" BorderThickness="1" Width="2" VerticalAlignment="Stretch" BorderBrush="{actipro:ThemeResource Container3BorderBrush}" Margin="0,5,0,5" />
-                                <actipro:AvatarGroup  Margin="12,0,24,0" Grid.Column="3" OverlapPercentage="0.3" ItemLength="48" ItemsSource="{Binding Games}" HorizontalAlignment="Left">
-                                    <actipro:AvatarGroup.ItemContainerTheme>
-                                        <ControlTheme TargetType="actipro:Avatar" BasedOn="{StaticResource {x:Type actipro:Avatar}}" x:DataType="vm:AvaGame">
-                                            <Setter Property="BorderBrush" Value="{actipro:ThemeResource Container2BackgroundBrush}" />
-                                            <Setter Property="BorderThickness" Value="2" />
-                                            <Setter Property="Content" Value="{Binding Image}" />
-                                            <Setter Property="Description" Value="{Binding Game}" />
-                                        </ControlTheme>
-                                    </actipro:AvatarGroup.ItemContainerTheme>
-                                </actipro:AvatarGroup>
+                                <controls:IconStack Margin="12,0,24,0" Grid.Column="3" Items="{Binding Games}" HorizontalAlignment="Left"
+                                                    RingBrush="{actipro:ThemeResource Container2BackgroundBrush}" />
 
                                 <StackPanel Grid.Column="4" Orientation="Vertical">
                                     <Button Margin="5"

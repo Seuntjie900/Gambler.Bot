@@ -1,15 +1,9 @@
-using Avalonia.Threading;
+using Avalonia.Media;
 using Gambler.Bot.Classes;
 using Gambler.Bot.Classes.Charts;
 using Gambler.Bot.Common.Games;
 using Gambler.Bot.Common.Games.Dice;
-using LiveChartsCore;
-using LiveChartsCore.Defaults;
-using LiveChartsCore.SkiaSharpView;
-using LiveChartsCore.SkiaSharpView.Painting;
-using LiveChartsCore.SkiaSharpView.VisualElements;
 using ReactiveUI;
-using SkiaSharp;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -26,8 +20,27 @@ namespace Gambler.Bot.ViewModels.Common
         ExpectedProfit,
         WinRate,
         StreakTimeline,
+        StreakLengths,
         RollDistribution,
-        BetSpeed
+        BetSpeed,
+        Combined
+    }
+
+    /// <summary>A line the user can show or hide on the combined chart.</summary>
+    public class CombinedSeries : ReactiveObject
+    {
+        internal IReadOnlyList<BetSeries> Series { get; }
+        public string Name { get; }
+
+        bool isShown;
+        public bool IsShown { get => isShown; set => this.RaiseAndSetIfChanged(ref isShown, value); }
+
+        internal CombinedSeries(string name, bool isShown, params BetSeries[] series)
+        {
+            Name = name;
+            Series = series;
+            this.isShown = isShown;
+        }
     }
 
     public class LiveChartOption
@@ -39,7 +52,7 @@ namespace Gambler.Bot.ViewModels.Common
     }
 
     /// <summary>
-    /// Holds the data for every live chart and exposes the series, axes and sections of the selected one.
+    /// Holds the data for every live chart and exposes the selected one.
     /// All charts are updated on every bet so switching between them keeps their history.
     /// </summary>
     public class LiveChartsViewModel : ViewModelBase
@@ -50,9 +63,6 @@ namespace Gambler.Bot.ViewModels.Common
         public const int SpeedWindow = 50;
         const int RollBins = 100;
 
-        static readonly SolidColorPaint WinPaint = new SolidColorPaint(SKColors.Green);
-        static readonly SolidColorPaint LossPaint = new SolidColorPaint(SKColors.Red);
-
         public static IReadOnlyList<LiveChartOption> ChartOptions { get; } = new[]
         {
             new LiveChartOption(LiveChartType.Profit, "Profit"),
@@ -61,8 +71,10 @@ namespace Gambler.Bot.ViewModels.Common
             new LiveChartOption(LiveChartType.ExpectedProfit, "Actual vs expected profit"),
             new LiveChartOption(LiveChartType.WinRate, "Rolling win rate"),
             new LiveChartOption(LiveChartType.StreakTimeline, "Streak timeline"),
+            new LiveChartOption(LiveChartType.StreakLengths, "Streak lengths"),
             new LiveChartOption(LiveChartType.RollDistribution, "Roll distribution (dice)"),
             new LiveChartOption(LiveChartType.BetSpeed, "Bet speed"),
+            new LiveChartOption(LiveChartType.Combined, "Combined"),
         };
 
         // Data collections, one per plotted line.
@@ -73,10 +85,17 @@ namespace Gambler.Bot.ViewModels.Common
         readonly RealTimeDataCollection expectedProfitPoints = new();
         readonly RealTimeDataCollection winRatePoints = new();
         readonly RealTimeDataCollection expectedWinRatePoints = new();
-        readonly RealTimeDataCollection winStreakPoints = new();
-        readonly RealTimeDataCollection lossStreakPoints = new();
+        readonly RealTimeDataCollection streakPoints = new();
         readonly RealTimeDataCollection speedPoints = new();
-        readonly ObservablePoint[] rollBins;
+        readonly RealTimeDataCollection rollBins = new();
+        readonly long[] rollCounts = new long[RollBins];
+        readonly StreakLengthChart streakLengths = new();
+        /// <summary>How often each finished streak happened, by length. Losing streaks are negative.</summary>
+        readonly Dictionary<long, long> streakCounts = new();
+
+        /// <summary>Points not on the charts yet, in <see cref="AllCollections"/> order. They collect here while
+        /// frozen, so the charts have nothing to draw until they resume.</summary>
+        readonly List<SimpleDataPoint>[] pending = NewBuffers();
 
         // Running state, kept up to date even while the chart is frozen.
         long betCount;
@@ -94,7 +113,7 @@ namespace Gambler.Bot.ViewModels.Common
         bool lastHigh;
         decimal lastMaxRoll = -1;
 
-        readonly Dictionary<LiveChartType, ISeries[]> seriesByChart;
+        readonly Dictionary<LiveChartType, BetChart> charts;
 
         /// <summary>True for the chart next to the bot (trimmed to the chart bet setting, can freeze);
         /// false for a chart of stored bets.</summary>
@@ -106,108 +125,61 @@ namespace Gambler.Bot.ViewModels.Common
             ResetCommand = ReactiveCommand.Create(Reset);
             FreezeCommand = ReactiveCommand.Create(ToggleFreeze);
 
-            rollBins = Enumerable.Range(0, RollBins).Select(i => new ObservablePoint(i + 0.5, 0)).ToArray();
+            ShowRolls();
 
-            var profitSeries = new LineSeries<SimpleDataPoint>
+            charts = new Dictionary<LiveChartType, BetChart>
             {
-                Name = "Profit",
-                Values = profitPoints,
-                Fill = null,
-                Stroke = new SolidColorPaint(SKColors.LightBlue, 1),
-                GeometrySize = isLive ? 3 : 0,
-                LineSmoothness = 0,
-            };
-            profitSeries.PointMeasured += point =>
-            {
-                var paint = point.Model.Win ? WinPaint : LossPaint;
-                point.Visual.Fill = paint;
-                point.Visual.Stroke = paint;
+                [LiveChartType.Profit] = Chart("Profit",
+                    new BetSeries("Profit", profitPoints, Colors.SteelBlue, ColourByWin: true, ShowPoints: isLive)),
+                [LiveChartType.BetSize] = Chart("Amount",
+                    new BetSeries("Bet size", betSizePoints, Colors.Orange)),
+                [LiveChartType.Drawdown] = Chart("Profit",
+                    new BetSeries("Drawdown", drawdownPoints, Colors.IndianRed, BetSeriesKind.Area)),
+                [LiveChartType.ExpectedProfit] = Chart("Profit",
+                    new BetSeries("Actual profit", actualProfitPoints, Colors.SteelBlue),
+                    new BetSeries("Expected profit", expectedProfitPoints, Colors.Gray, Dashed: true)),
+                [LiveChartType.WinRate] = Chart("Win %",
+                    new BetSeries($"Win rate (last {WinRateWindow} bets)", winRatePoints, Colors.MediumSeaGreen),
+                    new BetSeries("Expected win rate", expectedWinRatePoints, Colors.Gray, Dashed: true)) with { YMin = 0, YMax = 100 },
+                // losses are negative to draw them downwards, but read as a plain count
+                [LiveChartType.StreakTimeline] = Chart("Streak",
+                    StreakBars(1)) with { YFormat = "0;0" },
+                [LiveChartType.StreakLengths] = streakLengths.Chart,
+                [LiveChartType.RollDistribution] = Chart("Rolls",
+                    new BetSeries("Rolls", rollBins, Colors.SteelBlue, BetSeriesKind.Bars)) with { XTitle = "Roll", XMin = 0, XMax = RollBins, YMin = 0 },
+                [LiveChartType.BetSpeed] = Chart("Bets/s",
+                    new BetSeries($"Bets per second (last {SpeedWindow} bets)", speedPoints, Colors.MediumPurple)) with { YMin = 0 },
             };
 
-            seriesByChart = new Dictionary<LiveChartType, ISeries[]>
+            // Everything counted per bet: amounts on the left, streaks on the right. The roll distribution counts
+            // per roll, and win rate and bet speed have units that fit neither axis.
+            var shown = (UISettings.Settings.CombinedChartSeries ?? "").Split(',');
+            CombinedChoices = new[]
             {
-                [LiveChartType.Profit] = new ISeries[] { profitSeries },
-                [LiveChartType.BetSize] = new ISeries[]
-                {
-                    Line("Bet size", betSizePoints, SKColors.Orange)
-                },
-                [LiveChartType.Drawdown] = new ISeries[]
-                {
-                    new LineSeries<SimpleDataPoint>
-                    {
-                        Name = "Drawdown",
-                        Values = drawdownPoints,
-                        Fill = new SolidColorPaint(SKColors.IndianRed.WithAlpha(90)),
-                        Stroke = new SolidColorPaint(SKColors.IndianRed, 1),
-                        GeometrySize = 0,
-                        LineSmoothness = 0,
-                    }
-                },
-                [LiveChartType.ExpectedProfit] = new ISeries[]
-                {
-                    Line("Actual profit", actualProfitPoints, SKColors.LightBlue),
-                    Line("Expected profit", expectedProfitPoints, SKColors.Gray, dashed: true)
-                },
-                [LiveChartType.WinRate] = new ISeries[]
-                {
-                    Line($"Win rate (last {WinRateWindow} bets)", winRatePoints, SKColors.MediumSeaGreen),
-                    Line("Expected win rate", expectedWinRatePoints, SKColors.Gray, dashed: true)
-                },
-                [LiveChartType.StreakTimeline] = new ISeries[]
-                {
-                    new ColumnSeries<SimpleDataPoint>
-                    {
-                        Name = "Win streak",
-                        Values = winStreakPoints,
-                        Fill = WinPaint,
-                        Padding = 0,
-                        MaxBarWidth = double.MaxValue,
-                    },
-                    new ColumnSeries<SimpleDataPoint>
-                    {
-                        Name = "Loss streak",
-                        Values = lossStreakPoints,
-                        Fill = LossPaint,
-                        Padding = 0,
-                        MaxBarWidth = double.MaxValue,
-                    }
-                },
-                [LiveChartType.RollDistribution] = new ISeries[]
-                {
-                    new ColumnSeries<ObservablePoint>
-                    {
-                        Name = "Rolls",
-                        Values = rollBins,
-                        Fill = new SolidColorPaint(SKColors.SteelBlue),
-                        Padding = 1,
-                        MaxBarWidth = double.MaxValue,
-                    }
-                },
-                [LiveChartType.BetSpeed] = new ISeries[]
-                {
-                    Line($"Bets per second (last {SpeedWindow} bets)", speedPoints, SKColors.MediumPurple)
-                },
+                // first, to draw it behind the rest
+                Choice("Streak", StreakBars(0.25)),
+                Choice("Drawdown", new BetSeries("Drawdown", drawdownPoints, Colors.SteelBlue, BetSeriesKind.Area)),
+                Choice("Expected profit", new BetSeries("Expected profit", expectedProfitPoints, Colors.Gray, Dashed: true)),
+                Choice("Bet size", new BetSeries("Bet size", betSizePoints, Colors.Orange)),
+                // last, to draw it on top
+                Choice("Profit", new BetSeries("Profit", profitPoints, Colors.Green, ColourByWin: true, ShowPoints: isLive)),
             };
+            CombinedSeries Choice(string name, params BetSeries[] series) => new(name, shown.Contains(name), series);
+            foreach (var choice in CombinedChoices)
+                choice.PropertyChanged += (_, _) => CombinedChoiceChanged();
 
             var saved = isLive ? ChartOptions.FirstOrDefault(o => o.Type.ToString() == UISettings.Settings.SelectedLiveChart) : null;
             SelectedChart = saved ?? ChartOptions[0];
         }
 
-        static LineSeries<SimpleDataPoint> Line(string name, RealTimeDataCollection values, SKColor color, bool dashed = false)
+        /// <summary>Winning streaks as green bars up, losing streaks as red bars down.</summary>
+        BetSeries[] StreakBars(double opacity) => new[]
         {
-            var stroke = new SolidColorPaint(color, dashed ? 1.5f : 1);
-            if (dashed)
-                stroke.PathEffect = new LiveChartsCore.SkiaSharpView.Painting.Effects.DashEffect(new float[] { 6, 4 });
-            return new LineSeries<SimpleDataPoint>
-            {
-                Name = name,
-                Values = values,
-                Fill = null,
-                Stroke = stroke,
-                GeometrySize = 0,
-                LineSmoothness = 0,
-            };
-        }
+            new BetSeries("Winning streak", streakPoints, Colors.Green, BetSeriesKind.AboveZero, RightAxis: opacity < 1, FillOpacity: opacity),
+            new BetSeries("Losing streak", streakPoints, Colors.Red, BetSeriesKind.BelowZero, RightAxis: opacity < 1, FillOpacity: opacity)
+        };
+
+        static BetChart Chart(string yTitle, params BetSeries[] series) => new(null, series, yTitle);
 
         #region Bindable state
 
@@ -222,40 +194,63 @@ namespace Gambler.Bot.ViewModels.Common
                 selectedChart = value;
                 if (IsLive)
                     UISettings.Settings.SelectedLiveChart = value.Type.ToString();
-                Series = seriesByChart[value.Type];
-                Title = new LabelVisual
-                {
-                    Text = value.Name,
-                    TextSize = 25,
-                    Padding = new LiveChartsCore.Drawing.Padding(15),
-                    Paint = new SolidColorPaint(SKColors.DarkSlateGray)
-                };
-                XAxes = new[] { BuildXAxis(value.Type) };
-                YAxes = new[] { BuildYAxis(value.Type) };
-                UpdateSections();
+                UpdateChart();
+                UpdateWinZone();
                 this.RaisePropertyChanged();
-                this.RaisePropertyChanged(nameof(Series));
-                this.RaisePropertyChanged(nameof(Title));
-                this.RaisePropertyChanged(nameof(XAxes));
-                this.RaisePropertyChanged(nameof(YAxes));
-                this.RaisePropertyChanged(nameof(LegendPosition));
+                this.RaisePropertyChanged(nameof(IsCombined));
             }
         }
 
-        public ISeries[] Series { get; private set; }
-        public LabelVisual Title { get; private set; }
-        public Axis[] XAxes { get; private set; }
-        public Axis[] YAxes { get; private set; }
-        public RectangularSection[] Sections { get; private set; } = Array.Empty<RectangularSection>();
+        void UpdateChart()
+        {
+            Current = (IsCombined ? CombinedChart() : charts[selectedChart.Type]) with { Title = selectedChart.Name };
+            this.RaisePropertyChanged(nameof(Current));
+        }
 
-        public LiveChartsCore.Measure.LegendPosition LegendPosition =>
-            Series != null && Series.Length > 1 ? LiveChartsCore.Measure.LegendPosition.Bottom : LiveChartsCore.Measure.LegendPosition.Hidden;
+        /// <summary>True while the combined chart is selected.</summary>
+        public bool IsCombined => selectedChart?.Type == LiveChartType.Combined;
+
+        /// <summary>The lines the combined chart can show.</summary>
+        public IReadOnlyList<CombinedSeries> CombinedChoices { get; }
+
+        BetChart CombinedChart() =>
+            Chart("Amount", CombinedChoices.Where(c => c.IsShown).SelectMany(c => c.Series).ToArray())
+                with { RightTitle = "Streak", RightFormat = "0;0" };
+
+        void CombinedChoiceChanged()
+        {
+            if (IsLive)
+                UISettings.Settings.CombinedChartSeries = string.Join(",", CombinedChoices.Where(c => c.IsShown).Select(c => c.Name));
+            if (IsCombined)
+                UpdateChart();
+        }
+
+        /// <summary>The selected chart.</summary>
+        public BetChart Current { get; private set; }
+        /// <summary>Where the last dice roll shown on the charts wins.</summary>
+        WinZone shownZone;
+        /// <summary>Where a dice roll wins. Only set on the roll distribution.</summary>
+        public WinZone WinZone { get; private set; }
 
         bool enabled = true;
+        /// <summary>False while frozen: bets are still recorded, but only shown once this is true again.</summary>
         public bool Enabled
         {
             get => enabled;
-            set { enabled = value; this.RaisePropertyChanged(); }
+            set
+            {
+                if (enabled == value)
+                    return;
+                enabled = value;
+                if (enabled)
+                {
+                    ShowPending();
+                    ShowRolls();
+                    ShowStreakLengths();
+                    ShowZone();
+                }
+                this.RaisePropertyChanged();
+            }
         }
 
         string freezeText = "Freeze";
@@ -268,49 +263,39 @@ namespace Gambler.Bot.ViewModels.Common
         public ICommand ResetCommand { get; }
         public ICommand FreezeCommand { get; }
 
-        /// <summary>Raised on the UI thread after the chart's points change (a bet added, history loaded, reset).</summary>
-        public event EventHandler DataChanged;
-
         #endregion
 
-        static Axis BuildXAxis(LiveChartType type) => type == LiveChartType.RollDistribution
-            ? new Axis { Name = "Roll", MinLimit = 0, MaxLimit = 100 }
-            : new Axis { Name = "Bet" };
-
-        static Axis BuildYAxis(LiveChartType type) => type switch
+        /// <summary>Moves the win zone to where the last dice bet wins.</summary>
+        void ShowZone()
         {
-            LiveChartType.WinRate => new Axis { Name = "Win %", MinLimit = 0, MaxLimit = 100 },
-            LiveChartType.StreakTimeline => new Axis { Name = "Streak", Labeler = v => Math.Abs(v).ToString("0") },
-            LiveChartType.RollDistribution => new Axis { Name = "Rolls", MinLimit = 0 },
-            LiveChartType.BetSpeed => new Axis { Name = "Bets/s", MinLimit = 0 },
-            LiveChartType.BetSize => new Axis { Name = "Amount" },
-            _ => new Axis { Name = "Profit" },
-        };
-
-        void UpdateSections()
-        {
-            if (selectedChart?.Type != LiveChartType.RollDistribution || lastChance < 0)
+            shownZone = null;
+            if (lastChance >= 0)
             {
-                if (Sections.Length != 0)
-                {
-                    Sections = Array.Empty<RectangularSection>();
-                    this.RaisePropertyChanged(nameof(Sections));
-                }
-                return;
+                double max = (double)(lastMaxRoll > 0 ? lastMaxRoll : 99.99m);
+                double chance = (double)lastChance;
+                shownZone = lastHigh ? new WinZone(max - chance, max) : new WinZone(0, chance);
             }
-            double max = (double)(lastMaxRoll > 0 ? lastMaxRoll : 99.99m);
-            double chance = (double)lastChance;
-            Sections = new[]
-            {
-                new RectangularSection
-                {
-                    Xi = lastHigh ? max - chance : 0,
-                    Xj = lastHigh ? max : chance,
-                    Fill = new SolidColorPaint(SKColors.Green.WithAlpha(40))
-                }
-            };
-            this.RaisePropertyChanged(nameof(Sections));
+            UpdateWinZone();
         }
+
+        void UpdateWinZone()
+        {
+            var zone = selectedChart?.Type == LiveChartType.RollDistribution ? shownZone : null;
+            if (zone == WinZone)
+                return;
+            WinZone = zone;
+            this.RaisePropertyChanged(nameof(WinZone));
+        }
+
+        /// <summary>Puts the roll counts on the chart.</summary>
+        void ShowRolls()
+        {
+            rollBins.Clear();
+            rollBins.AddRange(rollCounts.Select((count, i) => new SimpleDataPoint(i, count, false)).ToList());
+        }
+
+        /// <summary>Puts the streak counts on the chart.</summary>
+        void ShowStreakLengths() => streakLengths.Show(StreakLengthChart.Bars.From(streakCounts));
 
         /// <summary>
         /// The parts of a bet the charts use. <see cref="Seconds"/> is when the bet happened, in seconds,
@@ -325,7 +310,8 @@ namespace Gambler.Bot.ViewModels.Common
                 : new ChartBet(bet.Profit, bet.TotalAmount, bet.IsWin, bet.Edge, false, 0, 0, false, seconds);
         }
 
-        /// <summary>Adds a finished bet to every chart. Safe to call from any thread.</summary>
+        /// <summary>Adds a finished bet to every chart, or while frozen, keeps it for when they resume.
+        /// Safe to call from any thread.</summary>
         /// <param name="maxRoll">The site's dice max roll, used to shade the win zone on the roll distribution.</param>
         public void AddBet(Bet bet, decimal? maxRoll = null)
         {
@@ -334,13 +320,26 @@ namespace Gambler.Bot.ViewModels.Common
             if (UiThread.Redirect(() => AddBet(bet, maxRoll)))
                 return;
 
-            var buffers = NewBuffers();
-            bool zoneChanged = Process(ChartBet.From(bet, clock.Elapsed.TotalSeconds), maxRoll, Enabled ? buffers : null);
-            Flush(buffers);
+            bool zoneChanged = Process(ChartBet.From(bet, clock.Elapsed.TotalSeconds), maxRoll, pending);
+            if (!Enabled)
+            {
+                TrimPending();
+                return;
+            }
+            ShowPending();
             if (zoneChanged)
-                UpdateSections();
+                ShowZone();
+        }
+
+        /// <summary>Puts the pending points on the charts.</summary>
+        void ShowPending()
+        {
+            var buffers = pending.ToArray();
+            for (int i = 0; i < pending.Length; i++)
+                pending[i] = new List<SimpleDataPoint>();
+            buffers[7] = Bars(buffers[7]);
+            Flush(buffers);
             Trim();
-            DataChanged?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>
@@ -356,19 +355,23 @@ namespace Gambler.Bot.ViewModels.Common
                 Process(bet, maxRoll, buffers);
             for (int i = 0; i < buffers.Length; i++)
                 buffers[i] = Downsample(buffers[i], maxPoints);
+            if (buffers[0].Count < bets.Count)
+                ColourByDirection(buffers[0]);
+            buffers[7] = Bars(buffers[7]);
             Flush(buffers);
-            UpdateSections();
-            DataChanged?.Invoke(this, EventArgs.Empty);
+            ShowRolls();
+            ShowStreakLengths();
+            ShowZone();
         }
 
         RealTimeDataCollection[] AllCollections => new[]
         {
             profitPoints, betSizePoints, drawdownPoints, actualProfitPoints, expectedProfitPoints,
-            winRatePoints, expectedWinRatePoints, winStreakPoints, lossStreakPoints, speedPoints
+            winRatePoints, expectedWinRatePoints, streakPoints, speedPoints
         };
 
         static List<SimpleDataPoint>[] NewBuffers() =>
-            Enumerable.Range(0, 10).Select(_ => new List<SimpleDataPoint>()).ToArray();
+            Enumerable.Range(0, 9).Select(_ => new List<SimpleDataPoint>()).ToArray();
 
         void Flush(List<SimpleDataPoint>[] buffers)
         {
@@ -379,7 +382,7 @@ namespace Gambler.Bot.ViewModels.Common
         }
 
         /// <summary>
-        /// Updates the running state with one bet and, when <paramref name="output"/> is given, adds its points
+        /// Updates the running state with one bet and adds its points to <paramref name="output"/>
         /// (in <see cref="AllCollections"/> order). Returns true when the dice win zone changed.
         /// </summary>
         bool Process(in ChartBet bet, decimal? maxRoll, List<SimpleDataPoint>[] output)
@@ -392,6 +395,12 @@ namespace Gambler.Bot.ViewModels.Common
                 peakProfit = profit;
             expectedProfit -= bet.Edge / 100m * bet.Amount;
 
+            if (currentStreak != 0 && win != currentStreak > 0)
+            {
+                streakCounts[currentStreak] = streakCounts.GetValueOrDefault(currentStreak) + 1;
+                if (IsLive && Enabled)
+                    ShowStreakLengths();
+            }
             if (win)
                 currentStreak = currentStreak > 0 ? currentStreak + 1 : 1;
             else
@@ -412,7 +421,9 @@ namespace Gambler.Bot.ViewModels.Common
                     recentExpectedSum -= recentExpectedWins.Dequeue();
 
                 int bin = Math.Clamp((int)Math.Floor((double)bet.Roll), 0, RollBins - 1);
-                rollBins[bin].Y = (rollBins[bin].Y ?? 0) + 1;
+                rollCounts[bin]++;
+                if (IsLive && Enabled)
+                    rollBins[bin] = new SimpleDataPoint(bin, rollCounts[bin], false);
 
                 zoneChanged = bet.Chance != lastChance || bet.High != lastHigh || (maxRoll ?? lastMaxRoll) != lastMaxRoll;
                 lastChance = bet.Chance;
@@ -425,9 +436,6 @@ namespace Gambler.Bot.ViewModels.Common
             while (recentTimes.Count > SpeedWindow)
                 recentTimes.Dequeue();
 
-            if (output == null)
-                return zoneChanged;
-
             output[0].Add(new SimpleDataPoint(x, (double)profit, win));
             output[1].Add(new SimpleDataPoint(x, (double)bet.Amount, win));
             output[2].Add(new SimpleDataPoint(x, (double)(profit - peakProfit), win));
@@ -436,15 +444,12 @@ namespace Gambler.Bot.ViewModels.Common
             output[5].Add(new SimpleDataPoint(x, 100.0 * recentWinCount / recentWins.Count, win));
             if (bet.IsDice)
                 output[6].Add(new SimpleDataPoint(x, recentExpectedSum / recentExpectedWins.Count, win));
-            if (currentStreak > 0)
-                output[7].Add(new SimpleDataPoint(x, currentStreak, true));
-            else
-                output[8].Add(new SimpleDataPoint(x, currentStreak, false));
+            output[7].Add(new SimpleDataPoint(x, currentStreak, win));
             if (recentTimes.Count > 1)
             {
                 double span = bet.Seconds - recentTimes.Peek();
                 if (span > 0)
-                    output[9].Add(new SimpleDataPoint(x, (recentTimes.Count - 1) / span, win));
+                    output[8].Add(new SimpleDataPoint(x, (recentTimes.Count - 1) / span, win));
             }
             return zoneChanged;
         }
@@ -483,22 +488,61 @@ namespace Gambler.Bot.ViewModels.Common
             return result;
         }
 
+        /// <summary>
+        /// Turns each streak into the top of a bar: a point on both sides of its bet, halfway to the next one.
+        /// </summary>
+        static List<SimpleDataPoint> Bars(List<SimpleDataPoint> points)
+        {
+            var bars = new List<SimpleDataPoint>(points.Count * 2);
+            for (int i = 0; i < points.Count; i++)
+            {
+                var p = points[i];
+                double left = i > 0 ? (points[i - 1].Argument + p.Argument) / 2 : p.Argument - 0.5;
+                double right = i < points.Count - 1 ? (p.Argument + points[i + 1].Argument) / 2 : p.Argument + 0.5;
+                bars.Add(new SimpleDataPoint(left, p.Value, p.Win, p.Bet));
+                bars.Add(new SimpleDataPoint(right, p.Value, p.Win, p.Bet));
+            }
+            return bars;
+        }
+
+        /// <summary>
+        /// Colours a thinned line by whether it went up or down. Its points are many bets apart, so the last
+        /// bet of a stretch says nothing about the stretch.
+        /// </summary>
+        internal static void ColourByDirection(List<SimpleDataPoint> points)
+        {
+            for (int i = 1; i < points.Count; i++)
+                points[i].Win = points[i].Value >= points[i - 1].Value;
+        }
+
         void Trim()
         {
-            if (!IsLive)
-                return;
-            int max = UISettings.Settings.ChartBets;
-            if (max <= 0)
-                return;
-            double cutoff = betCount - 1 - max;
             foreach (var points in AllCollections)
             {
-                int remove = 0;
-                while (remove < points.Count && points[remove].Argument <= cutoff)
-                    remove++;
+                int remove = CountTooOld(points);
                 if (remove > 0)
                     points.RemoveRangeAt(0, remove);
             }
+        }
+
+        /// <summary>Drops pending points that would be trimmed anyway, so a long freeze doesn't pile them up.</summary>
+        void TrimPending()
+        {
+            foreach (var points in pending)
+                points.RemoveRange(0, CountTooOld(points));
+        }
+
+        /// <summary>How many points at the start are from before the last bets the chart is set to show.</summary>
+        int CountTooOld(IList<SimpleDataPoint> points)
+        {
+            int max = UISettings.Settings.ChartBets;
+            if (!IsLive || max <= 0)
+                return 0;
+            double cutoff = betCount - 1 - max;
+            int count = 0;
+            while (count < points.Count && points[count].Bet <= cutoff)
+                count++;
+            return count;
         }
 
         public void Reset()
@@ -515,10 +559,13 @@ namespace Gambler.Bot.ViewModels.Common
             lastMaxRoll = -1;
             foreach (var points in AllCollections)
                 points.Clear();
-            foreach (var bin in rollBins)
-                bin.Y = 0;
-            UpdateSections();
-            DataChanged?.Invoke(this, EventArgs.Empty);
+            foreach (var points in pending)
+                points.Clear();
+            Array.Clear(rollCounts);
+            ShowRolls();
+            streakCounts.Clear();
+            ShowStreakLengths();
+            ShowZone();
         }
 
         void ToggleFreeze()

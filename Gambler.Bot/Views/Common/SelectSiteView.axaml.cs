@@ -24,7 +24,7 @@ public partial class SelectSiteView : UserControl
             string resourceKey = ThemeResourceKind.Container4BackgroundBrush.ToResourceKey();
             if (Application.Current.TryGetResource(resourceKey, App.Current.ActualThemeVariant, out object obj))
             {
-                control.Background = (Brush)obj;
+                control.Background = obj as IBrush;
             }
             
         }

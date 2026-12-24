@@ -1,0 +1,43 @@
+# Builds and tests the Gambler.Bot.Strategies package on every push to master, for its badges in README.md.
+# The badges look the jobs up by name, so rename them in both places.
+#
+# Only offline tests belong here. Never run Gambler.Bot.Core.Tests (or dotnet test on the whole
+# solution): it bets on the live sites with real accounts.
+
+name: Strategies
+
+on:
+  push:
+    branches: [master]
+
+concurrency:
+  group: strategies-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    name: Strategies build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet build Gambler.Bot.Strategies/Gambler.Bot.Strategies -c Release
+
+  test:
+    name: Strategies tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet test Gambler.Bot.Strategies/Gambler.Bot.Strategies.Tests -c Release

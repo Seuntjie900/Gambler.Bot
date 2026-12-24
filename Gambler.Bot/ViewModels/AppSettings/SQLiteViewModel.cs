@@ -44,7 +44,7 @@ namespace Gambler.Bot.ViewModels.AppSettings
 
         public string Validate() => form.Validate();
 
-        private void SelectFile(object sender, RoutedEventArgs e)
+        public void SelectFile()
         {
             /*SaveFileDialog dg = new SaveFileDialog();
             dg.Filter = "Sqlite Databases (*.db)|*.db";

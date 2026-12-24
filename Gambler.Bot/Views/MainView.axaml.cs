@@ -1,19 +1,24 @@
-using Acornima.Ast;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.ReactiveUI;
+using ReactiveUI.Avalonia;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Azure.Core;
+using Gambler.Bot.Classes;
 using Gambler.Bot.Core.Events;
 using Gambler.Bot.Core.Helpers;
 using Gambler.Bot.ViewModels;
+using Gambler.Bot.ViewModels.Common;
+using Gambler.Bot.Views.Common;
+using ReactiveUI;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Net;
+using System.Reactive;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -23,6 +28,7 @@ namespace Gambler.Bot.Views;
 public partial class MainView : ReactiveUserControl<MainViewModel>
 {
     private Window parentWindow;
+    private IDisposable updateProgressHandler;
     static MainView _instance;
     
     public MainView()
@@ -44,7 +50,20 @@ public partial class MainView : ReactiveUserControl<MainViewModel>
         if (parentWindow != null)
         {
             parentWindow.Closing += OnWindowClosing;
+            if (ViewModel?.Instance is InstanceViewModel instance && !OperatingSystem.IsAndroid() && !OperatingSystem.IsIOS())
+            {
+                tray ??= new TrayController(parentWindow, instance, UISettings.Settings);
+                if (emergencyStop == null)
+                {
+                    emergencyInstance = instance;
+                    emergencyStop = new EmergencyStop(() => UISettings.Settings.EmergencyStopKeys && instance.Running, StopNow);
+                    emergencyStop.Start();
+                }
+                parentWindow.AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
+            }
         }
+        updateProgressHandler?.Dispose();
+        updateProgressHandler = ViewModel?.ShowUpdateProgress.RegisterHandler(ShowUpdateProgress);
     }
 
     private void OnDetachedFromVisualTree(object sender, VisualTreeAttachmentEventArgs e)
@@ -52,6 +71,62 @@ public partial class MainView : ReactiveUserControl<MainViewModel>
         if (parentWindow != null)
         {
             parentWindow.Closing -= OnWindowClosing;
+            parentWindow.RemoveHandler(KeyDownEvent, OnWindowKeyDown);
+        }
+        tray?.Dispose();
+        tray = null;
+        emergencyStop?.Dispose();
+        emergencyStop = null;
+        updateProgressHandler?.Dispose();
+        updateProgressHandler = null;
+    }
+
+    private TrayController tray;
+    private EmergencyStop emergencyStop;
+    private InstanceViewModel emergencyInstance; // ViewModel can only be read on the UI thread
+
+    // where the keys cannot be seen while another program has the focus, they still work in this window
+    private void OnWindowKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.S && e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift)
+            && UISettings.Settings.EmergencyStopKeys && ViewModel?.Instance?.Running == true)
+        {
+            StopNow();
+            e.Handled = true;
+        }
+    }
+
+    // called from a background thread too
+    private void StopNow() => emergencyInstance?.BotInstance?.StopStrategy("Emergency stop keys pressed");
+
+    /// <summary>Brings back a window that is hidden in the tray: a dialog cannot be shown on top of a hidden one.</summary>
+    internal static void EnsureVisible(Window window)
+    {
+        if (!window.IsVisible)
+            _instance?.tray?.ShowWindow();
+    }
+
+    // Blocks every window of the app until the update is downloaded, then closes them all so it can be installed.
+    private async Task ShowUpdateProgress(IInteractionContext<UpdateProgressViewModel, Unit?> context)
+    {
+        var desktop = Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
+        // the dialog itself only blocks its owner
+        EnsureVisible(parentWindow);
+        List<Window> others = desktop?.Windows.Where(w => w != parentWindow && w.IsEnabled).ToList() ?? new List<Window>();
+        others.ForEach(w => w.IsEnabled = false);
+        try
+        {
+            await new UpdateProgressWindow { DataContext = context.Input }.ShowDialog(parentWindow);
+        }
+        finally
+        {
+            others.ForEach(w => w.IsEnabled = true);
+        }
+        context.SetOutput(null);
+        if (context.Input.ReadyToInstall)
+        {
+            others.ForEach(w => w.Close());
+            parentWindow.Close();
         }
     }
     private bool closing;
@@ -65,6 +140,7 @@ public partial class MainView : ReactiveUserControl<MainViewModel>
         if (e.CloseReason == WindowCloseReason.OSShutdown)
         {
             closed = true;
+            AppUpdater.CancelApplyOnExit();
             ViewModel.CloseNow();
             return;
         }

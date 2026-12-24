@@ -12,7 +12,7 @@ namespace Gambler.Bot.Storage.Tests;
 // database and drops it afterwards. For example, with Docker:
 //   docker run -d -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=<pw> -p 14330:1433 mcr.microsoft.com/mssql/server:2022-latest
 //     GB_TEST_SQLSERVER = Server=127.0.0.1,14330;User Id=sa;Password=<pw>;TrustServerCertificate=True
-//   docker run -d -e MYSQL_ROOT_PASSWORD=<pw> -p 33060:3306 mysql:8.4
+//   docker run -d -e MARIADB_ROOT_PASSWORD=<pw> -p 33060:3306 mariadb:11.4   (or MYSQL_ROOT_PASSWORD and mysql:8.4)
 //     GB_TEST_MYSQL     = Server=127.0.0.1;Port=33060;User=root;Password=<pw>
 //   docker run -d -e POSTGRES_PASSWORD=<pw> -p 54320:5432 postgres:17
 //     GB_TEST_POSTGRES  = Host=127.0.0.1;Port=54320;Username=postgres;Password=<pw>
@@ -24,7 +24,7 @@ public sealed class SqlServerFactAttribute : FactAttribute
 
 public sealed class MySqlFactAttribute : FactAttribute
 {
-    public MySqlFactAttribute() { if (ServerDb.Connection(StorageProvider.MySql) == null) Skip = "Set GB_TEST_MYSQL to run against MySQL."; }
+    public MySqlFactAttribute() { if (ServerDb.Connection(StorageProvider.MySql) == null) Skip = "Set GB_TEST_MYSQL to run against MariaDB or MySQL."; }
 }
 
 public sealed class PostgresFactAttribute : FactAttribute

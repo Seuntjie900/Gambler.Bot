@@ -49,11 +49,15 @@ namespace Gambler.Bot.Strategies.Helpers
         PropertyInfo targetPropertyInfo;
         PropertyInfo ValuePropertyInfo;
 
+        /// <summary>
+        /// True if the trigger's condition is met. A stat with no value, because the current game
+        /// cannot track it, never meets one.
+        /// </summary>
         public bool CheckNotification(SessionStats Stats, SiteStats siteStats)
         {
 
             
-            decimal Source = 0;
+            decimal? Source = null;
             try
             {
                
@@ -63,6 +67,8 @@ namespace Gambler.Bot.Strategies.Helpers
             {
                 throw new Exception("Invalid Trigger Field");
             }
+            if (Source == null)
+                return false;
             if (TargetType == CompareAgainst.Value)
             {
                 decimal TargetValue = 0;
@@ -70,12 +76,12 @@ namespace Gambler.Bot.Strategies.Helpers
                 {
                     throw new Exception("Invalid Target Value");
                 }
-                return DoComparison(Comparison, Source, TargetValue);
+                return DoComparison(Comparison, Source.Value, TargetValue);
                 
             }
             else if (TargetType == CompareAgainst.Percentage)
             {
-                decimal TargetValue = 0;
+                decimal? TargetValue = null;
                 try
                 {
                     TargetValue = getValue(Target, targetPropertyInfo, Stats, siteStats);
@@ -85,12 +91,12 @@ namespace Gambler.Bot.Strategies.Helpers
                 {
                     throw new Exception("Invalid Target Property");
                 }
-                return DoComparison(Comparison, (Source / TargetValue) * 100m, Percentage);
+                return TargetValue != null && DoComparison(Comparison, (Source.Value / TargetValue.Value) * 100m, Percentage);
                 
             }
             else if (TargetType == CompareAgainst.Property)
             {
-                decimal TargetValue = 0;
+                decimal? TargetValue = null;
                 try
                 {
 
@@ -100,14 +106,15 @@ namespace Gambler.Bot.Strategies.Helpers
                 {
                     throw new Exception("Invalid Target Property");
                 }
-                return DoComparison(Comparison, (Source), TargetValue);
+                return TargetValue != null && DoComparison(Comparison, Source.Value, TargetValue.Value);
 
             }
 
             return false;
         }
 
-        decimal getValue(string PropertyName, PropertyInfo prop, SessionStats session, SiteStats site)
+        /// <summary>The stat's value, or null if it has none at the moment.</summary>
+        decimal? getValue(string PropertyName, PropertyInfo prop, SessionStats session, SiteStats site)
         {
             string[] parts = PropertyName.Split('.');
             bool useSession = (parts[0] == nameof(SessionStats));
@@ -126,6 +133,8 @@ namespace Gambler.Bot.Strategies.Helpers
             }
             object result = triggerPropertyInfo.GetValue(useSession ? session : site);
 
+            if (result == null)
+                return null;
             if (result is int iresult)
                 return (decimal)iresult;
             else if (result is long lresult)
@@ -158,7 +167,7 @@ namespace Gambler.Bot.Strategies.Helpers
             decimal Source = 0;
             try
             {
-                Source = getValue(ValueProperty, ValuePropertyInfo, Stats, stats);
+                Source = getValue(ValueProperty, ValuePropertyInfo, Stats, stats) ?? 0;
             }
             catch
             {
@@ -242,8 +251,8 @@ namespace Gambler.Bot.Strategies.Helpers
         {
             StringBuilder sb = new StringBuilder();
 
-            decimal Source = 0;
-            decimal TargetValue = 0;
+            decimal? Source = null;
+            decimal? TargetValue = null;
             try
             {
                 
@@ -256,17 +265,16 @@ namespace Gambler.Bot.Strategies.Helpers
             }
             if (TargetType == CompareAgainst.Value)
             {
-                TargetValue = 0;
-                if (!decimal.TryParse(Target, out TargetValue))
+                if (!decimal.TryParse(Target, out decimal parsedTarget))
                 {
                     throw new Exception("Invalid Target Value");
                 }
+                TargetValue = parsedTarget;
                 //return DoComparison(Comparison, Source, TargetValue);
 
             }
             else if (TargetType == CompareAgainst.Percentage)
             {
-                TargetValue = 0;
                 try
                 {
                     TargetValue = getValue(Target, targetPropertyInfo, sessionStats, siteStats);
@@ -281,7 +289,6 @@ namespace Gambler.Bot.Strategies.Helpers
             }
             else if (TargetType == CompareAgainst.Property)
             {
-                TargetValue = 0;
                 try
                 {
 
@@ -296,11 +303,11 @@ namespace Gambler.Bot.Strategies.Helpers
             }
             sb.Append(TriggerProperty);
             sb.Append(": ");
-            sb.AppendLine(Source.ToString("n8"));
+            sb.AppendLine(Source?.ToString("n8") ?? "N/A");
 
             sb.Append(Target);
             sb.Append(": ");
-            sb.AppendLine(TargetValue.ToString("n8"));
+            sb.AppendLine(TargetValue?.ToString("n8") ?? "N/A");
 
             return sb.ToString();
             

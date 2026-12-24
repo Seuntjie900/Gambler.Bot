@@ -35,10 +35,25 @@
 
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
         <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
-        <actipro:ModernTheme Includes="NativeDataGrid, Pro" >
+        <actipro:ModernTheme Includes="NativeDataGrid" >
             <actipro:ModernTheme.Definition>
                 <generation:ThemeDefinition UserInterfaceDensity="Compact" />
             </actipro:ModernTheme.Definition>
         </actipro:ModernTheme>
+        <!-- A turning ring. Only animates while it is shown. -->
+        <Style Selector="Arc.spinner">
+            <Setter Property="StartAngle" Value="0"/>
+            <Setter Property="SweepAngle" Value="270"/>
+            <Setter Property="StrokeThickness" Value="3"/>
+            <Setter Property="Stroke" Value="{actipro:ThemeResource ControlBackgroundBrushEmphasizedAccent}"/>
+        </Style>
+        <Style Selector="Arc.spinner[IsVisible=True]">
+            <Style.Animations>
+                <Animation Duration="0:0:1" IterationCount="INFINITE">
+                    <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0"/></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="360"/></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
     </Application.Styles>
 </Application>

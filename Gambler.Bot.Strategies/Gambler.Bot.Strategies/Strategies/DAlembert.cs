@@ -42,9 +42,13 @@ namespace Gambler.Bot.Strategies.Strategies
             High = high;
         }
 
+        // the starting amount as last used, to pick up a change made while betting
+        LiveSetting<decimal> _minBet;
+
         protected override PlaceBet NextBet(Bet PreviousBet, bool Win)
         {
             decimal Lastbet = PreviousBet.TotalAmount;
+            _minBet.Follow(MinBet, ref Lastbet);
             SessionStats Stats = this.Stats;
             if (Win)
             {
@@ -64,12 +68,14 @@ namespace Gambler.Bot.Strategies.Strategies
             if (Lastbet < MinBet)
                 Lastbet = MinBet;
 
-            return RepeatBet(PreviousBet, Lastbet, High);
+            return RepeatOrChangedBet(PreviousBet, Lastbet, Chance, High);
         }
 
        
         public override PlaceBet RunReset(Games game)
         {
+            _minBet.Use(MinBet);
+            UseChance(Chance);
             return CreateBet(game, MinBet, Chance, High);
         }
 

@@ -50,6 +50,9 @@ namespace Gambler.Bot.Common.Games.Handlers
         protected override PlaceDiceBet Repeat(DiceBet previous, decimal amount, bool high) => new(amount, high, previous.Chance);
         public override PlaceBet? CreateEmpty() => new PlaceDiceBet(0, false, 0);
         protected override bool? GetHigh(DiceBet bet) => bet.High;
+        public override bool CanTrackOpposite => true;
+        protected override bool? OppositeWins(DiceBet bet, IGameConfig? config)
+            => config is DiceConfig settings ? Rolls.Wins(settings.MaxRoll, bet.Chance, !bet.High, bet.Roll) : null;
         protected override void SetDirection(PlaceDiceBet bet, bool high) => bet.High = high;
         protected override decimal? ChanceToWin(DiceBet bet, IGameConfig config) => bet.Chance;
         protected override decimal? Payout(DiceBet bet, IGameConfig config) => bet.Chance > 0 ? PayoutForChance(bet.Chance, config) : null;
@@ -91,6 +94,9 @@ namespace Gambler.Bot.Common.Games.Handlers
         protected override PlaceTwistBet Repeat(TwistBet previous, decimal amount, bool high) => new(amount, high, previous.Chance);
         public override PlaceBet? CreateEmpty() => new PlaceTwistBet(0, false, 0);
         protected override bool? GetHigh(TwistBet bet) => bet.High;
+        public override bool CanTrackOpposite => true;
+        protected override bool? OppositeWins(TwistBet bet, IGameConfig? config)
+            => config is TwistConfig settings ? Rolls.Wins(settings.MaxRoll, bet.Chance, !bet.High, bet.Roll) : null;
         protected override void SetDirection(PlaceTwistBet bet, bool high) => bet.High = high;
         protected override decimal? ChanceToWin(TwistBet bet, IGameConfig config) => bet.Chance;
         protected override decimal? Payout(TwistBet bet, IGameConfig config) => bet.Chance > 0 ? PayoutForChance(bet.Chance, config) : null;
@@ -194,6 +200,12 @@ namespace Gambler.Bot.Common.Games.Handlers
         protected override PlaceHiLoBet Repeat(HiLoBet previous, decimal amount, bool high) => new(amount, high, previous.Chance);
         public override PlaceBet? CreateEmpty() => new PlaceHiLoBet(0, false, 0);
         protected override bool? GetHigh(HiLoBet bet) => bet.High;
+        public override bool CanTrackOpposite => true;
+        // The other side at the same chance starts from the mirrored card (ace for king, and so on).
+        protected override bool? OppositeWins(HiLoBet bet, IGameConfig? config)
+            => config is HiLoConfig settings && bet.Card is >= 1 and <= HiLoCards.Ranks && bet.Result is >= 1 and <= HiLoCards.Ranks
+                ? HiLoCards.Wins(HiLoCards.Ranks + 1 - bet.Card, bet.Result, !bet.High, settings.EqualLoses)
+                : null;
         protected override void SetDirection(PlaceHiLoBet bet, bool high) => bet.High = high;
         protected override decimal? ChanceToWin(HiLoBet bet, IGameConfig config) => bet.Chance;
         protected override decimal? Payout(HiLoBet bet, IGameConfig config) => bet.Chance > 0 ? PayoutForChance(bet.Chance, config) : null;
@@ -256,6 +268,10 @@ namespace Gambler.Bot.Common.Games.Handlers
 
     static class Rolls
     {
+        /// <summary>True if the roll wins at this chance on the given side.</summary>
+        public static bool Wins(decimal maxRoll, decimal chance, bool high, decimal roll)
+            => high ? roll > maxRoll - chance : roll < chance;
+
         /// <summary>The midpoint of the winning or losing range, so a script reading the roll sees a matching value.</summary>
         public static decimal Forced(decimal maxRoll, decimal chance, bool high, bool win)
         {

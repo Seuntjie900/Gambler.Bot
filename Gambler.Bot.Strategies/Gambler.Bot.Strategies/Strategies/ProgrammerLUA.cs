@@ -100,7 +100,7 @@ namespace Gambler.Bot.Strategies.Strategies
                 }
                 BetDelay = (int)(double)CurrentRuntime["BetDelay"];
                 MaintainBetDelay = (bool)CurrentRuntime["MaintainBetDelay"];
-                return NextBet;
+                return ScriptBet.Clean(NextBet);
             }
             //catch (InternalErrorException e)
             //{
@@ -125,51 +125,63 @@ namespace Gambler.Bot.Strategies.Strategies
             return null;
         }
 
+        /// <summary>The game's house edge at the site. Config can still be another game's right after ChangeGame.</summary>
+        decimal EdgeOf(Games game)
+        {
+            IGameConfig config = null;
+            currentSite?.GameSettings?.TryGetValue(game.ToString(), out config);
+            return (config ?? Config)?.Edge ?? 0;
+        }
+
+        // what a dobet script bets with, and the values its file gave them, for starting and resetting
+        static readonly string[] LegacyBetVariables = { "nextbet", "chance", "bethigh" };
+        readonly object[] legacyStart = new object[LegacyBetVariables.Length];
+
         void SetBetParams(PlaceBet NextBet)
         {
             if (NextBet is PlaceDiceBet dce)
             {
-                dce.Chance = (decimal)(double)CurrentRuntime["chance"];
-                dce.Amount = (decimal)(double)CurrentRuntime["nextbet"];
+                dce.Chance = DoubleDecimal.FromDouble((double)CurrentRuntime["chance"]);
+                dce.Amount = DoubleDecimal.FromDouble((double)CurrentRuntime["nextbet"]);
                 dce.High = (bool)CurrentRuntime["bethigh"];
 
             }
             else if (NextBet is PlaceLimboBet lmb)
             {
-                decimal chance = (decimal)(double)CurrentRuntime["chance"];
+                decimal chance = DoubleDecimal.FromDouble((double)CurrentRuntime["chance"]);
 
-                lmb.Payout = (100-(this.currentSite as iLimbo).LimboSettings.Edge)/ (chance <=0 ? 49.5m: (chance));
-                lmb.Amount = (decimal)(double)CurrentRuntime["nextbet"];
+                lmb.Payout = (100 - EdgeOf(Games.Limbo)) / (chance <= 0 ? 49.5m : chance);
+                lmb.Amount = DoubleDecimal.FromDouble((double)CurrentRuntime["nextbet"]);
 
             }
             else if (NextBet is PlaceCrashBet crash)
             {
-                decimal chance = (decimal)(double)CurrentRuntime["chance"];
+                decimal chance = DoubleDecimal.FromDouble((double)CurrentRuntime["chance"]);
 
-                crash.Payout = (100 - (Config?.Edge ?? 0)) / (chance <= 0 ? 49.5m : chance);
-                crash.Amount = (decimal)(double)CurrentRuntime["nextbet"];
+                crash.Payout = (100 - EdgeOf(Games.Crash)) / (chance <= 0 ? 49.5m : chance);
+                crash.Amount = DoubleDecimal.FromDouble((double)CurrentRuntime["nextbet"]);
             }
             else if (NextBet is PlaceHiLoBet hilo)
             {
-                hilo.Chance = (decimal)(double)CurrentRuntime["chance"];
-                hilo.Amount = (decimal)(double)CurrentRuntime["nextbet"];
+                hilo.Chance = DoubleDecimal.FromDouble((double)CurrentRuntime["chance"]);
+                hilo.Amount = DoubleDecimal.FromDouble((double)CurrentRuntime["nextbet"]);
                 hilo.High = (bool)CurrentRuntime["bethigh"];
             }
             else if (NextBet is PlaceTwistBet twst)
             {
-                twst.Chance = (decimal)(double)CurrentRuntime["chance"];
-                twst.Amount = (decimal)(double)CurrentRuntime["nextbet"];
+                twst.Chance = DoubleDecimal.FromDouble((double)CurrentRuntime["chance"]);
+                twst.Amount = DoubleDecimal.FromDouble((double)CurrentRuntime["nextbet"]);
                 twst.High = (bool)CurrentRuntime["bethigh"];
 
             }
             else if (NextBet is PlaceRangeDiceBet range)
             {
-                range.Amount = (decimal)(double)CurrentRuntime["nextbet"];
+                range.Amount = DoubleDecimal.FromDouble((double)CurrentRuntime["nextbet"]);
                 range.Type = Enum.Parse<RangeDiceType>( (string)CurrentRuntime["rangeType"]);
-                range.Min = (decimal)(double)CurrentRuntime["min"];
-                range.Max = (decimal)(double)CurrentRuntime["max"];
-                range.Min2 = (decimal)(double)CurrentRuntime["min2"];
-                range.Max2 = (decimal)(double)CurrentRuntime["max2"];
+                range.Min = DoubleDecimal.FromDouble((double)CurrentRuntime["min"]);
+                range.Max = DoubleDecimal.FromDouble((double)CurrentRuntime["max"]);
+                range.Min2 = DoubleDecimal.FromDouble((double)CurrentRuntime["min2"]);
+                range.Max2 = DoubleDecimal.FromDouble((double)CurrentRuntime["max2"]);
             }
         }
 
@@ -194,7 +206,7 @@ namespace Gambler.Bot.Strategies.Strategies
             {   
                 CurrentRuntime["payout"] = crsh.Payout;
                 if (crsh.Payout > 0)
-                    CurrentRuntime["chance"] = (100 - (Config?.Edge ?? 0)) / crsh.Payout;
+                    CurrentRuntime["chance"] = (100 - EdgeOf(Games.Crash)) / crsh.Payout;
             }
             else if (nxt is PlaceHiLoBet hilo)
             {
@@ -203,7 +215,9 @@ namespace Gambler.Bot.Strategies.Strategies
             }
             else if (nxt is PlaceLimboBet lmb)
             {
-                CurrentRuntime["chance"] = (100 - (this.currentSite as iLimbo).LimboSettings.Edge) / lmb.Payout ;
+                CurrentRuntime["payout"] = lmb.Payout;
+                if (lmb.Payout > 0)
+                    CurrentRuntime["chance"] = (100 - EdgeOf(Games.Limbo)) / lmb.Payout;
             }
             else if (nxt is PlaceTwistBet tws)
             {
@@ -228,11 +242,16 @@ namespace Gambler.Bot.Strategies.Strategies
 
         public override void OnError(BotErrorEventArgs ErrorDetails)
         {
-            LuaFunction CallError = CurrentRuntime["OnError"] as LuaFunction;
-            if (CallError != null)
+            try
             {
-                object[] Result = CallError.Call( ErrorDetails);
-            }            
+                // optional: without it the user's error settings apply
+                LuaFunction CallError = CurrentRuntime["OnError"] as LuaFunction;
+                CallError?.Call(ErrorDetails);
+            }
+            catch (Exception e)
+            {
+                OnScriptError?.Invoke(this, new PrintEventArgs { Message = e.ToString() });
+            }
         }
 
         //public override PlaceCrashBet CalculateNextCrashBet(CrashBet PreviousBet, bool Win)
@@ -342,6 +361,10 @@ namespace Gambler.Bot.Strategies.Strategies
             CurrentRuntime["BetDelay"] = BetDelay;
             CurrentRuntime["MaintainBetDelay"] =MaintainBetDelay;
 
+            CurrentRuntime["previousbet"] = 0m;
+            CurrentRuntime["nextbet"] = 0m;
+            CurrentRuntime["chance"] = 0m;
+            CurrentRuntime["bethigh"] = false;
         }
 
         private void NoAction()
@@ -357,6 +380,8 @@ namespace Gambler.Bot.Strategies.Strategies
                 CurrentRuntime["Stats"] = Stats;
                 CurrentRuntime["Balance"] = this.Balance;
                 CurrentRuntime.DoFile(FileName);
+                for (int i = 0; i < LegacyBetVariables.Length; i++)
+                    legacyStart[i] = CurrentRuntime[LegacyBetVariables[i]];
             }
             //catch (InternalErrorException e)
             //{
@@ -390,9 +415,12 @@ namespace Gambler.Bot.Strategies.Strategies
                     PlaceBet NextBet = CreateEmptyPlaceBet(Game);
                     SetVars(null, NextBet, false);
                     object[] Result = reset.Call();
+                    // ChangeGame replaces the bet the script started with
+                    NextBet = CurrentRuntime["NextBet"] as PlaceBet
+                        ?? throw new InvalidOperationException("NextBet is not a bet.");
                     BetDelay = (int)(double)CurrentRuntime["BetDelay"];
                     MaintainBetDelay = (bool)CurrentRuntime["MaintainBetDelay"];
-                    return NextBet;
+                    return ScriptBet.Clean(NextBet);
                 }
                 else
                 {
@@ -401,10 +429,12 @@ namespace Gambler.Bot.Strategies.Strategies
                     {
                         SetCurrency((string)CurrentRuntime["currency"]);
                     }
+                    for (int i = 0; i < LegacyBetVariables.Length; i++)
+                        CurrentRuntime[LegacyBetVariables[i]] = legacyStart[i];
                     SetBetParams(nextbet);
                     BetDelay = (int)(double)CurrentRuntime["BetDelay"];
                     MaintainBetDelay = (bool)CurrentRuntime["MaintainBetDelay"];
-                    return nextbet;
+                    return ScriptBet.Clean(nextbet);
                 }
             }
             //catch (InternalErrorException e)
@@ -584,10 +614,6 @@ namespace Gambler.Bot.Strategies.Strategies
                 CurrentRuntime["balance"] = this.Balance;
                 CurrentRuntime["profit"] = this.Stats.Profit;
                 CurrentRuntime["currentstreak"] = (this.Stats.WinStreak > 0) ? this.Stats.WinStreak : -this.Stats.LossStreak;
-                CurrentRuntime["previousbet"] = Amount;
-                CurrentRuntime["nextbet"] = Amount;
-                CurrentRuntime["chance"] = Chance;
-                CurrentRuntime["bethigh"] = High;
                 CurrentRuntime["bets"] = this.Stats.Wins + this.Stats.Losses;
                 CurrentRuntime["wins"] = this.Stats.Wins;
                 CurrentRuntime["losses"] = this.Stats.Losses;

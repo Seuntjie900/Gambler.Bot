@@ -1,4 +1,5 @@
-﻿using Gambler.Bot.Strategies.Strategies;
+﻿using Gambler.Bot.Strategies.Helpers;
+using Gambler.Bot.Strategies.Strategies;
 using Gambler.Bot.Strategies.Strategies.Abstractions;
 using Gambler.Bot.Classes.BetsPanel;
 using Gambler.Bot.Classes.Strategies;
@@ -17,7 +18,7 @@ using Gambler.Bot.Common.Games;
 namespace Gambler.Bot.ViewModels.Strategies
 {
     [EditsStrategy(typeof(Gambler.Bot.Strategies.Strategies.Labouchere))]
-    internal class LabouchereViewModel : StartingBetViewModel<Labouchere>
+    internal class LabouchereViewModel : StartingBetViewModel<Labouchere>, IHasListFile
     {
         // the amounts come from the list
         protected override bool HasStartAmount => false;
@@ -44,12 +45,21 @@ namespace Gambler.Bot.ViewModels.Strategies
 
         public LabouchereViewModel(Microsoft.Extensions.Logging.ILogger logger) : base(logger)
         {
+            ListFile = new ListFile(text =>
+            {
+                var amounts = BetListFile.ParseAmounts(text);
+                BetList.Clear();
+                foreach (decimal amount in amounts)
+                    BetList.Add(new LabListItem(_logger) { Item = amount });
+            },
+                () => BetListFile.FormatAmounts(BetList.Select(x => x.Item)),
+                logger);
             MoveUpCommand = ReactiveCommand.Create(MoveUp);
             MoveDownCommand = ReactiveCommand.Create(MoveDown);
             RemoveCommand = ReactiveCommand.Create(Remove);
             AddCommand = ReactiveCommand.Create(Add);
-            OpenCommand = ReactiveCommand.Create(Open);
-            SaveCommand = ReactiveCommand.Create(Save);
+            OpenCommand = ReactiveCommand.CreateFromTask(ListFile.OpenAsync);
+            SaveCommand = ReactiveCommand.CreateFromTask(ListFile.SaveAsync);
         }
 
         public override void SetStrategy(BaseStrategy Strategy)
@@ -104,17 +114,11 @@ namespace Gambler.Bot.ViewModels.Strategies
                 BetList.Insert(SelectedIndex+1, new LabListItem(_logger) { Item = 0 });
         }
 
-        public ICommand OpenCommand { get; set; }
-        void Open()
-        {
+        public ListFile ListFile { get; }
 
-        }
+        public ICommand OpenCommand { get; set; }
 
         public ICommand SaveCommand { get; set; }
-        void Save()
-        {
-
-        }
     }
 
     public class LabListItem:ViewModelBase

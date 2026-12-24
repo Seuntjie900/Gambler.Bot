@@ -55,6 +55,9 @@ namespace Gambler.Bot.Engine
                 ApplyResetConditions = applyResetConditions,
                 // bets here take no time, so betting speed is meaningless and its division can throw
                 TrackBettingSpeed = false,
+                ApplyRunTimeLimit = false,
+                // the rolls are made up to fit the outcomes
+                TrackOppositeSide = false,
             };
             var session = new BettingSession(context);
             var results = new List<StreakResult>(outcomes.Length);

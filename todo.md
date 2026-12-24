@@ -14,10 +14,15 @@
 - [x] Move browser to tab in instance view so each instance can have its own browser.
 - [X] fix browser login
 - [X] Add browser based integration/betting for when CF is being dumb
-- [ ] Opposite side tracking
-- [ ] Conditions strategy
-- [ ] Block app and show update progress if user selected to upgrade immediately
-- [ ] Give option to download update and update on close
+- [x] Opposite side tracking
+- [x] Conditions strategy (Chain Reaction)
+- [x] Automatic bet verification when the server seed is revealed
+- [x] Stop after a set time
+- [x] Emergency stop keys (Ctrl+Shift+S)
+- [x] Minimise to tray with start/stop and messages
+- [x] Quick switch strategy folder
+- [x] Load/save Labouchere and preset lists as text files
+- [x] Custom alarm and chime sounds
 
 	
 ### Tabs
@@ -28,6 +33,7 @@
 - [x] additional charts (streak occurance? roll distrobution? win/loss ratio? )
 - [x] *roll verifier
 - [x] *bet history
+- [x] Bet history search
 
 
 ### General
@@ -51,10 +57,11 @@
 - [X] Enable chart animation for normal bets but disable for simulation
 - [ ] Bet history for other kinds of bets
 - [ ] Chart labels
-- [ ] Update .NET and Avalonia
-- [ ] Test feasibility of removing Actipro.
-- [ ] Block app and show update progress if user selected to upgrade immediately
-- [ ] Give option to download update and update on close
+- [x] Update .NET and Avalonia
+- [x] Test feasibility of removing Actipro. (paid package removed, the free theme stays)
+- [x] Block app and show update progress if user selected to upgrade immediately
+- [x] Give option to download update and update on close
+- [x] freeze chart shoulkd only prevent rendering
 
 ### Sites
 - [x] *wolfbet
@@ -109,5 +116,5 @@
 - [x] *bot speed
 - [ ] ???Specify system requirements in the readme file???
 - [ ] Linux browser bypass
-- [ ] charting line colours
+- [x] charting line colours
 - [x] *Programmer mode crash when file dialog cancelled

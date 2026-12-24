@@ -1,4 +1,3 @@
-﻿using ActiproSoftware.UI.Avalonia.Controls;
 using ActiproSoftware.UI.Avalonia.Themes;
 using Avalonia.Controls.Notifications;
 using Avalonia.Markup.Xaml.Styling;
@@ -80,12 +79,12 @@ namespace Gambler.Bot.ViewModels
         private DispatcherTimer tmrStats = new DispatcherTimer();
         private MediaPlayer _chime;
         private MediaPlayer _alarm;
+        private readonly List<MediaPlayer> _mediaPlayers = new();
 
         public InstanceViewModel(Microsoft.Extensions.Logging.ILogger logger) : base(logger)
         {
             _logger.LogDebug("Instance viewmodel creating");
             GetLanguages();
-            CreateMediaPlayers();
             tmrStats.Interval = TimeSpan.FromSeconds(1);
             tmrStats.Tick += TmrStats_Tick;
 
@@ -114,6 +113,8 @@ namespace Gambler.Bot.ViewModels
 
             ExitCommand = ReactiveCommand.Create(Exit);
             OpenCommand = ReactiveCommand.Create(Open);
+            RefreshStrategyFilesCommand = ReactiveCommand.Create(RefreshStrategyFiles);
+            ChooseStrategyFolderCommand = ReactiveCommand.CreateFromTask(ChooseStrategyFolder);
             SaveCommand = ReactiveCommand.Create(Save);
 
             ManualBetCommand = ReactiveCommand.Create(ManualBet);
@@ -164,6 +165,7 @@ namespace Gambler.Bot.ViewModels
             tmp.OnSiteLoginFinished += BotIns_OnSiteLoginFinished;
             tmp.OnBrowserBypassRequired = Tmp_OnBypassRequired;
             tmp.OnCFCaptchaBypass = Tmp_OnCFCaptchaBypass;
+            tmp.OnCodeRequired = Tmp_OnCodeRequired;
             tmp.OnSiteNotify += Tmp_OnSiteNotify;
             tmp.OnSiteError += Tmp_OnSiteError;
             tmp.PropertyChanged += Tmp_PropertyChanged;
@@ -188,6 +190,13 @@ namespace Gambler.Bot.ViewModels
             SessionStatsData.StatsUpdated(botIns.Stats);
         }
 
+        private Task<string?> Tmp_OnCodeRequired(string prompt) => Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            var question = new ReadEventArgs { Prompt = prompt, DataType = 3, btnoktext = "Ok", btncanceltext = "Cancel" };
+            await Read(question);
+            return question.Result as string;
+        });
+
         private async Task Tmp_OnCFCaptchaBypass(string e)
         {
             await SiteBrowser.LoadCaptchaPageAsync(e);
@@ -204,8 +213,8 @@ namespace Gambler.Bot.ViewModels
             _logger.LogDebug("Creating media players");
             try
             {
-                _chime = await LoadSound("chime.wav");
-                _alarm = await LoadSound("alarm.wav");
+                _chime = await LoadAlert(UISettings.Settings.ChimeSound, "chime.wav");
+                _alarm = await LoadAlert(UISettings.Settings.AlarmSound, "alarm.wav");
             }
             catch (Exception e)
             {
@@ -227,7 +236,50 @@ namespace Gambler.Bot.ViewModels
             
         }
 
-        /// <summary>Loads a sound from the app's own folder, which need not be the current directory.</summary>
+        private async void UiSettings_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            try
+            {
+                if (e.PropertyName == nameof(UISettings.ChimeSound))
+                {
+                    MediaPlayer old = _chime;
+                    _chime = await LoadAlert(UISettings.Settings.ChimeSound, "chime.wav");
+                    await ReleaseMediaPlayer(old);
+                }
+                else if (e.PropertyName == nameof(UISettings.AlarmSound))
+                {
+                    MediaPlayer old = _alarm;
+                    _alarm = await LoadAlert(UISettings.Settings.AlarmSound, "alarm.wav");
+                    await ReleaseMediaPlayer(old);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Could not change an alert sound");
+            }
+        }
+
+        /// <summary>Loads the user's own sound, or the app's if there is none or it cannot be played.</summary>
+        private async Task<MediaPlayer> LoadAlert(string? custom, string standard)
+        {
+            if (!string.IsNullOrWhiteSpace(custom))
+            {
+                try
+                {
+                    if (!File.Exists(custom))
+                        throw new FileNotFoundException("The file does not exist.");
+                    return await LoadSound(custom);
+                }
+                catch (Exception e)
+                {
+                    _logger.LogError(e, "Could not load the alert sound {File}", custom);
+                    ConsoleVM.AddLine($"Could not load the sound {custom}, using the standard one: {e.Message}");
+                }
+            }
+            // the app's own folder need not be the current directory
+            return await LoadSound(Path.Combine(AppContext.BaseDirectory, "Assets", "Sounds", standard));
+        }
+
         private async Task<MediaPlayer> LoadSound(string file)
         {
             var player = new MediaPlayer
@@ -235,13 +287,44 @@ namespace Gambler.Bot.ViewModels
                 // only plays when asked to, not as soon as it is loaded
                 LoadedBehavior = MediaPlayerLoadedBehavior.Manual,
             };
+            // kept even if loading fails below: its thread is running by then
+            _mediaPlayers.Add(player);
             // the player reports most failures here instead of throwing
             player.ErrorOccurred += (s, e) => _logger.LogError("Alert sound {File}: {Error}", file, e.Message);
             // without this first, preparing and playing fail with "Cannot prepare in current state"
             await player.InitializeAsync();
-            player.Source = new UriSource(Path.Combine(AppContext.BaseDirectory, "Assets", "Sounds", file));
+            await player.SetSourceAsync(new UriSource(file));
             await player.PrepareAsync();
             return player;
+        }
+
+        /// <summary>
+        /// Stops the alert sound players. On Windows each one has a foreground thread from the moment it is
+        /// initialized, which keeps the process alive after the app closes. Only UnInitialize ends it, ReleaseAsync does not.
+        /// </summary>
+        private async void ReleaseMediaPlayers()
+        {
+            var players = _mediaPlayers.ToList();
+            _mediaPlayers.Clear();
+            _chime = null;
+            _alarm = null;
+            foreach (MediaPlayer player in players)
+                await ReleaseMediaPlayer(player);
+        }
+
+        private async Task ReleaseMediaPlayer(MediaPlayer? player)
+        {
+            if (player == null)
+                return;
+            _mediaPlayers.Remove(player);
+            try
+            {
+                await player.UnInitialize();
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Could not release an alert sound player");
+            }
         }
 
         private void LoginVM_ChangeSite(object? sender, EventArgs e)
@@ -378,6 +461,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             }
             ShowManualBetPanel();
             SetGameVM(botIns.CurrentGame);
+            AdvancedSettingsVM.GameChanged(botIns.CurrentGame);
             if (StrategyVM != null)
                 StrategyVM.GameChanged(botIns.CurrentGame, botIns?.GetCurrentSite()?.GetGameSettings(botIns.CurrentGame));
             setTitle();
@@ -547,6 +631,8 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             // the view model marked [EditsStrategy] for the strategy's type, if there is one
             IStrategy tmpStrat = BotInstance.Strategy == null ? null
                 : StrategyEditors.EditorFor(BotInstance.Strategy.GetType()) is Type editor ? ViewModelFactory.Current.Create(editor) as IStrategy : null;
+            if (tmpStrat is ChainReactionViewModel chainReaction)
+                chainReaction.IsBetting = () => botIns.Running;
             if (tmpStrat != null)
             {
                 tmpStrat.SetStrategy(BotInstance.Strategy);
@@ -760,21 +846,90 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
             if (File.Exists(result))
             {
-                try
-                {
-                    botIns.LoadBetSettings(result);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex.ToString());
-                    var msgResult = await MessageBox.Show(
-    "Could not load the seetings. It's likely not a valid settings file.",
-    "Could not import.",
-    MessageBoxButtons.OK);
-
-                }
+                SelectedStrategyFile = null;
+                await LoadBetSettings(result);
             }
         }
+
+        /// <summary>Loads bet settings from a file. Tells the user and returns false if that fails.</summary>
+        async Task<bool> LoadBetSettings(string file)
+        {
+            try
+            {
+                botIns.LoadBetSettings(file);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex.ToString());
+                await MessageBox.Show(
+    "Could not load the settings. It's likely not a valid settings file.",
+    "Could not import.",
+    MessageBoxButtons.OK);
+                return false;
+            }
+        }
+
+        #region Quick switch
+
+        public Interaction<FolderPickerOpenOptions, string?> OpenFolderInteraction { get; } = new();
+        public ICommand RefreshStrategyFilesCommand { get; }
+        public ICommand ChooseStrategyFolderCommand { get; }
+
+        IReadOnlyList<string> strategyFiles = Array.Empty<string>();
+        /// <summary>The bet settings in the user's folder.</summary>
+        public IReadOnlyList<string> StrategyFiles
+        {
+            get => strategyFiles;
+            private set => this.RaiseAndSetIfChanged(ref strategyFiles, value);
+        }
+
+        string? selectedStrategyFile;
+        /// <summary>Choosing a file loads its bet settings. Null once the settings come from anywhere else.</summary>
+        public string? SelectedStrategyFile
+        {
+            get => selectedStrategyFile;
+            set
+            {
+                if (selectedStrategyFile == value)
+                    return;
+                this.RaiseAndSetIfChanged(ref selectedStrategyFile, value);
+                if (value != null)
+                    _ = SwitchTo(value);
+            }
+        }
+
+        async Task SwitchTo(string file)
+        {
+            if (botIns.Running || !await LoadBetSettings(Path.Combine(UISettings.Settings.StrategyFolder ?? "", file)))
+                // posted: the list is still handling the choice
+                Dispatcher.UIThread.Post(() => SelectedStrategyFile = null);
+        }
+
+        void RefreshStrategyFiles()
+        {
+            SelectedStrategyFile = null;
+            try
+            {
+                StrategyFiles = StrategyFolder.Files(UISettings.Settings.StrategyFolder);
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Could not read the strategy folder");
+                StrategyFiles = Array.Empty<string>();
+            }
+        }
+
+        async Task ChooseStrategyFolder()
+        {
+            string? folder = await OpenFolderInteraction.Handle(new FolderPickerOpenOptions { Title = "Strategy folder" });
+            if (folder == null)
+                return;
+            UISettings.Settings.StrategyFolder = folder;
+            RefreshStrategyFiles();
+        }
+
+        #endregion
 
         private void PlaceBetVM_PlaceBet(object? sender, PlaceBetEventArgs e) { botIns.PlaceBet(e.NewBet); }
         void Resume() { botIns.Resume(); }
@@ -792,7 +947,18 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             });
             if (result == null)
                 return;
+            TakeOverEdits();
             botIns.SaveBetSettings(result);
+        }
+
+        /// <summary>
+        /// Puts what the strategy's editor shows in the strategy before it is saved to a file. Not while
+        /// betting: that would change the running strategy. Scripts have a file and a save button of their own.
+        /// </summary>
+        void TakeOverEdits()
+        {
+            if (!botIns.Running && StrategyVM is not ProgrammerModeViewModel)
+                StrategyVM?.Saving();
         }
 
         void ManualBet()
@@ -852,6 +1018,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         {
             if (botIns.Strategy.StrategyName != name && !string.IsNullOrWhiteSpace(BetSettingsFile))
             {
+                SelectedStrategyFile = null;
                 StrategyVM?.Saving();
 
                 botIns.SaveBetSettings(BetSettingsFile);
@@ -1100,16 +1267,28 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             siteClientFactory?.Dispose();
             BypassSession?.Dispose();
             SiteBrowser?.Dispose();
+            ReleaseMediaPlayers();
             if (!UISettings.Resetting)
             {
+                TakeOverEdits();
                 botIns.SaveBetSettings(Path.Combine(BetSettingsFile));
                 botIns.SavePersonalSettings(PersonalSettingsFile);
                 SaveINstanceSettings(Path.Combine(InstanceSettingsFile));
             }
         }
 
+        bool uiSettingsWatched;
+
         internal void Loaded()
         {            
+            // not in the constructor: the UI settings file is read after that
+            if (!uiSettingsWatched)
+            {
+                uiSettingsWatched = true;
+                UISettings.Settings.PropertyChanged += UiSettings_PropertyChanged;
+                CreateMediaPlayers();
+                RefreshStrategyFiles();
+            }
             //botIns.GetStrats();
             this.RaisePropertyChanged(nameof(Strategies));
             PersonalSettingsFile = Path.Combine(SettingsDirectory, "PersonalSettings.json");
@@ -1515,6 +1694,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             GlobalSettingsViewModel settingsControl = ViewModelFactory.Current.Create<GlobalSettingsViewModel>();
             settingsControl.SetSettings(botIns.PersonalSettings, botIns.StoragePassword);
             settingsControl.SettingsSaved += GlobalSettingsViewModel_SettingsSaved;
+            settingsControl.General.PlaySound = alarm => _ = PlaySound(alarm ? _alarm : _chime);
             await ShowSettings.Handle(settingsControl);
         }
 
@@ -1522,6 +1702,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         {
             BetHistoryViewModel settingsControl = ViewModelFactory.Current.Create<BetHistoryViewModel>();
             settingsControl.Site = botIns?.SiteName;
+            settingsControl.CurrentSite = botIns?.GetCurrentSite();
             settingsControl.Game = botIns.CurrentGame;
             await botIns.BetStore.FlushAsync();
             settingsControl.History = botIns.History;
@@ -1577,10 +1758,9 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         public async Task ResetCommand()
         {
             var result = await MessageBox.Show(
-                @"Are you sure you want to reset Gambler.Bot to its default settings?
-
-                                                                                                This will clear your bet settings, interface settings and personal settings.
-                                                                                                It will not delete or clear your bet history and it will not delete any programmer mode scripts from your computer.",
+                "Are you sure you want to reset Gambler.Bot to its default settings?\n\n" +
+                "This will clear your bet settings, interface settings and personal settings.\n" +
+                "It will not delete or clear your bet history and it will not delete any programmer mode scripts from your computer.",
                 "Reset Gambler.Bot to default",
                 MessageBoxButtons.YesNo);
             if (result == MessageBoxResult.Yes)

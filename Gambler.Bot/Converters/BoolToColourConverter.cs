@@ -18,7 +18,7 @@ namespace Gambler.Bot.Converters
                 string resource = bet.IsWin ? ThemeResourceKind.ControlBackgroundBrushSoftSuccess.ToResourceKey() : ThemeResourceKind.ControlBackgroundBrushSoftDanger.ToResourceKey();
                 if (Application.Current.TryFindResource(resource,App.Current.ActualThemeVariant, out object brush))
                 {
-                    return (Brush)brush;
+                    return brush as IBrush;
                 }
             }
 

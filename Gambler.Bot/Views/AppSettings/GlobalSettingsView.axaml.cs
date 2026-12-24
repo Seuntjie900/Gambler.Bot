@@ -1,5 +1,6 @@
+using System;
 using Avalonia.Controls;
-using Avalonia.ReactiveUI;
+using ReactiveUI.Avalonia;
 using Avalonia.VisualTree;
 using Gambler.Bot.ViewModels.AppSettings;
 using Gambler.Bot.ViewModels.Common;
@@ -17,7 +18,7 @@ namespace Gambler.Bot.Views.AppSettings
             InitializeComponent();
             if (!Design.IsDesignMode)
             {
-                this.WhenActivated(action =>
+                this.WhenActivated((Action<IDisposable> action) =>
                 {
                     ViewModel!.CloseWindow.RegisterHandler(DoCloseWindow);
                     

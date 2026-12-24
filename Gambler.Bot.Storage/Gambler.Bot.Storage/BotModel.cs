@@ -66,6 +66,8 @@ namespace Gambler.Bot.Storage
             session.HasKey(s => s.SessionStatsId);
             session.Ignore(s => s.RunningTimeSpan); // RunningTime in milliseconds is stored
             session.Ignore(s => s.Streaks);
+            session.Ignore(s => s.MissedOppositeHits);
+            session.Ignore(s => s.OppositeWins);
         }
     }
 

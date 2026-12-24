@@ -200,9 +200,9 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
         }
 
         [Theory]
-        [InlineData(Games.RangeDice)]
-        [InlineData(Games.Plinko)]
-        [InlineData(Games.Boom)]
+        [DecimalData(Games.RangeDice)]
+        [DecimalData(Games.Plinko)]
+        [DecimalData(Games.Boom)]
         public void RunReset_GameWithoutChanceBets_ThrowsNotSupported(Games game)
         {
             var strategy = CreateStrategy(new SessionStats());
@@ -228,6 +228,22 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
             Assert.Equal(21m, diceResult.Chance);
             Assert.Equal(4m, strategy.Multiplier);
             Assert.Equal(5m, strategy.WinMultiplier);
+        }
+
+        [Theory]
+        [DecimalData(3, 25)]
+        [DecimalData(2, 49.5)]
+        public void CalculateNextBet_Loss_ChangesChanceAfterTheLosingStreak(int lossStreak, decimal expected)
+        {
+            var strategy = CreateStrategy(new SessionStats { LossStreak = lossStreak });
+            strategy.Chance = strategy.BaseChance = 49.5m;
+            strategy.EnableChangeChanceLose = true;
+            strategy.ChangeChanceLoseStreak = 3;
+            strategy.ChangeChanceLoseTo = 25m;
+
+            var bet = Assert.IsType<PlaceDiceBet>(strategy.CalculateNextBet(new DiceBet { TotalAmount = 1m, Chance = 49.5m }, false));
+
+            Assert.Equal(expected, bet.Chance);
         }
 
         private static Martingale CreateStrategy(SessionStats stats, decimal balance = 0m, decimal edge = 1m)

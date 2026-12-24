@@ -21,6 +21,9 @@ namespace Gambler.Bot.Common.Games.Handlers
         /// <summary><see cref="Create"/> works for this game: a chance and direction are enough to bet on it.</summary>
         bool CanCreate { get; }
 
+        /// <summary><see cref="OppositeWins"/> can tell what the other side would have done.</summary>
+        bool CanTrackOpposite { get; }
+
         /// <summary>The simulator and streak table can resolve bets of this game.</summary>
         bool CanSimulate { get; }
 
@@ -38,6 +41,15 @@ namespace Gambler.Bot.Common.Games.Handlers
 
         /// <summary>The bet's direction (true for high), or null if the game has none.</summary>
         bool? GetHigh(Bet bet);
+
+        /// <summary>
+        /// Whether the same bet on the other side would have won, or null if that cannot be told:
+        /// the game has no other side, or the bet or config lacks what is needed.
+        /// </summary>
+        /// <remarks>
+        /// Always null for range dice: outside the range simply wins when inside loses.
+        /// </remarks>
+        bool? OppositeWins(Bet bet, IGameConfig? config);
 
         /// <summary>
         /// Sets the bet's direction. For range dice, which has no high/low, it flips between

@@ -16,7 +16,7 @@ namespace Gambler.Bot.ViewModels.AppSettings
         {
             (StorageProvider.Sqlite, "SQLite"),
             (StorageProvider.SqlServer, "SQL Server"),
-            (StorageProvider.MySql, "MySQL"),
+            (StorageProvider.MySql, "MariaDB / MySQL"),
             (StorageProvider.PostgreSql, "PostGres"),
             (StorageProvider.None, "None"),
         };

@@ -2,17 +2,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:skiasharpview="using:LiveChartsCore.SkiaSharpView"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
              x:DataType="vm:SessionStatsViewModel"
              x:Class="Gambler.Bot.Views.Common.SessionStatsView"
-             xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity;assembly=Avalonia.Xaml.Interactivity"
-             xmlns:ia="clr-namespace:Avalonia.Xaml.Interactions.Core;assembly=Avalonia.Xaml.Interactions"
+             xmlns:i="using:Avalonia.Xaml.Interactivity"
+             xmlns:ia="using:Avalonia.Xaml.Interactions.Core"
              xmlns:behaviours="using:Gambler.Bot.Behaviours"
               xmlns:controls="using:Gambler.Bot.Controls"
+              xmlns:charts="using:Gambler.Bot.Classes.Charts"
               xmlns:img="https://github.com/projektanker/icons.avalonia"
-              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
               >
 
     <Grid>
@@ -206,7 +205,7 @@
                         <RowDefinition/>
                         <RowDefinition/>
                         <RowDefinition/>
-
+                        <RowDefinition/>
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Column="0" Grid.Row="0" Text="{DynamicResource Localization.Common.SessionStats.AvgStreak}" />
                     <TextBlock Grid.Column="0" Grid.Row="1" Text="{DynamicResource Localization.Common.SessionStats.AvgWinStreak}" />
@@ -286,6 +285,10 @@
                             <behaviours:NumberFormatBehaviour Mask="n8"  Text="{Binding Stats.LargestLoss, Mode=OneWay}"/>
                         </i:Interaction.Behaviors>
                     </SelectableTextBlock>
+                    <TextBlock Grid.Column="0" Grid.Row="7" Text="{DynamicResource Localization.Common.SessionStats.MissedOppositeHits}" ToolTip.Tip="{DynamicResource Localization.Common.MissedOppositeHits.Tip}" />
+                    <SelectableTextBlock Grid.Column="1" Grid.Row="7" Text="{Binding Stats.MissedOppositeHits, Mode=OneWay, TargetNullValue=N/A, FallbackValue=N/A}" />
+                    <TextBlock Grid.Column="2" Grid.Row="7" Text="{DynamicResource Localization.Common.SessionStats.OppositeWins}" />
+                    <SelectableTextBlock Grid.Column="3" Grid.Row="7" Text="{Binding Stats.OppositeWins, Mode=OneWay, TargetNullValue=N/A, FallbackValue=N/A}" />
 
 
                 </Grid>
@@ -303,7 +306,7 @@
                             <DataGridTextColumn Header="{DynamicResource Localization.Common.Losses}" Binding="{Binding Losses}"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <lvc:CartesianChart EasingFunction="{x:Null}" Grid.Column="1" Series="{Binding StreakSeries}" XAxes="{Binding StreakAxes}" Height="200" Margin="12,0,0,0"/>
+                    <charts:BetChartControl Grid.Column="1" Height="200" Margin="12,0,0,0" AllowLegend="False" Data="{Binding StreakChart}"/>
                 </Grid>
             </TabItem>
 

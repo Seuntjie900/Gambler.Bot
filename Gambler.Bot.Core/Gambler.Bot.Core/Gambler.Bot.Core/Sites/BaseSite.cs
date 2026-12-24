@@ -20,6 +20,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
@@ -157,6 +158,12 @@ namespace Gambler.Bot.Core.Sites
         public bool SupportsBrowserLogin { get; set; } = false;
 
         /// <summary>
+        /// Indicates whether the site is behind Cloudflare or similar, so that logging in raises
+        /// <see cref="OnBrowserBypassRequired"/> and the site is best reached through a browser.
+        /// </summary>
+        public bool NeedsBrowserBypass { get; protected set; } = false;
+
+        /// <summary>
         /// List of currencies supported by the site
         /// </summary>
         public string[] Currencies { get; protected set; }
@@ -197,6 +204,7 @@ namespace Gambler.Bot.Core.Sites
                         siteurl = SiteURL,
                         tipusingname = TipUsingName,
                         Currencies = CopyHelper.CreateCopy(Currencies.GetType(), Currencies) as string[],
+                        Games = SupportedGames.Select(game => game.ToString()).ToArray(),
                         NonceBased = NonceBased,
                         GameSettings = new Dictionary<string, IGameConfig>(),
                         canbank =AutoBank
@@ -433,6 +441,7 @@ namespace Gambler.Bot.Core.Sites
                             seedDetails.ClientSeed = client;
                     }
                     callResetSeedFinished(true, "");
+                    SeedReset?.Invoke(this, seedDetails);
                 }
                 catch (Exception e)
                 {
@@ -652,6 +661,30 @@ namespace Gambler.Bot.Core.Sites
         }
         protected virtual async Task<string> _GetSeed(string BetID) { return "-1"; }
 
+        // set for one call chain only, so a bet placed at the same time still reports its errors
+        readonly System.Threading.AsyncLocal<bool> quietErrors = new();
+
+        /// <summary>
+        /// Gets the server seed of a bet for a check in the background: returns null if the site does not
+        /// give it (yet), without raising <see cref="Error"/>, which could stop the bot.
+        /// </summary>
+        public async Task<string> TryGetSeed(string BetID)
+        {
+            if (!CanGetSeed)
+                return null;
+            quietErrors.Value = true;
+            try
+            {
+                string seed = await Task.Run(() => _GetSeed(BetID));
+                return string.IsNullOrWhiteSpace(seed) || seed == "-1" ? null : seed;
+            }
+            catch (Exception e)
+            {
+                _logger?.LogInformation("No server seed for bet {Bet}: {Message}", BetID, e.Message);
+                return null;
+            }
+        }
+
         public async Task<bool> SendTip(string Username, decimal Amount)
         {
             bool success = false;
@@ -714,11 +747,15 @@ namespace Gambler.Bot.Core.Sites
         public event EventHandler<GenericEventArgs> OnBankFinished;
         public event EventHandler<GenericEventArgs> OnTipFinished;
         public event EventHandler<GenericEventArgs> OnResetSeedFinished;
+        /// <summary>The server seed was replaced. The details include the previous seed if the site revealed it.</summary>
+        public event EventHandler<SeedDetails> SeedReset;
         public event EventHandler<GenericEventArgs> OnDonationFinished;
         public event EventHandler<GenericEventArgs> OnInvestFinished;
         public event EventHandler<GameMessageEventArgs> OnGameMessage;
         public Func<BypassRequiredArgs, Task<BrowserConfig>> OnBrowserBypassRequired;
         public Func<string,Task> OnCFCaptchaBypass;
+        /// <summary>Shows a prompt and returns the code the user typed (2FA or emailed), or null if they cancelled.</summary>
+        public Func<string, Task<string>> OnCodeRequired;
 
         protected void callStatsUpdated(SiteStats Stats)
         {
@@ -796,6 +833,11 @@ namespace Gambler.Bot.Core.Sites
         }
         protected void callError(string Message, bool Fatal, ErrorType type)
         {
+            if (quietErrors.Value)
+            {
+                _logger?.LogInformation("{Site}: {Message}", SiteName, Message);
+                return;
+            }
             if (Error != null)
             {
                 Error(this, new ErrorEventArgs { Message = Message, Fatal = Fatal, Type= type });
@@ -869,6 +911,27 @@ namespace Gambler.Bot.Core.Sites
             var args = new BypassRequiredArgs { URL = URL, RequiredCookies=RequiredCookies, HasTimeout=withTimeout, HeadersPath=headersroute , PostNavScript= postNavScript, showDoneButton=showDoneButton};
             return await OnBrowserBypassRequired?.Invoke(args);
             
+        }
+
+        /// <summary>Asks the user for a 2FA or emailed code. Null if they cancelled or nothing can ask them.</summary>
+        protected async Task<string> CallCodeRequired(string prompt)
+        {
+            string code = OnCodeRequired == null ? null : await OnCodeRequired(prompt);
+            return string.IsNullOrWhiteSpace(code) ? null : code.Trim();
+        }
+
+        /// <summary>
+        /// Whether a failed reply is a Cloudflare challenge the user can solve in the browser. Anything else,
+        /// such as refused login details, must not be passed to <see cref="CallCFCaptchaBypass"/>: it would
+        /// be shown as a captcha that can never be completed.
+        /// </summary>
+        protected static bool IsCloudflareChallenge(HttpResponseMessage response, string body)
+        {
+            if (response.IsSuccessStatusCode)
+                return false;
+            if (response.Headers.TryGetValues("cf-mitigated", out var mitigated) && string.Join(",", mitigated).Contains("challenge"))
+                return true;
+            return body != null && (body.Contains("_cf_chl_opt") || body.Contains("<title>Just a moment"));
         }
 
         protected async Task CallCFCaptchaBypass(string script)

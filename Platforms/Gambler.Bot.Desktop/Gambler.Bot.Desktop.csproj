@@ -3,7 +3,7 @@
     <OutputType>WinExe</OutputType>
     <!--If you are willing to use Windows/MacOS native APIs you will need to create 3 projects.
     One for Windows with net7.0-windows TFM, one for MacOS with net7.0-macos and one with net7.0 TFM for Linux.-->
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>
@@ -12,17 +12,19 @@
     <UserSecretsId>ef5be181-7c33-4a6b-8d07-0b8cd94b8d6c</UserSecretsId>
     <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
+  <!-- Releases are compiled ahead of time, which makes them larger but start much faster. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
   <ItemGroup>
     <Content Include="app.ico" />
+    <EmbeddedResource Include="..\..\Gambler.Bot\Assets\Images\logo3.png" LogicalName="splash.png" />
   </ItemGroup>
   <ItemGroup>
     <AvaloniaUILicenseKey Include="$(AvaAcc)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />
-    <!--Condition below is needed to remove Avalonia.Diagnostics package from build output in Release configuration.-->
-    <PackageReference Condition="'$(Configuration)' == 'Debug'" Include="Avalonia.Diagnostics" />
-    <PackageReference Include="LiveChartsCore.SkiaSharpView.Avalonia" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Gambler.Bot\Gambler.Bot.csproj" />

@@ -66,7 +66,7 @@ namespace Gambler.Bot.Converters
             }
             if (Application.Current.TryFindResource(resource, App.Current.ActualThemeVariant, out object brush))
             {
-                return (Brush)brush;
+                return brush as IBrush;
             }
             return Brushes.Transparent;
         }

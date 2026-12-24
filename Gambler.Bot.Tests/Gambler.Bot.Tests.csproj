@@ -6,7 +6,7 @@
     EF and the rest. Instead, each plain source file under test is compiled in here directly.
   -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
@@ -29,8 +29,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\Gambler.Bot\Classes\Charts\ChartRepaintGate.cs" Link="Linked\ChartRepaintGate.cs" />
+    <Compile Include="..\Gambler.Bot\Classes\EmergencyStop.cs" Link="Linked\EmergencyStop.cs" />
+    <Compile Include="..\Gambler.Bot\Classes\Strategies\RuleDraft.cs" Link="Linked\RuleDraft.cs" />
+    <Compile Include="..\Gambler.Bot\Classes\Strategies\StrategyFolder.cs" Link="Linked\StrategyFolder.cs" />
     <Compile Include="..\Gambler.Bot\Classes\UiThread.cs" Link="Linked\UiThread.cs" />
+    <Compile Include="..\Gambler.Bot\Classes\ScriptCurrency.cs" Link="Linked\ScriptCurrency.cs" />
     <Compile Include="..\Gambler.Bot\Classes\Strategies\StrategyEditors.cs" Link="Linked\StrategyEditors.cs" />
     <Compile Include="..\Gambler.Bot\Classes\ViewModelFactory.cs" Link="Linked\ViewModelFactory.cs" />
   </ItemGroup>

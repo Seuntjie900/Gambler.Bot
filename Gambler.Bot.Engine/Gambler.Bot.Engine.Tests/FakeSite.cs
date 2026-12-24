@@ -15,6 +15,7 @@ public sealed class FakeSite : BaseSite, iDice
     {
         Stats = new SiteStats { Balance = 100m };
         CanChangeSeed = true;
+        Currencies = new[] { "BTC" };
     }
 
     public DiceConfig DiceSettings { get; set; } = Fixtures.Dice;
@@ -44,6 +45,26 @@ public sealed class FakeSite : BaseSite, iDice
         IsWin = win,
         Profit = win ? bet.Amount : -bet.Amount,
     };
+
+    /// <summary>Server seeds the site gives out, by bet id.</summary>
+    public Dictionary<string, string> Seeds { get; } = new();
+
+    /// <summary>Lets bets be verified, with every seed rolling 50.</summary>
+    public FakeSite Verifiable()
+    {
+        CanVerify = CanGetSeed = true;
+        return this;
+    }
+
+    protected override Task<SeedDetails> _ResetSeed() => Task.FromResult(new SeedDetails { ServerHash = "next" });
+
+    protected override Task<string> _GetSeed(string BetID)
+    {
+        if (Seeds.TryGetValue(BetID, out string? seed))
+            return Task.FromResult(seed);
+        callError("The seed is still in use.", false, ErrorType.Other);
+        return Task.FromResult<string>(null!);
+    }
 
     /// <summary>Raises the site's error event, as a real site does when something goes wrong.</summary>
     public void RaiseError(ErrorType type, string message) => callError(message, false, type);

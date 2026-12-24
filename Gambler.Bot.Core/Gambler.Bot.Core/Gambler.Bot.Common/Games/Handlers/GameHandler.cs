@@ -17,6 +17,7 @@ namespace Gambler.Bot.Common.Games.Handlers
         public abstract Games Game { get; }
         public virtual bool HasDirection => false;
         public virtual bool CanCreate => false;
+        public virtual bool CanTrackOpposite => false;
         public virtual bool CanSimulate => false;
 
         public virtual PlaceBet Create(decimal amount, decimal chance, bool high, IGameConfig? config) => throw Unsupported("creating bets");
@@ -26,6 +27,9 @@ namespace Gambler.Bot.Common.Games.Handlers
 
         public bool? GetHigh(Bet bet) => bet is TBet typed ? GetHigh(typed) : null;
         protected virtual bool? GetHigh(TBet bet) => null;
+
+        public bool? OppositeWins(Bet bet, IGameConfig? config) => bet is TBet typed ? OppositeWins(typed, config) : null;
+        protected virtual bool? OppositeWins(TBet bet, IGameConfig? config) => null;
 
         public void SetDirection(PlaceBet bet, bool high)
         {

@@ -31,6 +31,9 @@ namespace Gambler.Bot.Engine
         /// <summary>When false, stop conditions, stop triggers and strategy stop requests are ignored.</summary>
         public bool ApplyStopConditions { get; set; } = true;
 
+        /// <summary>When false, stopping after a run time is ignored. Turn off when bets take no real time.</summary>
+        public bool ApplyRunTimeLimit { get; set; } = true;
+
         /// <summary>When false, reset conditions and reset triggers are ignored.</summary>
         public bool ApplyResetConditions { get; set; } = true;
 
@@ -42,6 +45,12 @@ namespace Gambler.Bot.Engine
         /// time, where the speed calculation is meaningless.
         /// </summary>
         public bool TrackBettingSpeed { get; set; } = true;
+
+        /// <summary>
+        /// Track what the other side of each bet would have done. Turn off when results are made up
+        /// to fit a win or loss, which says nothing about the other side.
+        /// </summary>
+        public bool TrackOppositeSide { get; set; } = true;
 
         /// <summary>
         /// Counts a finished bet into the session stats. Defaults to <see cref="SessionStats.UpdateStats"/>;

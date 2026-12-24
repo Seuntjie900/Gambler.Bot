@@ -53,9 +53,9 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
 
 
         [Theory]
-        [InlineData(1, 0.00000200)]
-        [InlineData(2, 0.00000200)]
-        [InlineData(3, 0.00000200)]
+        [DecimalData(1, 0.00000200)]
+        [DecimalData(2, 0.00000200)]
+        [DecimalData(3, 0.00000200)]
         public void CalculateNextDiceBet_Win_IncrementsBetOnStretchWin(int winStreak, decimal expectedAmount)
         {
             // Arrange
@@ -74,8 +74,8 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
         }
 
         [Theory]
-        [InlineData(0.00000100, 0.00000200)]
-        [InlineData(0.00001000, 0.00001100)]
+        [DecimalData(0.00000100, 0.00000200)]
+        [DecimalData(0.00001000, 0.00001100)]
         public void CalculateNextDiceBet_Win_DifferentIncrementWinValues(decimal increment, decimal expectedAmount)
         {
             // Arrange
@@ -94,7 +94,7 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
         }
 
         [Theory]
-        [InlineData(-0.00000050, 0.00000450)]
+        [DecimalData(-0.00000050, 0.00000450)]
         public void CalculateNextDiceBet_Win_NegativeIncrementWin(decimal increment, decimal expectedAmount)
         {
             // Arrange
@@ -113,13 +113,13 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
         }
 
         [Theory]
-        [InlineData(1, 1, 0.00000100)]  // No increment due to win streak not matching stretch
-        [InlineData(1, 2, 0.00000200)]  // Increment occurs as win streak matches stretch
-        [InlineData(2, 4, 0.00000100)]  // No increment due to win streak not matching stretch
-        [InlineData(2, 3, 0.00000200)]  // Increment occurs as win streak matches stretch
-        [InlineData(2, 6, 0.00000200)]  // Increment occurs as win streak matches stretch
-        [InlineData(6, 25, 0.00000100)]  // No increment due to win streak not matching stretch
-        [InlineData(6, 21, 0.00000200)]  // Increment occurs as win streak matches stretch
+        [DecimalData(1, 1, 0.00000100)]  // No increment due to win streak not matching stretch
+        [DecimalData(1, 2, 0.00000200)]  // Increment occurs as win streak matches stretch
+        [DecimalData(2, 4, 0.00000100)]  // No increment due to win streak not matching stretch
+        [DecimalData(2, 3, 0.00000200)]  // Increment occurs as win streak matches stretch
+        [DecimalData(2, 6, 0.00000200)]  // Increment occurs as win streak matches stretch
+        [DecimalData(6, 25, 0.00000100)]  // No increment due to win streak not matching stretch
+        [DecimalData(6, 21, 0.00000200)]  // Increment occurs as win streak matches stretch
         public void CalculateNextDiceBet_Win_DifferentStretchWinValues(int stretchWin, int winStreak, decimal expectedAmount)
         {
             // Arrange
@@ -158,9 +158,9 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
 
 
         [Theory]
-        [InlineData(1, 0.00000200)]
-        [InlineData(2, 0.00000200)]
-        [InlineData(3, 0.00000200)]
+        [DecimalData(1, 0.00000200)]
+        [DecimalData(2, 0.00000200)]
+        [DecimalData(3, 0.00000200)]
         public void CalculateNextDiceBet_Lose_IncrementsBetOnStretchLose(int LoseStreak, decimal expectedAmount)
         {
             // Arrange
@@ -179,8 +179,8 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
         }
 
         [Theory]
-        [InlineData(0.00000100, 0.00000200)]
-        [InlineData(0.00001000, 0.00001100)]
+        [DecimalData(0.00000100, 0.00000200)]
+        [DecimalData(0.00001000, 0.00001100)]
         public void CalculateNextDiceBet_Lose_DifferentIncrementLoseValues(decimal increment, decimal expectedAmount)
         {
             // Arrange
@@ -199,7 +199,7 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
         }
 
         [Theory]
-        [InlineData(-0.00000050, 0.00000450)]
+        [DecimalData(-0.00000050, 0.00000450)]
         public void CalculateNextDiceBet_Lose_NegativeIncrementLose(decimal increment, decimal expectedAmount)
         {
             // Arrange
@@ -218,13 +218,13 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
         }
 
         [Theory]
-        [InlineData(1, 1, 0.00000100)]  // No increment due to Lose streak not matching stretch
-        [InlineData(1, 2, 0.00000200)]  // Increment occurs as Lose streak matches stretch
-        [InlineData(2, 4, 0.00000100)]  // No increment due to Lose streak not matching stretch
-        [InlineData(2, 3, 0.00000200)]  // Increment occurs as Lose streak matches stretch
-        [InlineData(2, 6, 0.00000200)]  // Increment occurs as Lose streak matches stretch
-        [InlineData(6, 25, 0.00000100)]  // No increment due to Lose streak not matching stretch
-        [InlineData(6, 21, 0.00000200)]  // Increment occurs as Lose streak matches stretch
+        [DecimalData(1, 1, 0.00000100)]  // No increment due to Lose streak not matching stretch
+        [DecimalData(1, 2, 0.00000200)]  // Increment occurs as Lose streak matches stretch
+        [DecimalData(2, 4, 0.00000100)]  // No increment due to Lose streak not matching stretch
+        [DecimalData(2, 3, 0.00000200)]  // Increment occurs as Lose streak matches stretch
+        [DecimalData(2, 6, 0.00000200)]  // Increment occurs as Lose streak matches stretch
+        [DecimalData(6, 25, 0.00000100)]  // No increment due to Lose streak not matching stretch
+        [DecimalData(6, 21, 0.00000200)]  // Increment occurs as Lose streak matches stretch
         public void CalculateNextDiceBet_Lose_DifferentStretchLoseValues(int stretchLose, int LoseStreak, decimal expectedAmount)
         {
             // Arrange

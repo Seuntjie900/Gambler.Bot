@@ -77,8 +77,8 @@ public sealed class WolfBetReplayTests : IDisposable
     }
 
     [Theory]
-    [InlineData(true, "over", "50.49")]
-    [InlineData(false, "under", "49.5")]
+    [DecimalData(true, "over", "50.49")]
+    [DecimalData(false, "under", "49.5")]
     public async Task PlaceDiceBet_SendsTheRuleTargetAndMultiplier(bool high, string rule, string target)
     {
         client.On(HttpMethod.Post, "bet/place", BetResult(target, "75.12", "0.00000098", "win"));

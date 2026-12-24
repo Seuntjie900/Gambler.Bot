@@ -130,6 +130,9 @@ namespace Gambler.Bot.Strategies.Helpers
         public int SwitchLossStreak { get; set; }
         public bool EnableSwitchBets { get; set; } = false;
         public int SwitchBets { get; set; }
+        /// <summary>Switch once the other side would have won <see cref="SwitchOppositeHits"/> times in a losing streak.</summary>
+        public bool EnableSwitchOppositeHits { get; set; } = false;
+        public int SwitchOppositeHits { get; set; }
 
         public bool EnableResetLossFromMaxProfit { get; set; }
         public bool EnableResetWinFromMinProfit { get; set; }
@@ -145,6 +148,12 @@ namespace Gambler.Bot.Strategies.Helpers
         public ObservableCollection<Trigger> Triggers { get; set; } = new ObservableCollection<Trigger>();
 
         #region Process Bet
+
+        /// <summary>
+        /// What the lower limit is compared to. Settings saved without a choice keep following the
+        /// upper limit's, as they did when the lower limit's own choice was ignored.
+        /// </summary>
+        string LowerCompare => string.IsNullOrEmpty(LowerLimitCompare) ? UpperLimitCompare : LowerLimitCompare;
 
 
         public bool CheckResetPreStats(Bet NewBet, bool win, SessionStats Stats, SiteStats siteStats)
@@ -165,7 +174,7 @@ namespace Gambler.Bot.Strategies.Helpers
                 reset = reset || (siteStats.Balance >= UpperLimit);
                 
             }
-            if (EnableLowerLimit && UpperLimitCompare == "Balance" && LowerLimitAction == LimitAction.Reset)
+            if (EnableLowerLimit && LowerCompare == "Balance" && LowerLimitAction == LimitAction.Reset)
             {
                 reset = reset || (siteStats.Balance <= LowerLimit);
             }
@@ -177,9 +186,9 @@ namespace Gambler.Bot.Strategies.Helpers
                     Statsn.PorfitSinceLimitAction = 0;
                 }
             }
-            if (EnableLowerLimit && UpperLimitCompare == "Profit" && LowerLimitAction == LimitAction.Reset)
+            if (EnableLowerLimit && LowerCompare == "Profit" && LowerLimitAction == LimitAction.Reset)
             {
-                if (Statsn.PorfitSinceLimitAction >= LowerLimit)
+                if (Statsn.PorfitSinceLimitAction <= LowerLimit)
                 {
                     reset = true;
                     Statsn.PorfitSinceLimitAction = 0;
@@ -246,7 +255,14 @@ namespace Gambler.Bot.Strategies.Helpers
             return false;
         }
 
-        public bool CheckStopPOstStats(Bet NewBet, bool win, SessionStats Stats, out string reason, SiteStats siteStats)
+        static string FormatRunTime(long milliseconds)
+        {
+            TimeSpan time = TimeSpan.FromMilliseconds(milliseconds);
+            return $"{(long)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}";
+        }
+
+        /// <param name="applyRunTime">False when bets take no real time (simulations), where stopping after a run time means nothing.</param>
+        public bool CheckStopPOstStats(Bet NewBet, bool win, SessionStats Stats, out string reason, SiteStats siteStats, bool applyRunTime = true)
         {
             
             if (EnableUpperLimit && UpperLimitCompare == "Balance" && UpperLimitAction == LimitAction.Stop)
@@ -257,7 +273,7 @@ namespace Gambler.Bot.Strategies.Helpers
                     return true;
                 }
             }
-            if (EnableLowerLimit && UpperLimitCompare == "Balance" && LowerLimitAction == LimitAction.Stop)
+            if (EnableLowerLimit && LowerCompare == "Balance" && LowerLimitAction == LimitAction.Stop)
             {
                 if (siteStats.Balance <= LowerLimit)
                 {
@@ -273,7 +289,7 @@ namespace Gambler.Bot.Strategies.Helpers
                     return true;
                 }
             }
-            if (EnableLowerLimit && UpperLimitCompare == "Profit" && LowerLimitAction == LimitAction.Stop)
+            if (EnableLowerLimit && LowerCompare == "Profit" && LowerLimitAction == LimitAction.Stop)
             {
                 if (Stats.Profit <= LowerLimit)
                 {
@@ -286,10 +302,15 @@ namespace Gambler.Bot.Strategies.Helpers
                 reason = "Stop after "+StopAfterBets+" bets condition triggered with "+Stats.Bets+" bets, Stopping.";
                 return true;
             }
-            if (EnableStopAfterTime && (Stats.RunningTime+(long)( DateTime.Now - Stats.StartTime).TotalMilliseconds)> StopAfterTime)
+            if (EnableStopAfterTime && applyRunTime)
             {
-                reason = "Stop after "+ StopAfterTime.ToString("HH:mm:ss")+" run time condition triggered with "+ (new TimeSpan (0,0,0,0,(int)(Stats.RunningTime + (long)(DateTime.Now - Stats.StartTime).TotalMilliseconds))).ToString("HH:mm:ss")+" running time, Stopping.";
-                return true;
+                // RunningTime holds the session's earlier runs; the current one began at StartTime
+                long runTime = Stats.RunningTime + (long)(DateTime.Now - Stats.StartTime).TotalMilliseconds;
+                if (runTime >= StopAfterTime)
+                {
+                    reason = "Stop after " + FormatRunTime(StopAfterTime) + " run time condition triggered with " + FormatRunTime(runTime) + " running time, Stopping.";
+                    return true;
+                }
             }
             if (win)
             {
@@ -364,7 +385,7 @@ namespace Gambler.Bot.Strategies.Helpers
                     return true;
                 }
             }
-            if (EnableLowerLimit && UpperLimitCompare == "Balance" && LowerLimitAction == LimitAction.Withdraw)
+            if (EnableLowerLimit && LowerCompare == "Balance" && LowerLimitAction == LimitAction.Withdraw)
             {
                 if (siteStats.Balance <= LowerLimit)
                 {
@@ -383,7 +404,7 @@ namespace Gambler.Bot.Strategies.Helpers
                     return true;
                 }
             }
-            if (EnableLowerLimit && UpperLimitCompare == "Profit" && LowerLimitAction == LimitAction.Withdraw)
+            if (EnableLowerLimit && LowerCompare == "Profit" && LowerLimitAction == LimitAction.Withdraw)
             {
                 if (Stats.Profit <= LowerLimit)
                 {
@@ -409,7 +430,7 @@ namespace Gambler.Bot.Strategies.Helpers
                     return true;
                 }
             }
-            if (EnableLowerLimit && UpperLimitCompare == "Balance" && LowerLimitAction == LimitAction.Tip)
+            if (EnableLowerLimit && LowerCompare == "Balance" && LowerLimitAction == LimitAction.Tip)
             {
                 if (siteStats.Balance <= LowerLimit)
                 {
@@ -428,7 +449,7 @@ namespace Gambler.Bot.Strategies.Helpers
                     return true;
                 }
             }
-            if (EnableLowerLimit && UpperLimitCompare == "Profit" && LowerLimitAction == LimitAction.Tip)
+            if (EnableLowerLimit && LowerCompare == "Profit" && LowerLimitAction == LimitAction.Tip)
             {
                 if (Stats.Profit <= LowerLimit)
                 {
@@ -475,6 +496,12 @@ namespace Gambler.Bot.Strategies.Helpers
                 NewHigh = !High;
                 return true;
             }
+            // false when the count is null (not tracked)
+            if (EnableSwitchOppositeHits && SwitchOppositeHits > 0 && Stats.MissedOppositeHits >= SwitchOppositeHits && !win)
+            {
+                NewHigh = !High;
+                return true;
+            }
             return false;
         }
 
@@ -491,7 +518,7 @@ namespace Gambler.Bot.Strategies.Helpers
                     return true;
                 }
             }
-            if (EnableLowerLimit && UpperLimitCompare == "Balance" && LowerLimitAction == LimitAction.Bank)
+            if (EnableLowerLimit && LowerCompare == "Balance" && LowerLimitAction == LimitAction.Bank)
             {
                 if (siteStats.Balance <= LowerLimit)
                 {
@@ -507,7 +534,7 @@ namespace Gambler.Bot.Strategies.Helpers
                     return true;
                 }
             }
-            if (EnableLowerLimit && UpperLimitCompare == "Profit" && LowerLimitAction == LimitAction.Bank)
+            if (EnableLowerLimit && LowerCompare == "Profit" && LowerLimitAction == LimitAction.Bank)
             {
                 if (Stats.Profit <= LowerLimit)
                 {

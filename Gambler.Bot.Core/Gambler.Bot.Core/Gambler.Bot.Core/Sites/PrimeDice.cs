@@ -141,7 +141,7 @@ namespace Gambler.Bot.Core.Sites
 
                 var resp = await Client.PostAsync(URLInUse + URL, content);
                 string respostring = await resp.Content.ReadAsStringAsync();
-                if (!resp.IsSuccessStatusCode && retry < 5)
+                if (IsCloudflareChallenge(resp, respostring) && retry < 5)
                 {
                     await CallCFCaptchaBypass(respostring);
                     await Task.Delay(Random.Next(50, 150) * retry);
@@ -529,7 +529,7 @@ namespace Gambler.Bot.Core.Sites
                 
                 
                 
-                if  (!resp.IsSuccessStatusCode && retry++ < 5)
+                if  (IsCloudflareChallenge(resp, respostring) && retry++ < 5)
                 {
                     await CallCFCaptchaBypass(respostring);
                     await Task.Delay(Random.Next(50, 150) * retry);
@@ -690,12 +690,12 @@ namespace Gambler.Bot.Core.Sites
                 DiceBet bet = new DiceBet
                 {
                     TotalAmount = amount,
-                    Chance = state.condition.ToLower() == "above" ? 99.99m - (decimal)state.target : (decimal)state.target,
+                    Chance = state.condition.ToLower() == "above" ? 99.99m - DoubleDecimal.FromDouble(state.target) : DoubleDecimal.FromDouble(state.target),
                     High = state.condition.ToLower() == "above",
                     Currency = currency,
                     DateValue = DateTime.Now,
                     BetID = id.ToString(),
-                    Roll = (decimal)state.result,
+                    Roll = DoubleDecimal.FromDouble(state.result),
                     ClientSeed = clientSeed.seed,
                     ServerHash = serverSeed.seedHash,
                     Nonce = nonce
@@ -706,7 +706,7 @@ namespace Gambler.Bot.Core.Sites
                     bet.uid = 0;
                 else
                     bet.uid = (int)tmpu.Uid;*/
-                bool win = (((bool)bet.High ? (decimal)bet.Roll > (decimal)99.99 - (decimal)(bet.Chance) : (decimal)bet.Roll < (decimal)(bet.Chance)));
+                bool win = (((bool)bet.High ? (decimal)bet.Roll > 99.99m - (decimal)(bet.Chance) : (decimal)bet.Roll < (decimal)(bet.Chance)));
                 bet.Profit = win ? ((payout - amount)) : (-amount);
                 return bet;
             }
