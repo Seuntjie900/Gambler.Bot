@@ -268,6 +268,8 @@
 
             <system:String x:Key="Localization.Strategy.ChainReaction.Help">Na elke inzet worden alle regels van boven naar beneden gecontroleerd. Elke regel die van toepassing is, past de volgende inzet aan. Aantallen, winst en verlies tellen vanaf het moment dat je op Start drukt.</system:String>
             <system:String x:Key="Localization.Strategy.ChainReaction.AddRule">Regel toevoegen</system:String>
+            <system:String x:Key="Localization.Strategy.ChainReaction.ApplyRule">Wijziging toepassen</system:String>
+            <system:String x:Key="Localization.Strategy.ChainReaction.ApplyRule.Tip">De bot gebruikt deze wijziging pas als je haar toepast.</system:String>
             <system:String x:Key="Localization.Strategy.ChainReaction.Subject.Wins">Gewonnen</system:String>
             <system:String x:Key="Localization.Strategy.ChainReaction.Subject.Losses">Verloren</system:String>
             <system:String x:Key="Localization.Strategy.ChainReaction.Subject.Bets">Inzetten</system:String>

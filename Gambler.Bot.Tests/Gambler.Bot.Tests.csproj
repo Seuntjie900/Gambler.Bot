@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <Compile Include="..\Gambler.Bot\Classes\EmergencyStop.cs" Link="Linked\EmergencyStop.cs" />
+    <Compile Include="..\Gambler.Bot\Classes\Strategies\RuleDraft.cs" Link="Linked\RuleDraft.cs" />
     <Compile Include="..\Gambler.Bot\Classes\Strategies\StrategyFolder.cs" Link="Linked\StrategyFolder.cs" />
     <Compile Include="..\Gambler.Bot\Classes\UiThread.cs" Link="Linked\UiThread.cs" />
     <Compile Include="..\Gambler.Bot\Classes\ScriptCurrency.cs" Link="Linked\ScriptCurrency.cs" />

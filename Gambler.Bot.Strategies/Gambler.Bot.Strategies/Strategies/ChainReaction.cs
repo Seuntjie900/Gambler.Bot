@@ -28,8 +28,8 @@ namespace Gambler.Bot.Strategies.Strategies
         public bool StartHigh { get; set; } = true;
 
         /// <summary>
-        /// The rules, in the order they are applied. To change the list while the bot may be
-        /// betting, assign a new one instead of editing it.
+        /// The rules, in the order they are applied. To change the list or a rule in it while the
+        /// bot may be betting, assign a new list with copies of the rules instead of editing them.
         /// </summary>
         public List<ReactionRule> Rules { get; set; } = new List<ReactionRule>
         {
@@ -51,7 +51,8 @@ namespace Gambler.Bot.Strategies.Strategies
         bool _lastWin;
         BetValues _beforeLastBet;
 
-        // the session stats when betting started
+        // the session stats when betting started; clearing them while betting replaces the object
+        SessionStats _startStats;
         long _startWins, _startLosses, _startBets;
         decimal _startProfit;
 
@@ -75,6 +76,7 @@ namespace Gambler.Bot.Strategies.Strategies
         public override PlaceBet Start(Games game)
         {
             SessionStats stats = Stats;
+            _startStats = stats;
             _startWins = stats?.Wins ?? 0;
             _startLosses = stats?.Losses ?? 0;
             _startBets = stats?.Bets ?? 0;
@@ -138,9 +140,11 @@ namespace Gambler.Bot.Strategies.Strategies
         Tally CountSinceStart(bool win)
         {
             SessionStats stats = Stats ?? new SessionStats();
-            if (stats.Bets < _startBets)
+            // not by the number of bets: the new stats may already have as many as there were at the start
+            if (!ReferenceEquals(stats, _startStats))
             {
                 // the stats were cleared while betting
+                _startStats = stats;
                 _startWins = _startLosses = _startBets = 0;
                 _startProfit = 0;
             }
@@ -307,6 +311,21 @@ namespace Gambler.Bot.Strategies.Strategies.ChainReactionModels
         /// <summary>The action uses <see cref="Value"/>.</summary>
         public static bool NeedsValue(ReactionAction action)
             => action is not (ReactionAction.ResetBet or ReactionAction.ResetChance or ReactionAction.SwitchHighLow or ReactionAction.Stop);
+
+        /// <summary>The actions measure <see cref="Value"/> in the same unit, so it means the same for both.</summary>
+        public static bool SameUnit(ReactionAction a, ReactionAction b) => UnitOf(a) == UnitOf(b);
+
+        static string UnitOf(ReactionAction action) => action switch
+        {
+            ReactionAction.IncreaseBetPercent or ReactionAction.DecreaseBetPercent
+                or ReactionAction.IncreaseChancePercent or ReactionAction.DecreaseChancePercent => "percent",
+            ReactionAction.AddToBet or ReactionAction.SubtractFromBet or ReactionAction.SetBet => "amount",
+            ReactionAction.AddToChance or ReactionAction.SubtractFromChance or ReactionAction.SetChance => "chance",
+            _ => "none"
+        };
+
+        /// <summary>A copy that does not change when this rule is edited.</summary>
+        public ReactionRule Clone() => (ReactionRule)MemberwiseClone();
 
         public override string ToString()
             => $"{Subject} {Condition} {Threshold:0.########}, {Action}{(NeedsValue(Action) ? $" {Value:0.########}" : "")}";

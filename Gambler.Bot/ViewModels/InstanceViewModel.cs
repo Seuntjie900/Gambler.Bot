@@ -631,6 +631,8 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             // the view model marked [EditsStrategy] for the strategy's type, if there is one
             IStrategy tmpStrat = BotInstance.Strategy == null ? null
                 : StrategyEditors.EditorFor(BotInstance.Strategy.GetType()) is Type editor ? ViewModelFactory.Current.Create(editor) as IStrategy : null;
+            if (tmpStrat is ChainReactionViewModel chainReaction)
+                chainReaction.IsBetting = () => botIns.Running;
             if (tmpStrat != null)
             {
                 tmpStrat.SetStrategy(BotInstance.Strategy);
@@ -843,7 +845,10 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             });
 
             if (File.Exists(result))
+            {
+                SelectedStrategyFile = null;
                 await LoadBetSettings(result);
+            }
         }
 
         /// <summary>Loads bet settings from a file. Tells the user and returns false if that fails.</summary>
@@ -880,7 +885,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         }
 
         string? selectedStrategyFile;
-        /// <summary>Choosing a file loads its bet settings.</summary>
+        /// <summary>Choosing a file loads its bet settings. Null once the settings come from anywhere else.</summary>
         public string? SelectedStrategyFile
         {
             get => selectedStrategyFile;
@@ -942,7 +947,18 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             });
             if (result == null)
                 return;
+            TakeOverEdits();
             botIns.SaveBetSettings(result);
+        }
+
+        /// <summary>
+        /// Puts what the strategy's editor shows in the strategy before it is saved to a file. Not while
+        /// betting: that would change the running strategy. Scripts have a file and a save button of their own.
+        /// </summary>
+        void TakeOverEdits()
+        {
+            if (!botIns.Running && StrategyVM is not ProgrammerModeViewModel)
+                StrategyVM?.Saving();
         }
 
         void ManualBet()
@@ -1002,6 +1018,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         {
             if (botIns.Strategy.StrategyName != name && !string.IsNullOrWhiteSpace(BetSettingsFile))
             {
+                SelectedStrategyFile = null;
                 StrategyVM?.Saving();
 
                 botIns.SaveBetSettings(BetSettingsFile);
@@ -1253,6 +1270,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             ReleaseMediaPlayers();
             if (!UISettings.Resetting)
             {
+                TakeOverEdits();
                 botIns.SaveBetSettings(Path.Combine(BetSettingsFile));
                 botIns.SavePersonalSettings(PersonalSettingsFile);
                 SaveINstanceSettings(Path.Combine(InstanceSettingsFile));

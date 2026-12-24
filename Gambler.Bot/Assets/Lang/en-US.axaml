@@ -267,6 +267,8 @@
 
             <system:String x:Key="Localization.Strategy.ChainReaction.Help">After every bet, all rules are checked from top to bottom. Each one that matches changes the next bet. Counts, profit and loss start from when you press Start.</system:String>
             <system:String x:Key="Localization.Strategy.ChainReaction.AddRule">Add rule</system:String>
+            <system:String x:Key="Localization.Strategy.ChainReaction.ApplyRule">Apply change</system:String>
+            <system:String x:Key="Localization.Strategy.ChainReaction.ApplyRule.Tip">The bot does not use this change until you apply it.</system:String>
             <system:String x:Key="Localization.Strategy.ChainReaction.Subject.Wins">Wins</system:String>
             <system:String x:Key="Localization.Strategy.ChainReaction.Subject.Losses">Losses</system:String>
             <system:String x:Key="Localization.Strategy.ChainReaction.Subject.Bets">Bets</system:String>

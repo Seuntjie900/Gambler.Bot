@@ -21,7 +21,7 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ReactionRuleViewModel">
                     <Border Margin="2" Padding="5" BorderThickness="1" BorderBrush="Gray" CornerRadius="4">
-                        <Grid ColumnDefinitions="Auto,*,*,Auto" RowDefinitions="Auto,Auto,Auto">
+                        <Grid ColumnDefinitions="Auto,*,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
                             <CheckBox Grid.RowSpan="3" VerticalAlignment="Center" IsChecked="{Binding Enabled}"
                                       ToolTip.Tip="{DynamicResource Localization.Common.Triggers.Enabled}"/>
 
@@ -51,6 +51,10 @@
                             </ComboBox>
                             <NumericUpDown Grid.Row="2" Grid.Column="2" Margin="1" HorizontalAlignment="Stretch" Minimum="0"
                                            Value="{Binding Value}" FormatString="0.########" IsVisible="{Binding ShowValue}"/>
+
+                            <Button Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Margin="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Classes="accent"
+                                    Content="{DynamicResource Localization.Strategy.ChainReaction.ApplyRule}" ToolTip.Tip="{DynamicResource Localization.Strategy.ChainReaction.ApplyRule.Tip}"
+                                    Command="{Binding ApplyCommand}" IsVisible="{Binding IsPending}"/>
 
                             <StackPanel Grid.Column="3" Grid.RowSpan="3" VerticalAlignment="Center">
                                 <Button i:Attached.Icon="mdi-arrow-up-bold" Command="{Binding MoveUpCommand}"/>

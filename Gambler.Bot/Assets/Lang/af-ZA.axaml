@@ -263,6 +263,8 @@
 
             <system:String x:Key="Localization.Strategy.ChainReaction.Help">Na elke weddenskap word al die reëls van bo na onder nagegaan. Elkeen wat pas, verander die volgende weddenskap. Tellings, wins en verlies begin wanneer jy Start druk.</system:String>
             <system:String x:Key="Localization.Strategy.ChainReaction.AddRule">Voeg reël by</system:String>
+            <system:String x:Key="Localization.Strategy.ChainReaction.ApplyRule">Pas verandering toe</system:String>
+            <system:String x:Key="Localization.Strategy.ChainReaction.ApplyRule.Tip">Die bot gebruik hierdie verandering eers wanneer jy dit toepas.</system:String>
             <system:String x:Key="Localization.Strategy.ChainReaction.Subject.Wins">Gewen</system:String>
             <system:String x:Key="Localization.Strategy.ChainReaction.Subject.Losses">Verloor</system:String>
             <system:String x:Key="Localization.Strategy.ChainReaction.Subject.Bets">Weddenskappe</system:String>

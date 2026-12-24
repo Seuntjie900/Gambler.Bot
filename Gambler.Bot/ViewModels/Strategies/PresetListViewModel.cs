@@ -9,6 +9,7 @@ using ReactiveUI;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows.Input;
 using Gambler.Bot.Common.Games;
 
@@ -139,12 +140,13 @@ namespace Gambler.Bot.ViewModels.Strategies
                 throw new ArgumentException("Must be martingale to use thise viewmodel");
 
             this.Strategy = mart;
-            BetList = new ObservableCollection<PresetDiceBet>(mart.PresetBets);
+            BetList = new ObservableCollection<PresetDiceBet>(mart.PresetBets.Select(b => b.Clone()));
            
         }
         public void Saving()
         {
-            Strategy.PresetBets = new BindingList<PresetDiceBet>(BetList);
+            // copies: the bot may be betting from this list while the user edits or opens another
+            Strategy.PresetBets = new BindingList<PresetDiceBet>(BetList.Select(b => b.Clone()).ToList());
         }
         public bool TopAlign()
         {

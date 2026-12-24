@@ -134,5 +134,8 @@ namespace Gambler.Bot.Strategies.Strategies.PresetListModels
         public bool? High { get; set; }
         public bool Switch { get; set; }
         public decimal? Chance { get; set; }
+
+        /// <summary>A copy that does not change when this bet is edited.</summary>
+        public PresetDiceBet Clone() => (PresetDiceBet)MemberwiseClone();
     }
 }

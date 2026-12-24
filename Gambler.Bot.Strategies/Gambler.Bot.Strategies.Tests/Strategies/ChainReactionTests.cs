@@ -187,6 +187,29 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
         }
 
         [Fact]
+        public void ClearingTheStats_IsNoticed_WhenTheRunBeganWithOneBet()
+        {
+            _stats = new SessionStats { Bets = 1, Losses = 1, LossStreak = 1, Profit = -1 };
+            var strategy = Create(Rule(Losses, Every, 1, IncreaseBetPercent, 100));
+            var bet = (PlaceDiceBet)strategy.Start(Games.Dice);
+
+            _stats = new SessionStats();
+            Assert.Equal(2m, Play(strategy, bet, false).Amount);
+        }
+
+        [Fact]
+        public void AFailedFirstBet_TreatedAsLost_DoesNotCountTheEarlierRun()
+        {
+            _stats = new SessionStats { Bets = 10, Losses = 10, LossStreak = 10, Profit = -10 };
+            var strategy = Create(Rule(Loss, GreaterThanOrEqualTo, 5, Stop));
+            strategy.Start(Games.Dice);
+
+            strategy.CalculateNextBet(new DiceBet { TotalAmount = 1, Chance = 50, High = true }, false);
+
+            Assert.Empty(_stops);
+        }
+
+        [Fact]
         public void ResumingAfterAStop_GivesTheSameNextBet_WithoutStoppingAgain()
         {
             var strategy = Create(Rule(Losses, Every, 1, IncreaseChancePercent, 10), Rule(Losses, FirstStreakOf, 1, Stop));
@@ -216,6 +239,20 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
 
             Assert.Equal((1m, 50m, true), (copy.StartAmount, copy.StartChance, copy.StartHigh));
             Assert.Equal(strategy.Rules[0].ToString(), Assert.Single(copy.Rules).ToString());
+        }
+
+        [Fact]
+        public void AClonedRule_HasTheSameValues_AndDoesNotFollowTheOriginal()
+        {
+            var rule = Rule(Balance, LowerThan, 12.5m, SetBet, 3);
+            rule.Enabled = false;
+
+            var clone = rule.Clone();
+            Assert.Equivalent(rule, clone, strict: true);
+
+            rule.Subject = Losses;
+            rule.Value = 4;
+            Assert.Equal((Balance, 3m), (clone.Subject, clone.Value));
         }
 
         [Fact]
