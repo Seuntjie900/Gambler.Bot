@@ -7,18 +7,12 @@
 
              xmlns:generation="using:ActiproSoftware.UI.Avalonia.Themes.Generation"
              xmlns:actipro="http://schemas.actiprosoftware.com/avaloniaui"
-             xmlns:img="https://github.com/projektanker/icons.avalonia"
              >
     <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
 
     <Application.DataTemplates>
         <local:ViewLocator/>
     </Application.DataTemplates>
-    <Application.Styles>
-        <Style Selector="img|Icon.btnIcon">
-            <Setter Property="Margin" Value="0,0,5,0"/>
-        </Style>
-    </Application.Styles>
     <Application.Resources>
 
         <ResourceDictionary>
@@ -26,6 +20,35 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://Gambler.Bot/Assets/Lang/en-US.axaml" />
             </ResourceDictionary.MergedDictionaries>
+            <!-- darker than the theme's own, for white text on buttons and green text on white: at least 4.5 to 1 -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidSuccess" Color="#15803D"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidSuccessPointerOver" Color="#167038"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidSuccessPressed" Color="#166030"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidDanger" Color="#D32F2F"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidDangerPointerOver" Color="#BF2A2A"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidDangerPressed" Color="#A82626"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidAccent" Color="#2563EB"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidAccentPointerOver" Color="#1F56D0"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidAccentPressed" Color="#1C4BB5"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlForegroundBrushOutlineSuccess" Color="#15803D"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlForegroundBrushOutlineSuccessPointerOver" Color="#166534"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidSuccess" Color="#15803D"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidSuccessPointerOver" Color="#167038"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidSuccessPressed" Color="#166030"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidDanger" Color="#D32F2F"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidDangerPointerOver" Color="#BF2A2A"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidDangerPressed" Color="#A82626"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidAccent" Color="#2563EB"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidAccentPointerOver" Color="#1F56D0"/>
+                    <SolidColorBrush x:Key="ActiproThemeControlBackgroundBrushSolidAccentPressed" Color="#1C4BB5"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <!-- every platform has at least one of these -->
+            <FontFamily x:Key="CodeFontFamily">Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
             <converters:BitmapAssetValueConverter x:Key="variableImage"/>
         </ResourceDictionary>
 
@@ -40,20 +63,6 @@
                 <generation:ThemeDefinition UserInterfaceDensity="Compact" />
             </actipro:ModernTheme.Definition>
         </actipro:ModernTheme>
-        <!-- A turning ring. Only animates while it is shown. -->
-        <Style Selector="Arc.spinner">
-            <Setter Property="StartAngle" Value="0"/>
-            <Setter Property="SweepAngle" Value="270"/>
-            <Setter Property="StrokeThickness" Value="3"/>
-            <Setter Property="Stroke" Value="{actipro:ThemeResource ControlBackgroundBrushEmphasizedAccent}"/>
-        </Style>
-        <Style Selector="Arc.spinner[IsVisible=True]">
-            <Style.Animations>
-                <Animation Duration="0:0:1" IterationCount="INFINITE">
-                    <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0"/></KeyFrame>
-                    <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="360"/></KeyFrame>
-                </Animation>
-            </Style.Animations>
-        </Style>
+        <StyleInclude Source="avares://Gambler.Bot/Styles/AppStyles.axaml"/>
     </Application.Styles>
 </Application>

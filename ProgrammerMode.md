@@ -488,7 +488,7 @@ end
 
 ### The Console
 
-Type a line of code in the **Console** tab and press Enter to run it. Use the up and down arrow keys to get earlier commands back.
+Type a line of code in the **Console** tab and press Enter to run it. Use the up and down arrow keys to get earlier commands back. Shift+Enter starts a new line, for code of more than one line.
 
 In Lua, JavaScript and C# you can use the bot's variables and functions, and those in your script once it has been loaded. This also works while the bot is running, so you can check or change a variable:
 
@@ -607,6 +607,7 @@ The type of `Stats`.
 | `MaxProfitSinceReset`, `MinProfitSinceReset` | decimal | Highest and lowest profit since the last reset |
 | `LargestBet`, `LargestWin`, `LargestLoss` | decimal | Largest single bet, win and loss |
 | `ProfitSinceLastReset` | decimal | Profit since the last reset |
+| `ProfitSinceSeedReset` | decimal | Profit since the seed was last reset for reaching a profit or loss. 0 while no such rule is on |
 | `PorfitSinceLimitAction` | decimal | Profit since the last limit action (the name is misspelled in the bot) |
 | `Luck` | decimal | Not calculated at the moment |
 

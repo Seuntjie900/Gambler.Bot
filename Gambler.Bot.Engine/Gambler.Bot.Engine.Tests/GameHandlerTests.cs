@@ -463,6 +463,17 @@ namespace Gambler.Bot.Engine.Tests
     public class RangeDiceHandlerTests
     {
         [Theory]
+        [DecimalData(RangeDiceType.In, 49.99)]
+        [DecimalData(RangeDiceType.Out, 50.0)]
+        [DecimalData(RangeDiceType.Double, 59.98)]
+        public void ChanceToWin_IsThePartOfTheRollsThatWins(RangeDiceType type, decimal chance)
+        {
+            var bet = new RangeDiceBet { Type = type, Min = 25, Max = 75, Min2 = 80, Max2 = 90 };
+
+            Assert.Equal(chance, GameHandlers.For(Games.RangeDice).ChanceToWin(bet, new RangeDiceConfig { MaxRoll = 100 }));
+        }
+
+        [Theory]
         [DecimalData(RangeDiceType.In, RangeDiceType.Out)]
         [DecimalData(RangeDiceType.Out, RangeDiceType.In)]
         public void SetDirection_FlipsInsideAndOutside(RangeDiceType from, RangeDiceType to)

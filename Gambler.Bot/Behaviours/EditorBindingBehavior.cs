@@ -48,10 +48,7 @@ namespace Gambler.Bot.Behaviours
                 _registryOptions = new RegistryOptions(ThemeName.DarkPlus);
                 //Initial setup of TextMate.
                 _textMateInstallation = _textEditor.InstallTextMate(_registryOptions);
-                if (UISettings.Settings?.DarkMode??true)
-                    _textMateInstallation?.SetTheme(_registryOptions.LoadTheme(ThemeName.Dark));
-                else
-                    _textMateInstallation?.SetTheme(_registryOptions.LoadTheme(ThemeName.Light));
+                ShowTheme();
                 _textEditor.TextChanged += TextChanged;
                 
                 this.GetObservable(TextProperty).Subscribe(TextPropertyChanged);
@@ -64,12 +61,14 @@ namespace Gambler.Bot.Behaviours
         {
             if (e.PropertyName == nameof(UISettings.DarkMode))
             {
-                if (UISettings.Settings?.DarkMode ?? true)
-                    _textMateInstallation?.SetTheme(_registryOptions.LoadTheme(ThemeName.Dark));
-                else
-                    _textMateInstallation?.SetTheme(_registryOptions.LoadTheme(ThemeName.Light));
-                
+                ShowTheme();
             }
+        }
+
+        void ShowTheme()
+        {
+            var theme = UISettings.Settings?.DarkMode ?? true ? ThemeName.DarkPlus : ThemeName.LightPlus;
+            _textMateInstallation?.SetTheme(_registryOptions.LoadTheme(theme));
         }
 
         protected override void OnDetaching()
@@ -93,11 +92,14 @@ namespace Gambler.Bot.Behaviours
 
         private void TextPropertyChanged(string text)
         {
-            if (_textEditor != null && _textEditor.Document != null && text != null)
+            // typing comes back here with the text the editor already has: replacing it would spoil undo
+            if (_textEditor != null && _textEditor.Document != null && text != null && _textEditor.Document.Text != text)
             {
                 var caretOffset = _textEditor.CaretOffset;
                 _textEditor.Document.Text = text;
-                _textEditor.CaretOffset = caretOffset;
+                _textEditor.CaretOffset = Math.Min(caretOffset, text.Length);
+                // another file was loaded: undo must not bring back the previous one
+                _textEditor.Document.UndoStack.ClearAll();
             }
         }
 

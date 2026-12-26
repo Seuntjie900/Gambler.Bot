@@ -230,6 +230,19 @@ namespace Gambler.Bot.Common.Games.Handlers
         public override Games Game => Games.RangeDice;
         public override bool HasDirection => true;
 
+        protected override decimal? ChanceToWin(RangeDiceBet bet, IGameConfig config)
+        {
+            decimal maxRoll = (config as RangeDiceConfig)?.MaxRoll is > 0 and var max ? max : 100m;
+            // the ends of a range don't win inside it, and rolls have two decimals
+            decimal wins = bet.Type switch
+            {
+                RangeDiceType.Out => maxRoll - bet.Max + bet.Min,
+                RangeDiceType.Double => bet.Max - bet.Min - 0.01m + (bet.Max2 - bet.Min2 - 0.01m),
+                _ => bet.Max - bet.Min - 0.01m,
+            };
+            return wins > 0 ? Math.Min(100m, wins / maxRoll * 100m) : null;
+        }
+
         public override PlaceBet? CreateEmpty() => new PlaceRangeDiceBet(RangeDiceType.In, 0, 0, 0);
 
         // The previous bet's type already has any swap of direction in it.

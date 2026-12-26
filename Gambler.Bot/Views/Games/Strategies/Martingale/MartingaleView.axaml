@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Gambler.Bot.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="450"
@@ -15,15 +16,8 @@
             <TabControl>
                 <TabItem Header="{DynamicResource Localization.Common.Reset.OnLoss}">
                     <StackPanel Orientation="Vertical">
-                        <Expander Margin="2"  Header="{DynamicResource Localization.Strategy.Martingale.MultiplierSetting}" IsExpanded="True" >
-                            <Expander.HeaderTemplate>
-                                <DataTemplate x:DataType="system:String" >
-                                    <Grid>
-                                        <TextBlock Text="{Binding}" HorizontalAlignment="Center"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </Expander.HeaderTemplate>
-                            <Grid RowDefinitions="*,*,*,*,*,*" ColumnDefinitions="auto,*, auto">
+                        <controls:SettingsSection Title="{DynamicResource Localization.Strategy.Martingale.MultiplierSetting}" IsExpanded="True">
+                            <Grid Classes="form" RowDefinitions="*,*,*,*,*,*" ColumnDefinitions="auto,*, auto">
                                 <TextBlock Text="{DynamicResource Localization.Strategy.Martingale.Multiplier}" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center"/>
                                 <NumericUpDown Value="{Binding Multiplier}" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" FormatString="n5"/>
                                 <TextBlock Text="{DynamicResource Localization.Strategy.Martingale.PercIncrease}" Grid.Row="1" Grid.Column="0" VerticalAlignment="Center"/>
@@ -32,7 +26,7 @@
                                 <TextBlock VerticalAlignment="Center" Grid.Row="1" Grid.Column="2">%</TextBlock>
 
                                 <TextBlock Text="{DynamicResource Localization.Strategy.Martingale.MultiplyMode}" Grid.Row="2" Grid.Column="0" VerticalAlignment="Center"/>
-                                <ComboBox SelectedValue="{Binding MultiMode}" ItemsSource="{Binding MultiplierModes}" Grid.Row="2"  Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Stretch"/>
+                                <ComboBox SelectedValue="{Binding MultiMode}" ItemsSource="{Binding MultiplierModes}" controls:LocalizedText.ItemsFrom="Choice" Grid.Row="2"  Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Stretch"/>
                                 <TextBlock IsVisible="{Binding ShowMax}" Text="{DynamicResource Localization.Strategy.Martingale.MaxMultiplies}" Grid.Row="3" Grid.Column="0" VerticalAlignment="Center"/>
                                 <NumericUpDown IsVisible="{Binding ShowMax}" Value="{Binding Strategy.MaxMultiplies}" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" FormatString="n0"/>
                                 <TextBlock IsVisible="{Binding ShowModifier}" Text="{DynamicResource Localization.Strategy.Martingale.ChangeAfter}" Grid.Row="4" Grid.Column="0" VerticalAlignment="Center"/>
@@ -40,47 +34,50 @@
                                 <TextBlock IsVisible="{Binding ShowModifier}" Text="{DynamicResource Localization.Strategy.Martingale.Modifier}" Grid.Row="5" Grid.Column="0" VerticalAlignment="Center"/>
                                 <NumericUpDown IsVisible="{Binding ShowModifier}" Value="{Binding Strategy.Devider}" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" FormatString="n5"/>
                             </Grid>
-                        </Expander>
-                        <Grid RowDefinitions="*,*,*,*,*,*" ColumnDefinitions="auto,auto,*,auto">
-                            <CheckBox IsChecked="{Binding Strategy.EnableChangeLoseStreak}" Grid.Column="0" Grid.Row="0" />
-                            <TextBlock Grid.Column="1" Grid.Row="0" VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.After}" />
-                            <NumericUpDown Value="{Binding Strategy.ChangeLoseStreak}" Grid.Column="2" Grid.Row="0" Grid.ColumnSpan="2"/>
-                            <TextBlock Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.LossesInARowChangeBet}" />
-                            <NumericUpDown Value="{Binding Strategy.ChangeLoseStreakTo}" Grid.Column="2" Grid.Row="1" Grid.ColumnSpan="2"/>
-
-                            <CheckBox IsChecked="{Binding Strategy.EnableChangeChanceLose}" Grid.Column="0" Grid.Row="2" />
-                            <TextBlock Grid.Column="1" Grid.Row="2" VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.After}" />
-                            <NumericUpDown Value="{Binding Strategy.ChangeChanceLoseStreak}" Grid.Column="2" Grid.Row="2" Grid.ColumnSpan="2"/>
-                            <TextBlock Grid.Column="0" Grid.Row="3" Grid.ColumnSpan="2" VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.LossesInARowChangeChance}" />
-                            <NumericUpDown Value="{Binding Strategy.ChangeChanceLoseTo}" Grid.Column="2" Grid.Row="3" Grid.ColumnSpan="2"/>
-
-                            <TextBlock Grid.Column="0" Grid.Row="4" Grid.ColumnSpan="1" VerticalAlignment="Center">Multiply every</TextBlock>
-                            <NumericUpDown Value="{Binding Strategy.StretchLoss}" Grid.Column="1" Grid.Row="4" Grid.ColumnSpan="2"/>
-                            <TextBlock Grid.Column="3" Grid.Row="4" Grid.ColumnSpan="1" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Losses}" />
-
-                            <TextBlock Grid.Column="0" Grid.Row="5" Grid.ColumnSpan="3" VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.ResetFirstLoss}" />
-                            <CheckBox IsChecked="{Binding Strategy.EnableFirstResetLoss}" Grid.Column="3" Grid.Row="5"/>
-                        </Grid>
+                        </controls:SettingsSection>
+                        <StackPanel Spacing="8" Margin="4,4,4,0">
+                            <StackPanel Spacing="3">
+                                <Grid Classes="form" ColumnDefinitions="Auto,80,*">
+                                    <CheckBox x:Name="ChangeLoseStreakOn" IsChecked="{Binding Strategy.EnableChangeLoseStreak}" Content="{DynamicResource Localization.Strategy.Martingale.After}"/>
+                                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #ChangeLoseStreakOn.IsChecked}" Value="{Binding Strategy.ChangeLoseStreak}" Minimum="1" FormatString="n0"/>
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource Localization.Strategy.Martingale.LossesInARow}"/>
+                                </Grid>
+                                <Grid Classes="form" ColumnDefinitions="Auto,*" Margin="24,0,0,0">
+                                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.ChangeBetTo}"/>
+                                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #ChangeLoseStreakOn.IsChecked}" Value="{Binding Strategy.ChangeLoseStreakTo}" Minimum="0" FormatString="n8"/>
+                                </Grid>
+                            </StackPanel>
+                            <StackPanel Spacing="3">
+                                <Grid Classes="form" ColumnDefinitions="Auto,80,*">
+                                    <CheckBox x:Name="ChangeChanceLoseOn" IsChecked="{Binding Strategy.EnableChangeChanceLose}" Content="{DynamicResource Localization.Strategy.Martingale.After}"/>
+                                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #ChangeChanceLoseOn.IsChecked}" Value="{Binding Strategy.ChangeChanceLoseStreak}" Minimum="1" FormatString="n0"/>
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource Localization.Strategy.Martingale.LossesInARow}"/>
+                                </Grid>
+                                <Grid Classes="form" ColumnDefinitions="Auto,*" Margin="24,0,0,0">
+                                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.ChangeChanceTo}"/>
+                                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #ChangeChanceLoseOn.IsChecked}" Value="{Binding Strategy.ChangeChanceLoseTo}" Minimum="0" FormatString="0.####"/>
+                                </Grid>
+                            </StackPanel>
+                            <Grid Classes="form" ColumnDefinitions="Auto,80,*">
+                                <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.MultiplyEvery}"/>
+                                <NumericUpDown Grid.Column="1" Value="{Binding Strategy.StretchLoss}" FormatString="n0"/>
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource Localization.Common.Losses}"/>
+                            </Grid>
+                            <CheckBox IsChecked="{Binding Strategy.EnableFirstResetLoss}" Content="{DynamicResource Localization.Strategy.Martingale.ResetFirstLoss}"/>
+                        </StackPanel>
                     </StackPanel>
                 </TabItem>
                 <TabItem Header="{DynamicResource Localization.Common.Reset.OnWin}">
                     <StackPanel Orientation="Vertical">
-                        <Expander Margin="2"  Header="{DynamicResource Localization.Strategy.Martingale.MultiplierSetting}" IsExpanded="True" >
-                            <Expander.HeaderTemplate>
-                                <DataTemplate x:DataType="system:String" >
-                                    <Grid>
-                                        <TextBlock Text="{Binding}" HorizontalAlignment="Center"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </Expander.HeaderTemplate>
-                            <Grid RowDefinitions="*,*,*,*,*,*" ColumnDefinitions="auto,*,auto">
+                        <controls:SettingsSection Title="{DynamicResource Localization.Strategy.Martingale.MultiplierSetting}" IsExpanded="True">
+                            <Grid Classes="form" RowDefinitions="*,*,*,*,*,*" ColumnDefinitions="auto,*,auto">
                                 <TextBlock Text="{DynamicResource Localization.Strategy.Martingale.Multiplier}" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center"/>
                                 <NumericUpDown Value="{Binding WinMultiplier}" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" FormatString="n5"/>
                                 <TextBlock Text="{DynamicResource Localization.Strategy.Martingale.PercIncrease}" Grid.Row="1" Grid.Column="0" VerticalAlignment="Center"/>
                                 <NumericUpDown Value="{Binding WinPercIncrease}" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" FormatString="n5"/>
                                 <TextBlock Text="%" Grid.Row="1" Grid.Column="2" VerticalAlignment="Center"/>
                                 <TextBlock  Text="{DynamicResource Localization.Strategy.Martingale.MultiplyMode}" Grid.Row="2" Grid.Column="0" VerticalAlignment="Center"/>
-                                <ComboBox ItemsSource="{Binding MultiplierModes}" SelectedValue="{Binding WinMultiMode}" Grid.Row="2"  Grid.ColumnSpan="2" Grid.Column="1" HorizontalAlignment="Stretch"/>
+                                <ComboBox ItemsSource="{Binding MultiplierModes}" controls:LocalizedText.ItemsFrom="Choice" SelectedValue="{Binding WinMultiMode}" Grid.Row="2"  Grid.ColumnSpan="2" Grid.Column="1" HorizontalAlignment="Stretch"/>
                                 <TextBlock IsVisible="{Binding ShowWinMax}" Text="{DynamicResource Localization.Strategy.Martingale.MaxMultiplies}" Grid.Row="3" Grid.Column="0" VerticalAlignment="Center"/>
                                 <NumericUpDown IsVisible="{Binding ShowWinMax}" Value="{Binding Strategy.WinMaxMultiplies}" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" FormatString="n0"/>
                                 <TextBlock IsVisible="{Binding ShowWinModifier}" Text="{DynamicResource Localization.Strategy.Martingale.ChangeAfter}" Grid.Row="4" Grid.Column="0" VerticalAlignment="Center"/>
@@ -88,27 +85,37 @@
                                 <TextBlock IsVisible="{Binding ShowWinModifier}" Text="{DynamicResource Localization.Strategy.Martingale.Modifier}" Grid.Row="5" Grid.Column="0" VerticalAlignment="Center"/>
                                 <NumericUpDown IsVisible="{Binding ShowWinModifier}" Value="{Binding Strategy.WinDevider}" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" FormatString="n5"/>
                             </Grid>
-                        </Expander>
-                        <Grid RowDefinitions="*,*,*,*,*,*" ColumnDefinitions="auto,auto,*,auto">
-                            <CheckBox IsChecked="{Binding Strategy.EnableChangeWinStreak}" Grid.Column="0" Grid.Row="0" />
-                            <TextBlock Grid.Column="1" Grid.Row="0" VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.After}" />
-                            <NumericUpDown Value="{Binding Strategy.ChangeWinStreak}" Grid.Column="2" Grid.Row="0" Grid.ColumnSpan="2"/>
-                            <TextBlock Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" VerticalAlignment="Center"  Text="{DynamicResource Localization.Strategy.Martingale.WinsInARowChangeBet}" />
-                            <NumericUpDown Value="{Binding Strategy.ChangeWinStreakTo}" Grid.Column="2" Grid.Row="1" Grid.ColumnSpan="2"/>
-
-                            <CheckBox IsChecked="{Binding Strategy.EnableChangeChanceWin}" Grid.Column="0" Grid.Row="2" />
-                            <TextBlock Grid.Column="1" Grid.Row="2" VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.After}" />
-                            <NumericUpDown Value="{Binding Strategy.ChangeChanceWinStreak}" Grid.Column="2" Grid.Row="2" Grid.ColumnSpan="2"/>
-                            <TextBlock Grid.Column="0" Grid.Row="3" Grid.ColumnSpan="2" VerticalAlignment="Center"  Text="{DynamicResource Localization.Strategy.Martingale.WinsInARowChangeChance}" />
-                            <NumericUpDown Value="{Binding Strategy.ChangeChanceWinTo}" Grid.Column="2" Grid.Row="3" Grid.ColumnSpan="2"/>
-
-                            <TextBlock Grid.Column="0" Grid.Row="4" Grid.ColumnSpan="1" VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.MultiplyEvery}" />
-                            <NumericUpDown Value="{Binding Strategy.StretchWin}" Grid.Column="1" Grid.Row="4" Grid.ColumnSpan="2"/>
-                            <TextBlock Grid.Column="3" Grid.Row="4" Grid.ColumnSpan="1" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Wins}" />
-
-                            <TextBlock Grid.Column="0" Grid.Row="5" Grid.ColumnSpan="3" VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.ResetFirstWin}" />
-                            <CheckBox IsChecked="{Binding Strategy.EnableFirstResetWin}" Grid.Column="3" Grid.Row="5" />
-                        </Grid>
+                        </controls:SettingsSection>
+                        <StackPanel Spacing="8" Margin="4,4,4,0">
+                            <StackPanel Spacing="3">
+                                <Grid Classes="form" ColumnDefinitions="Auto,80,*">
+                                    <CheckBox x:Name="ChangeWinStreakOn" IsChecked="{Binding Strategy.EnableChangeWinStreak}" Content="{DynamicResource Localization.Strategy.Martingale.After}"/>
+                                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #ChangeWinStreakOn.IsChecked}" Value="{Binding Strategy.ChangeWinStreak}" Minimum="1" FormatString="n0"/>
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource Localization.Strategy.Martingale.WinsInARow}"/>
+                                </Grid>
+                                <Grid Classes="form" ColumnDefinitions="Auto,*" Margin="24,0,0,0">
+                                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.ChangeBetTo}"/>
+                                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #ChangeWinStreakOn.IsChecked}" Value="{Binding Strategy.ChangeWinStreakTo}" Minimum="0" FormatString="n8"/>
+                                </Grid>
+                            </StackPanel>
+                            <StackPanel Spacing="3">
+                                <Grid Classes="form" ColumnDefinitions="Auto,80,*">
+                                    <CheckBox x:Name="ChangeChanceWinOn" IsChecked="{Binding Strategy.EnableChangeChanceWin}" Content="{DynamicResource Localization.Strategy.Martingale.After}"/>
+                                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #ChangeChanceWinOn.IsChecked}" Value="{Binding Strategy.ChangeChanceWinStreak}" Minimum="1" FormatString="n0"/>
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource Localization.Strategy.Martingale.WinsInARow}"/>
+                                </Grid>
+                                <Grid Classes="form" ColumnDefinitions="Auto,*" Margin="24,0,0,0">
+                                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.ChangeChanceTo}"/>
+                                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #ChangeChanceWinOn.IsChecked}" Value="{Binding Strategy.ChangeChanceWinTo}" Minimum="0" FormatString="0.####"/>
+                                </Grid>
+                            </StackPanel>
+                            <Grid Classes="form" ColumnDefinitions="Auto,80,*">
+                                <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.MultiplyEvery}"/>
+                                <NumericUpDown Grid.Column="1" Value="{Binding Strategy.StretchWin}" FormatString="n0"/>
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource Localization.Common.Wins}"/>
+                            </Grid>
+                            <CheckBox IsChecked="{Binding Strategy.EnableFirstResetWin}" Content="{DynamicResource Localization.Strategy.Martingale.ResetFirstWin}"/>
+                        </StackPanel>
                     </StackPanel>
                 </TabItem>
             </TabControl>

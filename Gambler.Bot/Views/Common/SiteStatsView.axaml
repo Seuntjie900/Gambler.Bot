@@ -13,9 +13,9 @@
              >
     <TabControl>
         <TabItem Header="{Binding TabName}">
-            <Grid>
+            <Grid Classes="stats" VerticalAlignment="Top">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150"/>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition/>
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>

@@ -148,7 +148,7 @@ namespace Gambler.Bot.Views
         {
             // the window shows these itself, but nobody sees that while it is hidden
             if (e.NotificationTrigger.Action == TriggerAction.Popup)
-                ShowMessage(e.NotificationTrigger.ToString() ?? "");
+                ShowMessage(TriggerTexts.Describe(e.NotificationTrigger));
         }
 
         /// <summary>Shows a message on the screen while the window is hidden. The bot calls this from its own thread.</summary>

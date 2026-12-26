@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Gambler.Bot.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="450"
@@ -8,65 +9,47 @@
              x:DataType="vm:FibonacciViewModel"
              xmlns:system="using:System"
              xmlns:twistVM="using:Gambler.Bot.ViewModels.Games.Twist">
+    <ScrollViewer>
     <StackPanel Orientation="Vertical">
         <!-- the ViewLocator picks the view of the game's panel -->
         <ContentControl Content="{Binding PlaceBetVM}"/>
-        <Expander Margin="2"  Header="{DynamicResource Localization.Common.Reset.OnLoss}" IsExpanded="True" >
-            <Expander.HeaderTemplate>
-                <DataTemplate x:DataType="system:String" >
-                    <Grid>
-                        <TextBlock Text="{Binding}" HorizontalAlignment="Center"/>
-                    </Grid>
-                </DataTemplate>
-            </Expander.HeaderTemplate>
-            <StackPanel>
-
-                <StackPanel Orientation="Horizontal">
-                    <RadioButton GroupName="rdbOnLoss" IsChecked="{Binding Strategy.EnableFiboLossIncrement}" Content="{DynamicResource Localization.Strategy.Fibonacci.Increment}"></RadioButton>
-                    <NumericUpDown Value="{Binding Strategy.FiboLossIncrement}" Margin="5,0" MinWidth="200" />
-                    <TextBlock VerticalAlignment="Center">steps</TextBlock>
-                </StackPanel>
+        <controls:SettingsSection Title="{DynamicResource Localization.Common.Reset.OnLoss}" IsExpanded="True">
+            <StackPanel Spacing="4">
+                <Grid Classes="form fields" ColumnDefinitions="Auto,*,Auto">
+                    <RadioButton GroupName="rdbOnLoss" x:Name="LossIncrementOn" IsChecked="{Binding Strategy.EnableFiboLossIncrement}" Content="{DynamicResource Localization.Strategy.Fibonacci.Increment}"></RadioButton>
+                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #LossIncrementOn.IsChecked}" Value="{Binding Strategy.FiboLossIncrement}" FormatString="n0"/>
+                    <TextBlock Grid.Column="2" Text="{DynamicResource Localization.Strategy.Fibonacci.Steps}"/>
+                </Grid>
                 <RadioButton GroupName="rdbOnLoss" IsChecked="{Binding Strategy.EnableFiboLossReset}" Content="{DynamicResource Localization.Common.Reset}"></RadioButton>
                 <RadioButton GroupName="rdbOnLoss" IsChecked="{Binding Strategy.EnableFiboLossStop}" Content="{DynamicResource Localization.Common.Stop}"></RadioButton>
 
             </StackPanel>
-        </Expander>
-        <Expander Margin="2"  Header="{DynamicResource Localization.Common.Reset.OnWin}" IsExpanded="True" >
-            <Expander.HeaderTemplate>
-                <DataTemplate x:DataType="system:String" >
-                    <Grid>
-                        <TextBlock Text="{Binding}" HorizontalAlignment="Center"/>
-                    </Grid>
-                </DataTemplate>
-            </Expander.HeaderTemplate>
-            <StackPanel>
-
-                <StackPanel Orientation="Horizontal">
-                    <RadioButton GroupName="rdbOnWin" IsChecked="{Binding Strategy.EnableFiboWinIncrement}" Content="{DynamicResource Localization.Strategy.Fibonacci.Increment}"></RadioButton>
-                    <NumericUpDown Value="{Binding Strategy.FiboWinIncrement}" Margin="5,0" MinWidth="200" />
-                    <TextBlock VerticalAlignment="Center">steps</TextBlock>
-                </StackPanel>
+        </controls:SettingsSection>
+        <controls:SettingsSection Title="{DynamicResource Localization.Common.Reset.OnWin}" IsExpanded="True">
+            <StackPanel Spacing="4">
+                <Grid Classes="form fields" ColumnDefinitions="Auto,*,Auto">
+                    <RadioButton GroupName="rdbOnWin" x:Name="WinIncrementOn" IsChecked="{Binding Strategy.EnableFiboWinIncrement}" Content="{DynamicResource Localization.Strategy.Fibonacci.Increment}"></RadioButton>
+                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #WinIncrementOn.IsChecked}" Value="{Binding Strategy.FiboWinIncrement}" FormatString="n0"/>
+                    <TextBlock Grid.Column="2" Text="{DynamicResource Localization.Strategy.Fibonacci.Steps}"/>
+                </Grid>
                 <RadioButton GroupName="rdbOnWin" IsChecked="{Binding Strategy.EnableFiboWinReset}" Content="{DynamicResource Localization.Common.Reset}"></RadioButton>
                 <RadioButton GroupName="rdbOnWin" IsChecked="{Binding Strategy.EnableFiboWinStop}" Content="{DynamicResource Localization.Common.Stop}"></RadioButton>
 
             </StackPanel>
 
-        </Expander>
-        <Expander Margin="2"  Header="{DynamicResource Localization.Strategy.Fibonacci.MaxLevel}" IsExpanded="True" >
-            <Expander.HeaderTemplate>
-                <DataTemplate x:DataType="system:String" >
-                    <Grid>
-                        <TextBlock Text="{Binding}" HorizontalAlignment="Center"/>
-                    </Grid>
-                </DataTemplate>
-            </Expander.HeaderTemplate>
-            <StackPanel>
-                <NumericUpDown Value="{Binding Strategy.FiboLeve}" Margin="5,0" MinWidth="200" />
-                <RadioButton IsChecked="{Binding Strategy.EnableFiboLevelReset}" Content="{DynamicResource Localization.Common.Reset}"></RadioButton>
-                <RadioButton IsChecked="{Binding Strategy.EnableFiboLevelStop}" Content="{DynamicResource Localization.Common.Stop}"></RadioButton>
+        </controls:SettingsSection>
+        <controls:SettingsSection Title="{DynamicResource Localization.Strategy.Fibonacci.MaxLevel}" IsExpanded="True">
+            <StackPanel Spacing="4">
+                <Grid Classes="form fields" ColumnDefinitions="Auto,*">
+                    <CheckBox x:Name="LevelOn" IsChecked="{Binding Strategy.EnableFiboLevel}" Content="{DynamicResource Localization.Strategy.Fibonacci.MaxLevel}"/>
+                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #LevelOn.IsChecked}" Value="{Binding Strategy.FiboLeve}" Minimum="1" FormatString="n0"/>
+                </Grid>
+                <RadioButton GroupName="rdbLevel" IsEnabled="{Binding #LevelOn.IsChecked}" IsChecked="{Binding Strategy.EnableFiboLevelReset}" Content="{DynamicResource Localization.Common.Reset}"></RadioButton>
+                <RadioButton GroupName="rdbLevel" IsEnabled="{Binding #LevelOn.IsChecked}" IsChecked="{Binding Strategy.EnableFiboLevelStop}" Content="{DynamicResource Localization.Common.Stop}"></RadioButton>
 
             </StackPanel>
 
-        </Expander>
+        </controls:SettingsSection>
     </StackPanel>
+    </ScrollViewer>
 </UserControl>

@@ -1,4 +1,5 @@
-﻿using Gambler.Bot.Common.Helpers;
+﻿using Gambler.Bot.Classes;
+using Gambler.Bot.Common.Helpers;
 using Gambler.Bot.Core.Helpers;
 using Gambler.Bot.Core.Sites.Classes;
 using ReactiveUI;
@@ -35,7 +36,7 @@ namespace Gambler.Bot.ViewModels.Common
 
 		public string TabName
 		{
-			get { return $"Site: {SiteName}"; }
+			get { return Loc.Text("Common.SiteTab", SiteName); }
 		}
 
 

@@ -19,17 +19,22 @@
     </UserControl.Resources>
     <UserControl.Styles>
         <Style Selector="DataGridRow">
-            <Setter Property="Background" Value="{Binding  Converter={StaticResource RowConverter}}" />
+            <Setter Property="Background">
+              <MultiBinding Converter="{StaticResource RowConverter}">
+                <Binding/>
+                <Binding Path="ActualThemeVariant" RelativeSource="{RelativeSource Self}"/>
+              </MultiBinding>
+            </Setter>
         </Style>
     </UserControl.Styles>
     <DataGrid ItemsSource="{Binding Bets}" IsReadOnly="True" CanUserResizeColumns="True" >
         <DataGrid.Columns>
             <DataGridTextColumn Binding="{Binding BetID}" Header="{DynamicResource Localization.Game.BetId}"/>
             <DataGridTextColumn Binding="{Binding DateValue}" Header="{DynamicResource Localization.Game.Time}"/>
-            <DataGridTextColumn Binding="{Binding TotalAmount}" Header="{DynamicResource Localization.Game.Amount}"/>
+            <DataGridTextColumn Binding="{Binding TotalAmount, StringFormat={}{0:0.00000000}}" Header="{DynamicResource Localization.Game.Amount}"/>
           <DataGridTextColumn Binding="{Binding Currency}" Header="{DynamicResource Localization.Common.Currency}"/>
             <DataGridCheckBoxColumn Binding="{Binding High}" Header="{DynamicResource Localization.Games.Dice.High}"/>
-            <DataGridTextColumn Binding="{Binding Chance, StringFormat=#0.00}" Header="{DynamicResource Localization.Games.Dice.Chance}"/>
+            <DataGridTextColumn Binding="{Binding Chance, StringFormat={}{0:0.00##}}" Header="{DynamicResource Localization.Games.Dice.Chance}"/>
             <DataGridTextColumn Binding="{Binding CardName}" Header="{DynamicResource Localization.Games.HiLo.Card}"/>
             <DataGridTemplateColumn Header="{DynamicResource Localization.Games.Limbo.Result}"  >
                 <DataTemplate >
@@ -46,7 +51,7 @@
                     </Grid>
                 </DataTemplate>
             </DataGridTemplateColumn>
-            <DataGridTextColumn Binding="{Binding Profit}" Header="{DynamicResource Localization.Common.Profit}"/>
+            <DataGridTextColumn Binding="{Binding Profit, StringFormat={}{0:0.00000000}}" Header="{DynamicResource Localization.Common.Profit}"/>
             <DataGridTextColumn Binding="{Binding Nonce}" Header="{DynamicResource Localization.Common.RollVerify.Nonce}"/>
         </DataGrid.Columns>
 

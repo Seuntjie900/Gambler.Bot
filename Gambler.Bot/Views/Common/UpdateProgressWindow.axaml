@@ -4,7 +4,7 @@
         x:Class="Gambler.Bot.Views.Common.UpdateProgressWindow"
         x:DataType="vm:UpdateProgressViewModel"
         Icon="/Assets/Images/logo3.png"
-        Title="Updating Gambler.Bot"
+        Title="{DynamicResource Localization.Update.Title}"
         Width="420"
         SizeToContent="Height"
         CanResize="False"

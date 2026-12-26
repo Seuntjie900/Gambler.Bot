@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Gambler.Bot.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="450"
@@ -9,9 +10,22 @@
              xmlns:system="using:System"
              xmlns:i="https://github.com/projektanker/icons.avalonia"
              >
-    <Grid ColumnDefinitions="*,*">
-        <StackPanel Margin="5" Grid.Column="0">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+    <ScrollViewer>
+      <StackPanel>
+        <StackPanel Margin="5" Orientation="Vertical" Spacing="6">
+            <!-- the ViewLocator picks the view of the game's panel -->
+            <ContentControl Content="{Binding PlaceBetVM}"/>
+            <CheckBox IsChecked="{Binding Strategy.chkReverseLab}" Content="{DynamicResource Localization.Strategy.Labouchere.Reverse}"/>
+            <controls:SettingsSection Title="{DynamicResource Localization.Strategy.Labouchere.General}" IsExpanded="True">
+                <StackPanel Spacing="4">
+                    <RadioButton IsChecked="{Binding Strategy.rdbLabStop}" Content="{DynamicResource Localization.Common.Stop}"/>
+                    <RadioButton IsChecked="{Binding Strategy.rdbLabReset}" Content="{DynamicResource Localization.Common.Reset}"/>
+
+                </StackPanel>
+            </controls:SettingsSection>
+        </StackPanel>
+        <StackPanel Margin="5">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4" Margin="0,0,0,4">
                 <Button HorizontalAlignment="Left" Command="{Binding AddCommand}">
                     <StackPanel Orientation="Horizontal">
                         <i:Icon Classes="btnIcon" Value="mdi-plus" />
@@ -31,16 +45,17 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
-            <DataGrid SelectedIndex="{Binding SelectedIndex}" IsReadOnly="False" MinHeight="400" ItemsSource="{Binding BetList}"  VerticalAlignment="Stretch" >
+            <TextBlock Classes="hint" TextAlignment="Center" Margin="4" IsVisible="{Binding !BetList.Count}" Text="{DynamicResource Localization.Strategy.EmptyList}"/>
+            <DataGrid SelectedIndex="{Binding SelectedIndex}" IsReadOnly="False" MinHeight="150" MaxHeight="400" ItemsSource="{Binding BetList}"  VerticalAlignment="Stretch" >
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="{DynamicResource Localization.Game.Amount}" IsReadOnly="False" Binding="{Binding Item}"/>
                     <DataGridTemplateColumn>
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate DataType="system:Decimal">
                                 <StackPanel Orientation="Horizontal">
-                                    <Button i:Attached.Icon="mdi-delete"  Command="{Binding $parent[DataGrid].((vm:LabouchereViewModel)DataContext).RemoveCommand}" />
-                                    <Button i:Attached.Icon="mdi-arrow-up-bold"  Command="{Binding $parent[DataGrid].((vm:LabouchereViewModel)DataContext).MoveUpCommand}"/>
-                                    <Button i:Attached.Icon="mdi-arrow-down-bold" Command="{Binding $parent[DataGrid].((vm:LabouchereViewModel)DataContext).MoveDownCommand}"/>
+                                    <Button i:Attached.Icon="mdi-delete"  Command="{Binding $parent[DataGrid].((vm:LabouchereViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" ToolTip.Tip="{DynamicResource Localization.Common.Triggers.Remove}" />
+                                    <Button i:Attached.Icon="mdi-arrow-up-bold"  Command="{Binding $parent[DataGrid].((vm:LabouchereViewModel)DataContext).MoveUpCommand}" CommandParameter="{Binding}" ToolTip.Tip="{DynamicResource Localization.Common.MoveUp}"/>
+                                    <Button i:Attached.Icon="mdi-arrow-down-bold" Command="{Binding $parent[DataGrid].((vm:LabouchereViewModel)DataContext).MoveDownCommand}" CommandParameter="{Binding}" ToolTip.Tip="{DynamicResource Localization.Common.MoveDown}"/>
                                 </StackPanel>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
@@ -49,24 +64,6 @@
                 </DataGrid.Columns>
             </DataGrid>
         </StackPanel>
-        <StackPanel Margin="5" Grid.Column="1" Orientation="Vertical">
-            <!-- the ViewLocator picks the view of the game's panel -->
-            <ContentControl Content="{Binding PlaceBetVM}"/>
-            <CheckBox IsChecked="{Binding Strategy.chkReverseLab}" Content="{DynamicResource Localization.Strategy.Labouchere.Reverse}"/>
-            <Expander Margin="2"  Header="{DynamicResource Localization.Strategy.Labouchere.General}" IsExpanded="True" >
-                <Expander.HeaderTemplate>
-                    <DataTemplate x:DataType="system:String" >
-                        <Grid>
-                            <TextBlock Text="{Binding}" HorizontalAlignment="Center"/>
-                        </Grid>
-                    </DataTemplate>
-                </Expander.HeaderTemplate>
-                <StackPanel>
-                    <RadioButton IsChecked="{Binding Strategy.rdbLabStop}" Content="{DynamicResource Localization.Common.Stop}"/>
-                    <RadioButton IsChecked="{Binding Strategy.rdbLabReset}" Content="{DynamicResource Localization.Common.Reset}"/>
-
-                </StackPanel>
-            </Expander>
-        </StackPanel>
-    </Grid>
+      </StackPanel>
+    </ScrollViewer>
 </UserControl>

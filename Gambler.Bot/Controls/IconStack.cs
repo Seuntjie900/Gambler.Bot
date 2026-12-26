@@ -16,7 +16,7 @@ namespace Gambler.Bot.Controls
         IImage? Icon { get; }
     }
 
-    /// <summary>A row of overlapping round icons. What does not fit goes behind a "+5" button.</summary>
+    /// <summary>A row of overlapping round icons. What does not fit goes behind a "+5" button, which lists all of them.</summary>
     public class IconStack : Panel
     {
         public static readonly StyledProperty<IReadOnlyList<INamedIcon>?> ItemsProperty =
@@ -26,11 +26,13 @@ namespace Gambler.Bot.Controls
         public static readonly StyledProperty<IBrush?> RingBrushProperty =
             AvaloniaProperty.Register<IconStack, IBrush?>(nameof(RingBrush));
 
-        const double Size = 48;
+        const double Size = 28;
+        // room for "+162"
+        const double MoreWidth = Size * 1.5;
         const double Step = Size * 0.7;
 
         static readonly IBrush[] LetterColours =
-            { Brushes.SteelBlue, Brushes.SeaGreen, Brushes.IndianRed, Brushes.DarkOrange, Brushes.SlateBlue, Brushes.Teal };
+            { Brushes.SteelBlue, Brushes.SeaGreen, Brushes.IndianRed, new SolidColorBrush(Color.FromRgb(0xB8, 0x50, 0x0F)), Brushes.SlateBlue, Brushes.Teal };
 
         Button? more;
         int shown;
@@ -60,14 +62,16 @@ namespace Gambler.Bot.Controls
                 Children.Add(CreateIcon(item));
             more = new Button
             {
-                Width = Size,
+                Width = MoreWidth,
                 Height = Size,
+                MinHeight = 0,
+                FontSize = 11,
                 Padding = new Thickness(0),
                 CornerRadius = new CornerRadius(Size / 2),
                 HorizontalContentAlignment = HorizontalAlignment.Center,
                 VerticalContentAlignment = VerticalAlignment.Center,
             };
-            more.Click += (_, _) => ShowRest();
+            more.Click += (_, _) => ShowAll();
             Children.Add(more);
         }
 
@@ -83,7 +87,11 @@ namespace Gambler.Bot.Controls
                 [!Border.BorderBrushProperty] = this[!RingBrushProperty],
             };
             if (item.Icon != null)
+            {
                 icon.Child = new Image { Source = item.Icon };
+                // icons with see-through parts would show the one they overlap
+                icon[!Border.BackgroundProperty] = this[!RingBrushProperty];
+            }
             else
             {
                 string letter = item.Name.Length > 0 ? item.Name[..1].ToUpperInvariant() : "?";
@@ -92,7 +100,7 @@ namespace Gambler.Bot.Controls
                 {
                     Text = letter,
                     Foreground = Brushes.White,
-                    FontSize = 20,
+                    FontSize = 13,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center,
                 };
@@ -101,12 +109,22 @@ namespace Gambler.Bot.Controls
             return icon;
         }
 
-        void ShowRest()
+        void ShowAll()
         {
-            var rest = new WrapPanel { MaxWidth = Size * 8 };
-            foreach (var item in Items!.Skip(shown))
-                rest.Children.Add(CreateIcon(item));
-            var flyout = new Flyout { Content = new ScrollViewer { Content = rest, MaxHeight = 400 } };
+            // all of them, with their names: a letter for an icon doesn't say much
+            var all = new WrapPanel { Width = 360, ItemWidth = 90, LineSpacing = 4 };
+            foreach (var item in Items!)
+                all.Children.Add(new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 6,
+                    Children =
+                    {
+                        CreateIcon(item),
+                        new TextBlock { Text = item.Name.ToUpperInvariant(), MaxWidth = 52, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center },
+                    },
+                });
+            var flyout = new Flyout { Content = new ScrollViewer { Content = all, MaxHeight = 400 } };
             flyout.ShowAt(more!);
         }
 
@@ -118,18 +136,17 @@ namespace Gambler.Bot.Controls
             int fits = double.IsInfinity(availableSize.Width)
                 ? int.MaxValue
                 : Math.Max(1, 1 + (int)((availableSize.Width - Size) / Step));
-            // the button takes one of the places in the row
-            shown = count <= Math.Min(fits, MaxCount) ? count : Math.Max(0, Math.Min(fits - 1, MaxCount));
+            int fitWithButton = double.IsInfinity(availableSize.Width) ? int.MaxValue : Math.Max(0, (int)((availableSize.Width - MoreWidth) / Step));
+            shown = count <= Math.Min(fits, MaxCount) ? count : Math.Min(fitWithButton, MaxCount);
             if (more != null)
                 more.Content = "+" + (count - shown);
             // really hidden, so the keyboard and screen readers skip them too
             for (int i = 0; i < Children.Count; i++)
             {
                 Children[i].IsVisible = Children[i] == more ? shown < count : i < shown;
-                Children[i].Measure(new Size(Size, Size));
+                Children[i].Measure(new Size(Children[i] == more ? MoreWidth : Size, Size));
             }
-            int places = shown < count ? shown + 1 : shown;
-            return new Size(Size + (places - 1) * Step, Size);
+            return new Size(shown < count ? shown * Step + MoreWidth : Size + (shown - 1) * Step, Size);
         }
 
         protected override Size ArrangeOverride(Size finalSize)
@@ -138,7 +155,7 @@ namespace Gambler.Bot.Controls
             for (int i = 0; i < Children.Count; i++)
             {
                 int place = Children[i] == more ? shown : i;
-                Children[i].Arrange(new Rect(place * Step, y, Size, Size));
+                Children[i].Arrange(new Rect(place * Step, y, Children[i] == more ? MoreWidth : Size, Size));
             }
             return finalSize;
         }

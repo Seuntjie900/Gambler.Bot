@@ -14,15 +14,16 @@
               xmlns:img="https://github.com/projektanker/icons.avalonia"
               >
 
-    <Grid>
+    <!-- wide enough for the tabs and the button beside them, in every language -->
+    <Grid MinWidth="320">
         <TabControl>
             <TabItem Header="{DynamicResource Localization.Common.SessionStats.Basic}">
-                <Grid VerticalAlignment="Top">
+                <Grid Classes="stats" VerticalAlignment="Top">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="2*"/>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="2*"/>
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
                         <RowDefinition/>
@@ -48,10 +49,10 @@
                     <TextBlock Grid.Column="0" Grid.Row="5" Text="{DynamicResource Localization.Common.SessionStats.ProfitHour}" />
                     <TextBlock Grid.Column="2" Grid.Row="5" Text="{DynamicResource Localization.Common.SessionStats.AvgProfitBet}" />
                     <TextBlock Grid.Column="0" Grid.Row="6" Text="{DynamicResource Localization.Common.SessionStats.ProfitDay}" />
-                    <TextBlock Grid.Column="2" Grid.Row="6" Text="{DynamicResource Localization.Common.SessionStats.Luck}" />
+                    <TextBlock Grid.Column="2" Grid.Row="6" Text="{DynamicResource Localization.Common.SessionStats.Luck}" ToolTip.Tip="{DynamicResource Localization.Common.SessionStats.Luck.Tip}" />
                     <SelectableTextBlock Grid.Column="1" Grid.Row="0" >
                         <i:Interaction.Behaviors>
-                            <behaviours:NumberFormatBehaviour Mask="d\,hh\:mm\:ss"  Text="{Binding Stats.RunningTimeSpan , Mode=OneWay}" />
+                            <behaviours:NumberFormatBehaviour Mask="hh\:mm\:ss"  Text="{Binding Stats.RunningTimeSpan , Mode=OneWay}" />
                         </i:Interaction.Behaviors>
                     </SelectableTextBlock>
                     <controls:ColourChangeSelTextBlock Classes="theme-text-body danger" x:Name="lblProfit" Grid.Column="1" Grid.Row="1"  >
@@ -172,17 +173,17 @@
                             </ia:DataTriggerBehavior>
                         </i:Interaction.Behaviors>
                     </controls:ColourChangeSelTextBlock>
-                    <controls:ColourChangeSelTextBlock Grid.Column="3" Grid.Row="6" >
+                    <controls:ColourChangeSelTextBlock Grid.Column="3" Grid.Row="6" IsVisible="{Binding Stats.HasLuck}">
                         <i:Interaction.Behaviors>
-                            <behaviours:NumberFormatBehaviour Mask="n5" Text="{Binding Stats.Luck, Mode=OneWay}" />
+                            <behaviours:NumberFormatBehaviour Mask="0.00'%'" Text="{Binding Stats.Luck, Mode=OneWay}" />
                             <ia:DataTriggerBehavior Binding="{Binding Stats.Luck}"
                                                     ComparisonCondition="GreaterThanOrEqual"
-                                                    Value="0">
+                                                    Value="100">
                                 <ia:ChangePropertyAction PropertyName="SetClasses" Value="theme-text-body success"/>
                             </ia:DataTriggerBehavior>
                             <ia:DataTriggerBehavior Binding="{Binding Stats.Luck}"
                                                     ComparisonCondition="LessThan"
-                                                    Value="0">
+                                                    Value="100">
                                 <ia:ChangePropertyAction PropertyName="SetClasses" Value="theme-text-body danger" />
                             </ia:DataTriggerBehavior>
                         </i:Interaction.Behaviors>
@@ -190,12 +191,12 @@
                 </Grid>
             </TabItem>
             <TabItem Header="{DynamicResource Localization.Common.SessionStats.More}">
-                <Grid>
+                <Grid Classes="stats" VerticalAlignment="Top">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="2*"/>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="2*"/>
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
                         <RowDefinition/>
@@ -209,12 +210,12 @@
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Column="0" Grid.Row="0" Text="{DynamicResource Localization.Common.SessionStats.AvgStreak}" />
                     <TextBlock Grid.Column="0" Grid.Row="1" Text="{DynamicResource Localization.Common.SessionStats.AvgWinStreak}" />
-                    <TextBlock Grid.Column="2" Grid.Row="1" Text="{DynamicResource Localization.Common.SessionStats.AvgLosestreak}" />
+                    <TextBlock Grid.Column="2" Grid.Row="1" Text="{DynamicResource Localization.Common.SessionStats.AvgLoseStreak}" />
                     <TextBlock Grid.Column="0" Grid.Row="2" Text="{DynamicResource Localization.Common.SessionStats.BestStreaks}" />
                     <TextBlock Grid.Column="2" Grid.Row="2" Text="{DynamicResource Localization.Common.SessionStats.WorstStreaks}" />
                     <TextBlock Grid.Column="0" Grid.Row="5" Text="{DynamicResource Localization.Common.SessionStats.LargestBet}" />
                     <TextBlock Grid.Column="0" Grid.Row="6" Text="{DynamicResource Localization.Common.SessionStats.LargestWin}" />
-                    <TextBlock Grid.Column="2" Grid.Row="6" Text="{DynamicResource Localization.Common.SessionStats.largestLoss}" />
+                    <TextBlock Grid.Column="2" Grid.Row="6" Text="{DynamicResource Localization.Common.SessionStats.LargestLoss}" />
                     <controls:ColourChangeSelTextBlock Grid.Column="1" Grid.Row="0"  >
                         <i:Interaction.Behaviors>
                             <behaviours:NumberFormatBehaviour Mask="n5"  Text="{Binding Stats.AvgStreak, Mode=OneWay}"/>
@@ -311,10 +312,10 @@
             </TabItem>
 
         </TabControl>
-        <Button HorizontalAlignment="Right" VerticalAlignment="Bottom" Command="{Binding ResetStatsCommand}">
+        <Button Classes="theme-subtle" HorizontalAlignment="Right" VerticalAlignment="Top" Command="{Binding ResetStatsCommand}" IsVisible="{Binding CanReset}">
             <StackPanel Orientation="Horizontal">
                 <img:Icon Classes="btnIcon" Value="mdi-restore" />
-                <TextBlock>Reset Stats</TextBlock>
+                <TextBlock Text="{DynamicResource Localization.Common.SessionStats.ResetStats}"/>
             </StackPanel>
         </Button>
     </Grid>

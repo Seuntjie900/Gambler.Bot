@@ -108,27 +108,19 @@ namespace Gambler.Bot.ViewModels.Games.Dice
 
         void DoubleAmount()
         {
-            Amount = Amount * 2;
-            if (Amount< 0.00000001m )
-            {
-                amount = 0.00000001m;
-            }
+            Amount = Math.Max(Amount * 2, 0.00000001m);
         }
 
         void HalveAmount()
         {
-            Amount = Amount / 2;
-            if (Amount < 0.00000001m )
-            {
-                amount = 0;
-            }
+            Amount = Amount / 2 < 0.00000001m ? 0 : Amount / 2;
         }
 
         void DoubleChance()
         {
             if (Chance < 50)
                 Chance *= 2m;
-            else Chance += 100m - (Chance/2m);
+            else Chance += (100m - Chance) / 2m; // halfway to certain: twice as much would be over 100
         }
         void HalveChance()
         { 
@@ -136,7 +128,7 @@ namespace Gambler.Bot.ViewModels.Games.Dice
         }
         void HalvePayout()
         {
-            Payout /= 2m;
+            Payout = Math.Max(Payout / 2m, 1.01m);
         }
         void DoublePayout()
         {

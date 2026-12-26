@@ -24,7 +24,7 @@ namespace Gambler.Bot.Strategies.Strategies
         public decimal AlembertIncrementWin { get; set; } = 0.00000100m;
         public bool High { get; set ; }
         public decimal Amount { get ; set ; }
-        public decimal Chance { get ; set; }
+        public decimal Chance { get ; set; } = 49.5m;
         public decimal StartChance { get; set; }
 
         public DAlembert(ILogger logger):base(logger)

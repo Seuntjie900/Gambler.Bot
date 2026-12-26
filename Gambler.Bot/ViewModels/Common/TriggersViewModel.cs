@@ -1,12 +1,12 @@
-﻿using Gambler.Bot.Common.Helpers;
-using Gambler.Bot.Core.Helpers;
-using Gambler.Bot.Core.Sites.Classes;
+﻿using Gambler.Bot.Classes;
+using Gambler.Bot.Common.Helpers;
 using Gambler.Bot.Strategies.Helpers;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Windows.Input;
 
@@ -14,256 +14,186 @@ namespace Gambler.Bot.ViewModels.Common
 {
     public class TriggersViewModel : ViewModelBase
     {
-        public bool IsNumber(Type value)
+        /// <summary>The stats people use most, shown first.</summary>
+        static readonly string[] FirstStats =
         {
-            value = Nullable.GetUnderlyingType(value) ?? value;
-            return value == typeof(sbyte  )
-                || value == typeof(byte   )
-                || value == typeof(short  )
-                || value == typeof(ushort )
-                || value == typeof(int    )
-                || value == typeof(uint   )
-                || value == typeof(long   )
-                || value == typeof(ulong  )
-                || value == typeof(Int128 )
-                || value == typeof(UInt128)
-                || value == typeof(nint   )
-                || value == typeof(nuint  )
-                || value == typeof(Half   )
-                || value == typeof(float  )
-                || value == typeof(double )
-                || value == typeof(decimal);
-        }
+            "SessionStats.Profit", "SiteStats.Balance", "SessionStats.Bets", "SessionStats.Wins", "SessionStats.Losses",
+            "SessionStats.WinStreak", "SessionStats.LossStreak", "SessionStats.CurrentProfit", "SessionStats.Wagered",
+            "SessionStats.ProfitSinceLastReset", "SessionStats.MaxProfit", "SessionStats.MinProfit",
+        };
+
+        /// <summary>Numbers that mean nothing to a user: ids, the bot's own bookkeeping.</summary>
+        static readonly string[] HiddenStats =
+        {
+            "SessionStats.SessionStatsId", "SessionStats.laststreakwin", "SessionStats.laststreaklose", "SessionStats.winsAtLastReset",
+        };
+
+        static readonly IReadOnlyList<string> UsableStats = typeof(SessionStats).GetProperties().Concat(typeof(SiteStats).GetProperties())
+            .Where(p => (Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType) is var type && (type == typeof(long) || type == typeof(int) || type == typeof(decimal)))
+            .Select(p => $"{p.DeclaringType!.Name}.{p.Name}")
+            .Except(HiddenStats)
+            .OrderBy(name => Array.IndexOf(FirstStats, name) is var i and >= 0 ? i : int.MaxValue)
+            .ThenBy(name => name)
+            .ToList();
 
         public TriggersViewModel(ILogger logger) : base(logger)
         {
-            RemoveCommand = ReactiveCommand.Create(Remove);
+            RemoveCommand = ReactiveCommand.Create<Trigger>(Remove);
             AddCommand = ReactiveCommand.Create(Add);
-            LoadedCommand = ReactiveCommand.Create(Load);
-
         }
-        ICommand LoadedCommand { get; }
-        public void Load()
+
+        /// <summary>Whether these are the app's notifications, instead of the triggers of the bet settings.</summary>
+        public bool Notifications { get; set; }
+
+        public IReadOnlyList<string> Properties { get; private set; } = UsableStats;
+        public IReadOnlyList<TriggerComparison> Comparisons { get; } = new[]
         {
-            
-            List<string> newproperties = new List<string>();
-            var props = typeof(Gambler.Bot.Strategies.Helpers.SessionStats).GetProperties().ToList();
-            props.AddRange(typeof(SiteStats).GetProperties());
-            foreach (System.Reflection.PropertyInfo x in props)
-            {
-                if (IsNumber(x.PropertyType))
-                {
-                    newproperties.Add($"{x.DeclaringType.Name}.{x.Name}");
-                }
-            }
-            newproperties.Sort();
-            Properties = newproperties;
-            foreach (TriggerComparison x in Enum.GetValues(typeof(TriggerComparison)))
-            {
-                Comparisons.Add(x);
-            }
-            foreach (CompareAgainst x in Enum.GetValues(typeof(CompareAgainst)))
-            {
-                Againsts.Add(x);
-            }
-            if (Notifications)
-            {
-                Actions.Add(TriggerAction.Popup);
-                Actions.Add(TriggerAction.Email);
-                Actions.Add(TriggerAction.Alarm);
-                Actions.Add(TriggerAction.Chime);
-            }
-            else
-            {
-                Actions.Add(TriggerAction.Stop);
-                Actions.Add(TriggerAction.Reset);
-                Actions.Add(TriggerAction.Withdraw);
-                Actions.Add(TriggerAction.Tip);
-                Actions.Add(TriggerAction.Invest);
-                Actions.Add(TriggerAction.Bank);
-                Actions.Add(TriggerAction.ResetSeed);
-                Actions.Add(TriggerAction.Switch);
-            }
+            TriggerComparison.LargerOrEqualTo, TriggerComparison.SmallerOrEqualTo, TriggerComparison.LargerThan,
+            TriggerComparison.SmallerThan, TriggerComparison.Equals, TriggerComparison.Modulus,
+        };
+        public IReadOnlyList<CompareAgainst> Againsts { get; } = Enum.GetValues<CompareAgainst>();
+        public IReadOnlyList<TriggerAction> Actions => Notifications ? TriggerTexts.NotificationActions : TriggerTexts.BetActions;
+
+        private ObservableCollection<Trigger>? triggers;
+
+        public ObservableCollection<Trigger>? Triggers
+        {
+            get { return triggers; }
+            protected set { triggers = value; this.RaisePropertyChanged(); }
         }
 
-        private Trigger  selectedTrigger;
+        public void SetTriggers(ObservableCollection<Trigger>? triggers)
+        {
+            SelectedTrigger = null;
+            // hidden stats that are in use anyway can still be seen
+            Properties = UsableStats.Concat((triggers ?? new()).SelectMany(t => new[] { t.TriggerProperty, t.Target, t.ValueProperty }).Where(TriggerTexts.IsStat))
+                .Distinct().ToList();
+            this.RaisePropertyChanged(nameof(Properties));
+            Triggers = triggers;
+        }
 
-        public Trigger SelectedTrigger
+        private Trigger? selectedTrigger;
+
+        public Trigger? SelectedTrigger
         {
             get { return selectedTrigger; }
             set
             {
+                if (selectedTrigger == value)
+                    return;
                 if (selectedTrigger != null)
                     selectedTrigger.PropertyChanged -= SelectedTrigger_PropertyChanged;
-                this.RaiseAndSetIfChanged(ref selectedTrigger, value);
-                this.RaisePropertyChanged(nameof(ShowEditor));
-                this.RaisePropertyChanged(nameof(Target));
-                if (selectedTrigger!=null)
+                selectedTrigger = value;
+                if (selectedTrigger != null)
                     selectedTrigger.PropertyChanged += SelectedTrigger_PropertyChanged;
-                refreshLayout();
-            }
-        }
-
-        private void SelectedTrigger_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(Trigger.TargetType) ||
-                e.PropertyName == nameof(Trigger.ValueType) ||
-                e.PropertyName == nameof(Trigger.Action)
-                )
-            {
-                refreshLayout();
-                
-            }
-        }
-
-        void refreshLayout()
-        {
-            this.RaisePropertyChanged(nameof(ShowTValue));
-            this.RaisePropertyChanged(nameof(ShowTPercentage));
-            this.RaisePropertyChanged(nameof(ShowTPrperty));
-
-            this.RaisePropertyChanged(nameof(ShowVValue));
-            this.RaisePropertyChanged(nameof(ShowVPercentage));
-            this.RaisePropertyChanged(nameof(ShowVPrperty));
-
-            this.RaisePropertyChanged(nameof(ShowAmount));
-            this.RaisePropertyChanged(nameof(ShowDestination));
-        }
-
-        public bool Notifications { get; set; }
-
-        public List<string> Properties { get; set; } = new List<string>();
-
-        public List<TriggerComparison> Comparisons { get; set; } = new List<TriggerComparison>();
-
-        public List<CompareAgainst> Againsts { get; set; } = new List<CompareAgainst>();
-
-        public List<TriggerAction> Actions { get; set; } = new List<TriggerAction>();
-
-        List<TriggerAction> AmountActions
-        {
-            get;
-            set;
-        } = new List<TriggerAction>()
-        {
-            TriggerAction.Bank,
-            TriggerAction.Invest,
-            TriggerAction.Tip,
-            TriggerAction.Withdraw
-        };
-
-        List<TriggerAction> DestinationActions
-        {
-            get;
-            set;
-        } = new List<TriggerAction>() { TriggerAction.Email, TriggerAction.Tip, TriggerAction.Withdraw };
-
-        public decimal Target
-        {
-            get { return getdecimal(SelectedTrigger?.Target); }
-            set 
-            {
-                if (SelectedTrigger != null)
-                {
-                    SelectedTrigger.Target = value.ToString("n8");
-                }
-                this.RaisePropertyChanged(); }
-        }
-
-        decimal getdecimal(string value)
-        {
-            if (value == null)
-                return 0;
-            if(decimal.TryParse(value, out decimal result))
-            {
-                return result;
-            } else
-            {
-                return 0;
-            }
-        }
-
-        private ObservableCollection<Trigger> triggers;
-
-        public ObservableCollection<Trigger> Triggers
-        {
-            get { return triggers; }
-            protected set
-            {
-                triggers = value;
                 this.RaisePropertyChanged();
+                RefreshEditor();
             }
         }
 
-        public void SetTriggers(ObservableCollection<Trigger> triggers)
+        private void SelectedTrigger_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            Load();
-            Triggers = triggers;            
+            if (e.PropertyName == nameof(Trigger.TargetType))
+                FitTarget(SelectedTrigger!);
+            RefreshEditor();
         }
 
-        private bool showEditor;
+        /// <summary>The target is a number or the name of a stat, in the same text: one is of no use as the other.</summary>
+        static void FitTarget(Trigger trigger)
+        {
+            if (trigger.TargetType == CompareAgainst.Value)
+            {
+                if (!decimal.TryParse(trigger.Target, out _))
+                    trigger.Target = "0";
+            }
+            else if (!TriggerTexts.IsStat(trigger.Target))
+                trigger.Target = null!;
+        }
 
-        public bool ShowEditor { get { return SelectedTrigger != null; } }
+        void RefreshEditor()
+        {
+            foreach (var name in new[]
+            {
+                nameof(ShowEditor), nameof(StatName), nameof(TargetNumber), nameof(TargetStat), nameof(SelectedAction), nameof(AmountStat),
+                nameof(ShowTargetNumber), nameof(ShowTargetPercentage), nameof(ShowTargetStat),
+                nameof(ShowAmount), nameof(ShowAmountStat), nameof(ShowAmountPercentage), nameof(ShowAmountNumber), nameof(ShowDestination), nameof(IsIncomplete),
+            })
+                this.RaisePropertyChanged(name);
+        }
 
+        // The lists below can't show everything a trigger may hold, and then report that nothing is chosen. That must not
+        // clear the trigger, so only real choices are passed on.
+
+        /// <summary>The stat the trigger watches.</summary>
+        public string? StatName
+        {
+            get => SelectedTrigger?.TriggerProperty;
+            set { if (SelectedTrigger != null && value != null) SelectedTrigger.TriggerProperty = value; }
+        }
+
+        public string? TargetStat
+        {
+            get => ShowTargetStat ? SelectedTrigger!.Target : null;
+            set { if (ShowTargetStat && value != null) SelectedTrigger!.Target = value; }
+        }
+
+        public decimal? TargetNumber
+        {
+            get => decimal.TryParse(SelectedTrigger?.Target, out decimal number) ? number : 0;
+            set { if (ShowTargetNumber && value != null) SelectedTrigger!.Target = value.Value.ToString("0.########"); }
+        }
+
+        public TriggerAction? SelectedAction
+        {
+            get => SelectedTrigger != null && Actions.Contains(SelectedTrigger.Action) ? SelectedTrigger.Action : null;
+            set { if (SelectedTrigger != null && value != null) SelectedTrigger.Action = value.Value; }
+        }
+
+        public string? AmountStat
+        {
+            get => SelectedTrigger?.ValueProperty;
+            set { if (ShowAmountStat && value != null) SelectedTrigger!.ValueProperty = value; }
+        }
+
+        public bool ShowEditor => SelectedTrigger != null;
+        public bool ShowTargetNumber => SelectedTrigger?.TargetType == CompareAgainst.Value;
+        public bool ShowTargetPercentage => SelectedTrigger?.TargetType == CompareAgainst.Percentage;
+        public bool ShowTargetStat => SelectedTrigger != null && !ShowTargetNumber;
+        public bool ShowAmount => SelectedTrigger != null && TriggerTexts.HasAmount(SelectedTrigger.Action);
+        public bool ShowAmountPercentage => ShowAmount && SelectedTrigger!.ValueType == CompareAgainst.Percentage;
+        public bool ShowAmountStat => ShowAmount && SelectedTrigger!.ValueType != CompareAgainst.Value;
+        public bool ShowAmountNumber => ShowAmount && SelectedTrigger!.ValueType != CompareAgainst.Property;
+        public bool ShowDestination => SelectedTrigger != null && TriggerTexts.HasDestination(SelectedTrigger.Action);
+        /// <summary>Something the selected trigger needs isn't filled in.</summary>
+        public bool IsIncomplete => SelectedTrigger != null && !TriggerTexts.IsComplete(SelectedTrigger, Notifications);
 
         public ICommand RemoveCommand { get; }
 
-        void Remove()
+        void Remove(Trigger trigger)
         {
-            if (SelectedTrigger!=null)
-            {
-                Triggers.Remove(SelectedTrigger);
+            if (Triggers == null || trigger == null)
+                return;
+            if (SelectedTrigger == trigger)
                 SelectedTrigger = null;
-                this.RaisePropertyChanged(nameof(Triggers));
-            }
+            Triggers.Remove(trigger);
         }
 
         public ICommand AddCommand { get; }
 
+        /// <summary>Adds a trigger that is complete, but off until the user has made it what they want.</summary>
         void Add()
-        {   
-            Trigger newTrigger = new Trigger();
-            Triggers.Add(newTrigger);
-            this.RaisePropertyChanged(nameof(Triggers));
-            SelectedTrigger = newTrigger;
-            
-        }
-
-        
-
-        public bool ShowTValue
         {
-            get { return SelectedTrigger?.TargetType == CompareAgainst.Value; }            
-        }
-        public bool ShowTPercentage
-        {
-            get { return SelectedTrigger?.TargetType == CompareAgainst.Percentage; }
-        }
-        public bool ShowTPrperty
-        {
-            get { return SelectedTrigger?.TargetType == CompareAgainst.Property; }
-        }
-
-        public bool ShowVValue
-        {
-            get { return SelectedTrigger?.ValueType == CompareAgainst.Value && ShowAmount; }
-        }
-        public bool ShowVPercentage
-        {
-            get { return SelectedTrigger?.ValueType == CompareAgainst.Percentage && ShowAmount; }
-        }
-        public bool ShowVPrperty
-        {
-            get { return SelectedTrigger?.ValueType == CompareAgainst.Property && ShowAmount; }
-        }
-
-        public bool ShowAmount
-        {
-            get { return AmountActions.Contains(SelectedTrigger?.Action?? TriggerAction.Stop); }
-        }
-        public bool ShowDestination
-        {
-            get { return DestinationActions.Contains(SelectedTrigger?.Action ?? TriggerAction.Stop); }
+            if (Triggers == null)
+                return;
+            var trigger = new Trigger
+            {
+                TriggerProperty = FirstStats[0],
+                Comparison = TriggerComparison.LargerOrEqualTo,
+                Target = "0",
+                Action = Actions[0],
+            };
+            Triggers.Add(trigger);
+            SelectedTrigger = trigger;
         }
     }
 }

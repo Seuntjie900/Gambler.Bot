@@ -516,6 +516,72 @@ namespace Gambler.Bot.Strategies.Tests.Helpers
             Assert.True(result);
         }
 
+        /// <summary>The numbers (from 1) of the bets after which the seed is reset.</summary>
+        static List<int> SeedResets(InternalBetSettings sut, SessionStats stats, params double[] profits)
+        {
+            var resets = new List<int>();
+            for (int i = 0; i < profits.Length; i++)
+            {
+                var bet = new DiceBet { TotalAmount = 1m, Profit = (decimal)profits[i], IsWin = profits[i] > 0 };
+                stats.UpdateStats(bet, bet.IsWin, trackBettingSpeed: false);
+                if (sut.CheckResetSeed(bet, bet.IsWin, stats, new SiteStats()))
+                    resets.Add(i + 1);
+            }
+            return resets;
+        }
+
+        [Fact]
+        public void CheckResetSeed_Profit_EachTimeItGrowsByTheAmount()
+        {
+            var sut = new InternalBetSettings { EnableResetSeedProfit = true, ResetSeedProfit = 0.5m };
+
+            Assert.Equal(new[] { 2, 5 }, SeedResets(sut, new SessionStats(), 0.25, 0.25, 0.25, -0.25, 0.5, 0.25));
+        }
+
+        [Fact]
+        public void CheckResetSeed_Loss_EachTimeItGrowsByTheAmount()
+        {
+            var sut = new InternalBetSettings { EnableResetSeedLoss = true, ResetSeedLoss = 2m };
+
+            Assert.Equal(new[] { 2, 5 }, SeedResets(sut, new SessionStats(), -1, -1, 5, -5, -2, -1));
+        }
+
+        [Fact]
+        public void CheckResetSeed_ProfitAndLoss_BothCountFromTheLastReset()
+        {
+            var sut = new InternalBetSettings { EnableResetSeedProfit = true, ResetSeedProfit = 2m, EnableResetSeedLoss = true, ResetSeedLoss = 1m };
+
+            Assert.Equal(new[] { 1, 2, 4 }, SeedResets(sut, new SessionStats(), 2, -1, 1, 1));
+        }
+
+        [Fact]
+        public void CheckResetSeed_ProfitTogetherWithAnotherRule_ResetsOnce()
+        {
+            var sut = new InternalBetSettings { EnableResetSeedProfit = true, ResetSeedProfit = 2m, EnableResetSeedBets = true, ResetSeedBets = 2 };
+
+            Assert.Equal(new[] { 2 }, SeedResets(sut, new SessionStats(), 1, 1, 1));
+        }
+
+        [Fact]
+        public void CheckResetSeed_ProfitSwitchedOnLater_CountsFromThen()
+        {
+            var sut = new InternalBetSettings { ResetSeedProfit = 2m };
+            var stats = new SessionStats();
+            Assert.Empty(SeedResets(sut, stats, 5, 5));
+
+            sut.EnableResetSeedProfit = true;
+
+            Assert.Equal(new[] { 2 }, SeedResets(sut, stats, 1, 1));
+        }
+
+        [Fact]
+        public void CheckResetSeed_ProfitAndLossOfZero_NeverReset()
+        {
+            var sut = new InternalBetSettings { EnableResetSeedProfit = true, EnableResetSeedLoss = true };
+
+            Assert.Empty(SeedResets(sut, new SessionStats(), 1, -1, -1));
+        }
+
         [Fact]
         public void CheckResetSeed_NoConditionsMet_ReturnsFalse()
         {

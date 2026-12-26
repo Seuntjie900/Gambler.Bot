@@ -8,14 +8,11 @@
              x:DataType="vm:DicePlaceBetViewModel"
              xmlns:img="https://github.com/projektanker/icons.avalonia">
 	<StackPanel Orientation="Vertical">
-		<StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-			<TextBlock Text="{Binding Game}" />
-		</StackPanel>
-    <Grid ColumnDefinitions="Auto,2*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+    <Grid Classes="form" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
         <TextBlock IsVisible="{Binding ShowAmount}" VerticalAlignment="Center" Grid.Column="0" Grid.Row="0" Text="{DynamicResource Localization.Common.Bet}" />
         <TextBlock IsVisible="{Binding ShowChance}" VerticalAlignment="Center" Grid.Column="0" Grid.Row="1" Text="{DynamicResource Localization.Games.Dice.Chance}" />
         <TextBlock IsVisible="{Binding ShowChance}" VerticalAlignment="Center" Grid.Column="0" Grid.Row="2" Text="{DynamicResource Localization.Game.Payout}" />
-        <TextBlock IsVisible="{Binding ShowAmount}" VerticalAlignment="Center" Grid.Column="0" Grid.Row="3" Text="{DynamicResource Localization.Common.Profit}" />
+        <TextBlock IsVisible="{Binding ShowAmount}" VerticalAlignment="Center" Grid.Column="0" Grid.Row="3" Text="{DynamicResource Localization.Game.ProfitOnWin}" />
         <Grid Grid.Column="1" Grid.Row="0" ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding ShowAmount}">
             <NumericUpDown IsVisible="{Binding ShowAmount}" Grid.Column="0" HorizontalAlignment="Stretch" Value="{Binding Amount}" Increment="0.00000100" Minimum="0" Maximum="9999999999" FormatString="n8" />
             <Button  Grid.Column="1" Grid.Row="0" Grid.RowSpan="2" Content="1/2" VerticalContentAlignment="Center" HorizontalAlignment="Right" HorizontalContentAlignment="Center" VerticalAlignment="Stretch" Command="{Binding HalfAmountCommand}"/>
@@ -31,22 +28,22 @@
             <Button  Grid.Column="1" Grid.Row="0" Grid.RowSpan="2" Content="1/2" VerticalContentAlignment="Center" HorizontalAlignment="Right" HorizontalContentAlignment="Center" VerticalAlignment="Stretch" Command="{Binding HalfPayoutCommand}"/>
             <Button  Grid.Column="2" Grid.Row="0" Grid.RowSpan="2" Content="2x" VerticalContentAlignment="Center" HorizontalAlignment="Right" HorizontalContentAlignment="Center" VerticalAlignment="Stretch" Command="{Binding DoublePayoutCommand}"/>
         </Grid>
-        <Grid Grid.Column="1" Grid.Row="3" ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding ShowAmount}">
-            <NumericUpDown   Value="{Binding Profit}" Minimum="0" Maximum="9999999999" Grid.Column="0" FormatString="n8"/>
-        </Grid>
-        <ToggleButton IsChecked="{Binding HighChecked}" IsVisible="{Binding ShowHighLow}" Grid.Column="2" Grid.Row="0" Grid.RowSpan="2" VerticalContentAlignment="Center" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalAlignment="Stretch" >
+        <SelectableTextBlock Grid.Column="1" Grid.Row="3" Margin="8,6" IsVisible="{Binding ShowAmount}" Text="{Binding Profit, StringFormat=n8}"/>
+    </Grid>
+    <!-- on a row of their own: long translations beside the inputs left no room for the bet amount -->
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="6" Margin="0,3,0,0" IsVisible="{Binding ShowHighLow}">
+        <ToggleButton Classes="choice" Padding="2,4" IsChecked="{Binding HighChecked}" IsVisible="{Binding ShowHighLow}" Grid.Column="0" VerticalContentAlignment="Center" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalAlignment="Stretch" >
             <StackPanel Orientation="Horizontal">
                 <img:Icon Classes="btnIcon" Value="mdi-arrow-expand-up" />
-                <TextBlock Text="{DynamicResource Localization.Games.Dice.BetHigh}"/>
+                <TextBlock Text="{DynamicResource Localization.Games.Dice.BetHigh}" VerticalAlignment="Center"/>
             </StackPanel>
         </ToggleButton>
-        <ToggleButton IsChecked="{Binding LowChecked}" IsVisible="{Binding ShowHighLow}" Grid.Column="2" Grid.Row="2" Grid.RowSpan="2" VerticalContentAlignment="Center" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" >
+        <ToggleButton Classes="choice" Padding="2,4" IsChecked="{Binding LowChecked}" IsVisible="{Binding ShowHighLow}" Grid.Column="1" VerticalContentAlignment="Center" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" >
             <StackPanel Orientation="Horizontal">
                 <img:Icon Classes="btnIcon" Value="mdi-arrow-expand-down" />
-                <TextBlock Text="{DynamicResource Localization.Games.Dice.BetLow}"/>
+                <TextBlock Text="{DynamicResource Localization.Games.Dice.BetLow}" VerticalAlignment="Center"/>
             </StackPanel>
         </ToggleButton>
-
     </Grid>
 	</StackPanel>
 </UserControl>

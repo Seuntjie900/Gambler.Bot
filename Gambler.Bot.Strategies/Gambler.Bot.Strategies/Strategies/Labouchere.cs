@@ -111,7 +111,7 @@ namespace Gambler.Bot.Strategies.Strategies
                         LabList.RemoveAt(LabList.Count - 1);
                         if (LabList.Count == 0)
                         {
-                            CallStop("Stopping: End of labouchere list reached.");
+                            CallStop("End of labouchere list reached");
 
                         }
                     }
@@ -119,7 +119,7 @@ namespace Gambler.Bot.Strategies.Strategies
                     {
                         if (rdbLabStop)
                         {
-                            CallStop("Stopping: End of labouchere list reached.");
+                            CallStop("End of labouchere list reached");
 
                         }
                         else
@@ -143,7 +143,7 @@ namespace Gambler.Bot.Strategies.Strategies
             {
                 if (rdbLabStop)
                 {
-                    CallStop("Stopping: End of labouchere list reached.");
+                    CallStop("End of labouchere list reached");
 
                 }
                 else
@@ -164,6 +164,8 @@ namespace Gambler.Bot.Strategies.Strategies
         {
             decimal Amount = 0;
             LabList = BetList.ToArray().ToList<decimal>();
+            if (LabList.Count == 0)
+                CallStop(EmptyList);
             if (LabList.Count == 1)
                 Amount= LabList[0];
             else if (LabList.Count > 1)
@@ -183,7 +185,7 @@ namespace Gambler.Bot.Strategies.Strategies
         public bool rdbLabReset { get=>!rdbLabStop; set=>rdbLabStop=!value; }
         public bool High { get ; set ; }
         public decimal Amount { get ; set ; }
-        public decimal Chance { get ; set ; }
+        public decimal Chance { get ; set ; } = 49.5m;
         public decimal StartChance { get ; set ; }
     }
 }

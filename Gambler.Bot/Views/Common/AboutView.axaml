@@ -7,29 +7,28 @@
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
              x:DataType="vm:AboutViewModel"
              >
-    <Grid ColumnDefinitions="auto,*">
-        <Image Margin="15" Height="100" Width="100" Grid.Column="0" />
-        <Grid Grid.Column="1" ColumnDefinitions="auto,*" RowDefinitions="auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,">
-            <TextBlock Text="Gambler.Bot" FontSize="24" FontWeight="Bold" Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="0"/>
-            <TextBlock Text="Version:"  Grid.Column="0" Grid.Row="1"/>
-            <TextBlock Text="{Binding Version}" Grid.Column="1" Grid.Row="1" TextWrapping="Wrap"/>
-            <TextBlock Text="Author:"  Grid.Column="0" Grid.Row="2" />
-            <TextBlock Text="{Binding Author}" Grid.Column="1"  Grid.Row="2" TextWrapping="Wrap"/>
-            <TextBlock Text="Description:"  Grid.Column="0" Grid.Row="3"/>
-            <TextBlock Text="{Binding Description}" Grid.Column="1"  Grid.Row="3" TextWrapping="Wrap"/>
-            <TextBlock Text="License:"  Grid.Column="0" Grid.Row="4"/>
-            <TextBlock Text="{Binding License}" Grid.Column="1"  Grid.Row="4" TextWrapping="Wrap"/>
-            <TextBlock Text="Copyright:"  Grid.Column="0" Grid.Row="5"/>
-            <TextBlock Text="{Binding Copyright}" Grid.Column="1" Grid.Row="5" TextWrapping="Wrap"/>
-            <TextBlock Text="Source code:"  Grid.Column="0" Grid.Row="6"/>
-            <TextBlock Text="See Help -> Source Code" Grid.Column="1" Grid.Row="6"/>
-                <TextBlock Text="Contact:"  Grid.Column="0" Grid.Row="7"/>
-                <TextBlock Text="See Help -> Contact" Grid.Column="1" Grid.Row="7"/>
-                    <TextBlock Text="Donations:"  Grid.Column="0" Grid.Row="8"/>
-                    <TextBlock Text="{Binding Donations}" Grid.Column="1" Grid.Row="8" TextWrapping="Wrap"/>
-                    <TextBlock Text="Acknowledgements: "  Grid.Column="0" Grid.Row="9"/>
-                    <TextBlock Text="{Binding Acknowledgements}" Grid.Column="1" Grid.Row="9" TextWrapping="Wrap"/>
-
-                </Grid>
-            </Grid>
-        </UserControl>
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Margin="16">
+        <Image Height="96" Width="96" VerticalAlignment="Top" Source="/Assets/Images/logo3.png"/>
+        <Grid Grid.Column="1" ColumnSpacing="8" RowSpacing="3" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <TextBlock Text="Gambler.Bot" FontSize="24" FontWeight="Bold" Grid.ColumnSpan="2" Margin="0,0,0,6"/>
+            <TextBlock Grid.Row="1" Opacity="0.7" Text="{DynamicResource Localization.Common.About.Version}"/>
+            <TextBlock Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Version}"/>
+            <TextBlock Grid.Row="2" Opacity="0.7" Text="{DynamicResource Localization.Common.About.Author}"/>
+            <TextBlock Grid.Row="2" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Author}"/>
+            <TextBlock Grid.Row="3" Opacity="0.7" Text="{DynamicResource Localization.Common.About.Description}"/>
+            <TextBlock Grid.Row="3" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Description}"/>
+            <TextBlock Grid.Row="4" Opacity="0.7" Text="{DynamicResource Localization.Common.About.License}"/>
+            <TextBlock Grid.Row="4" Grid.Column="1" TextWrapping="Wrap" Text="{Binding License}"/>
+            <TextBlock Grid.Row="5" Opacity="0.7" Text="{DynamicResource Localization.Common.About.Copyright}"/>
+            <TextBlock Grid.Row="5" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Copyright}"/>
+            <TextBlock Grid.Row="6" Opacity="0.7" Text="{DynamicResource Localization.Common.About.SourceCode}"/>
+            <HyperlinkButton Grid.Row="6" Grid.Column="1" Padding="0" HorizontalAlignment="Left" NavigateUri="https://github.com/Seuntjie900/Gambler.Bot" Content="github.com/Seuntjie900/Gambler.Bot"/>
+            <TextBlock Grid.Row="7" Opacity="0.7" Text="{DynamicResource Localization.Common.About.Contact}"/>
+            <HyperlinkButton Grid.Row="7" Grid.Column="1" Padding="0" HorizontalAlignment="Left" NavigateUri="https://gambler.bot/Contact" Content="gambler.bot/Contact"/>
+            <TextBlock Grid.Row="8" Opacity="0.7" Text="{DynamicResource Localization.Common.About.Donations}"/>
+            <HyperlinkButton Grid.Row="8" Grid.Column="1" Padding="0" HorizontalAlignment="Left" NavigateUri="https://gambler.bot/donate" Content="gambler.bot/donate"/>
+            <TextBlock Grid.Row="9" Opacity="0.7" Text="{DynamicResource Localization.Common.About.Acknowledgements}"/>
+            <TextBlock Grid.Row="9" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Acknowledgements}"/>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,3 +1,4 @@
+using Gambler.Bot.Classes;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -25,8 +26,8 @@ namespace Gambler.Bot.Classes
         public static Task<MessageBoxResult> Show(string text, string title,
             MessageBoxButtons buttons = MessageBoxButtons.OK, MessageBoxImage image = MessageBoxImage.None)
             => buttons == MessageBoxButtons.YesNo
-                ? Show(text, title, image, new MessageBoxButton("Yes", MessageBoxResult.Yes, true), new MessageBoxButton("No", MessageBoxResult.No))
-                : Show(text, title, image, new MessageBoxButton("OK", MessageBoxResult.OK, true));
+                ? Show(text, title, image, new MessageBoxButton(Loc.Text("Common.Yes"), MessageBoxResult.Yes, true), new MessageBoxButton(Loc.Text("Common.No"), MessageBoxResult.No))
+                : Show(text, title, image, new MessageBoxButton(Loc.Text("Common.Ok"), MessageBoxResult.OK, true));
 
         /// <summary>Shows a message with its own set of buttons. Closing the window or pressing Escape gives <see cref="MessageBoxResult.None"/>.</summary>
         public static Task<MessageBoxResult> Show(string text, string title, MessageBoxImage image, params MessageBoxButton[] buttons)

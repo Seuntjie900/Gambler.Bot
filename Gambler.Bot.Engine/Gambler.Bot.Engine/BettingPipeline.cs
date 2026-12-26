@@ -100,7 +100,16 @@ namespace Gambler.Bot.Engine
                 context.CountBet(bet, bet.IsWin);
             else
                 context.Stats.UpdateStats(bet, bet.IsWin, context.TrackBettingSpeed,
-                    context.TrackOppositeSide ? OppositeWins(bet, context.Executor.SiteDetails) : null);
+                    context.TrackOppositeSide ? OppositeWins(bet, context.Executor.SiteDetails) : null,
+                    ChanceToWin(bet, context.Executor.SiteDetails));
+        }
+
+        /// <summary>The bet's chance to win in percent, or null if the game or site cannot tell.</summary>
+        public static decimal? ChanceToWin(Bet bet, SiteDetails? site)
+        {
+            IGameConfig? config = null;
+            site?.GameSettings?.TryGetValue(bet.Game.ToString(), out config);
+            return GameHandlers.TryGet(bet.Game)?.ChanceToWin(bet, config);
         }
 
         /// <summary>Whether the other side of the bet would have won, or null if the game or site cannot tell.</summary>

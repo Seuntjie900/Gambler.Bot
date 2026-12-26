@@ -18,8 +18,33 @@ namespace Gambler.Bot.ViewModels.Common
 		public InternalBetSettings BetSettings
 		{
 			get { return _settings; }
-			set { _settings = value; this.RaisePropertyChanged(); }
+			set
+			{
+				ChooseCompares(value);
+				_settings = value;
+				this.RaisePropertyChanged();
+				foreach (var name in new[] { nameof(UpperLimitAction), nameof(ShowUpperAmount), nameof(ShowUpperTo), nameof(LowerLimitAction), nameof(ShowLowerAmount), nameof(ShowLowerTo) })
+					this.RaisePropertyChanged(name);
+			}
 		}
+
+        /// <summary>
+        /// A limit without a choice of what to compare never does anything, so limits that are off start with one.
+        /// One that is on keeps behaving as it did.
+        /// </summary>
+        static void ChooseCompares(InternalBetSettings settings)
+        {
+            if (settings == null)
+                return;
+            // without a choice of its own, the lower limit follows the upper one
+            if (settings.EnableLowerLimit && string.IsNullOrEmpty(settings.LowerLimitCompare))
+                settings.LowerLimitCompare = settings.UpperLimitCompare;
+            if (!settings.EnableUpperLimit && string.IsNullOrEmpty(settings.UpperLimitCompare))
+                settings.UpperLimitCompare = "Balance";
+            if (!settings.EnableLowerLimit && string.IsNullOrEmpty(settings.LowerLimitCompare))
+                settings.LowerLimitCompare = "Balance";
+        }
+
         private bool _canTrackOpposite = true;
 
         /// <summary>The current game can tell what the other side of a bet would have done.</summary>

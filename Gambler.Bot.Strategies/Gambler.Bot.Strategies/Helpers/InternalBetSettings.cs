@@ -116,9 +116,9 @@ namespace Gambler.Bot.Strategies.Helpers
         public bool EnableResetSeedLossStreak { get; set; } = false;
         public int ResetSeedLossStreak { get; set; }
         public bool EnableResetSeedProfit { get; set; } = false;
-        public int ResetSeedProfit { get; set; }
+        public decimal ResetSeedProfit { get; set; }
         public bool EnableResetSeedLoss { get; set; } = false;
-        public int ResetSeedLoss { get; set; }
+        public decimal ResetSeedLoss { get; set; }
 
         public bool EnableSwitchWins { get; set; } = false;
         public int SwitchWins { get; set; }
@@ -547,6 +547,11 @@ namespace Gambler.Bot.Strategies.Helpers
 
         public bool CheckResetSeed(Bet NewBet, bool win, SessionStats Stats, SiteStats siteStats)
         {
+            // first, so that it starts counting again even if another rule resets the seed for the same bet
+            if (CheckResetSeedProfit(Stats))
+            {
+                return true;
+            }
             if (EnableResetSeedBets && Stats.Bets%ResetSeedBets==0)
             {
                 return true;
@@ -568,6 +573,22 @@ namespace Gambler.Bot.Strategies.Helpers
                 return true;
             }
             return false;
+        }
+
+        /// <summary>Whether the profit or loss since the last time this was true has reached its amount.</summary>
+        bool CheckResetSeedProfit(SessionStats Stats)
+        {
+            if (!EnableResetSeedProfit && !EnableResetSeedLoss)
+            {
+                // a rule switched on later counts from then
+                Stats.ProfitSinceSeedReset = 0;
+                return false;
+            }
+            bool reached = (EnableResetSeedProfit && ResetSeedProfit > 0 && Stats.ProfitSinceSeedReset >= ResetSeedProfit)
+                || (EnableResetSeedLoss && ResetSeedLoss > 0 && Stats.ProfitSinceSeedReset <= -ResetSeedLoss);
+            if (reached)
+                Stats.ProfitSinceSeedReset = 0;
+            return reached;
         }
 
         //Process Bet

@@ -62,16 +62,16 @@ namespace Gambler.Bot.ViewModels.AppSettings
             }
         }
 
-        public bool ShowDonatePercentage { get => UiSettings?.DonateMode == "Prompt"|| UiSettings ?.DonateMode== "Auto"; }
-
         public GeneralSettingsViewModel(ILogger logger) //: base(logger)
         {
             UiSettings = UISettings.Settings;
-            UISettings.Settings.PropertyChanged += Settings_PropertyChanged;
             _colorPalette = new DefaultColorPaletteFactory().Create();
             
             UpdateRamps();
-            SelectedRamp = Ramps.FirstOrDefault(x => x.Name == UiSettings.ThemeName);
+            // not through the property: showing what is in use must not change it
+            ModernTheme.TryGetCurrent(out var theme);
+            selectedRamp = Ramps.FirstOrDefault(x => x.Name == UiSettings.ThemeName)
+                ?? Ramps.FirstOrDefault(x => x.Name == theme?.Definition?.AccentColorRampName);
         }
         private void UpdateRamps()
         {
@@ -82,13 +82,6 @@ namespace Gambler.Bot.ViewModels.AppSettings
             get => _ramps;
             set => SetProperty(ref _ramps, value);
         }
-        private void Settings_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        {
-            OnPropertyChanged(nameof(ShowDonatePercentage));
-            
-            
-        }
-
         /// <summary>Plays the alarm (true) or the chime (false), to hear what was chosen.</summary>
         public Action<bool> PlaySound { get; set; }
         public void PlayAlarm() => PlaySound?.Invoke(true);

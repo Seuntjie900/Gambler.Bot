@@ -7,7 +7,7 @@
              xmlns:vm="using:Gambler.Bot.ViewModels.AppSettings"
              x:DataType="vm:SQLServerViewModel"
              >
-    <Grid VerticalAlignment="Top">
+    <Grid Classes="form fields" VerticalAlignment="Top">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="auto"/>
             <ColumnDefinition Width="*"/>

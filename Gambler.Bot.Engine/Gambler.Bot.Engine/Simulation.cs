@@ -99,7 +99,7 @@ namespace Gambler.Bot.Engine
             Error = null;
             EndReason = null;
             CurrentGame = startingGame;
-            Stats = new SessionStats(true);
+            Stats = new SessionStats(true) { IsRunning = true };
             _executor = new SimulatedExecutor(LuckyGenerator, Site, StartingBalance);
             var context = new BettingContext(_executor, DiceStrategy, BetSettings, Stats, startingGame) { ApplyRunTimeLimit = false };
             _session = new BettingSession(context);
@@ -121,6 +121,7 @@ namespace Gambler.Bot.Engine
             {
                 // every executor call completes synchronously, so this runs as a plain loop
                 SessionResult result = _session!.RunAsync(Bets, _cancel!.Token).GetAwaiter().GetResult();
+                FinishStats();
                 EndReason = result.Message;
                 if (result.Reason == SessionEndReason.Error)
                     throw new InvalidOperationException(result.Message);
@@ -129,12 +130,22 @@ namespace Gambler.Bot.Engine
             }
             catch (Exception e)
             {
+                FinishStats();
                 Error = e.ToString();
                 _Logger?.LogError(e, "Simulation failed");
                 try { WritePending(); } catch (Exception writeError) { _Logger?.LogError(writeError, "Could not write simulation log"); }
                 OnSimulationError?.Invoke(this, e);
                 OnSimulationComplete?.Invoke(this, EventArgs.Empty);
             }
+        }
+
+        void FinishStats()
+        {
+            if (Stats is not { IsRunning: true } stats)
+                return;
+            stats.EndTime = DateTime.Now;
+            stats.RunningTime = (long)(stats.EndTime - stats.StartTime).TotalMilliseconds;
+            stats.IsRunning = false;
         }
 
         void Session_BetCompleted(object? sender, BetCompletedEventArgs e)

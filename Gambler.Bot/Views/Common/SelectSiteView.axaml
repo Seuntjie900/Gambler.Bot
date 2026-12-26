@@ -4,81 +4,98 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Gambler.Bot.Views.Common.SelectSiteView"
+             x:Name="Root"
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
              x:DataType="vm:SelectSiteViewModel"
              xmlns:actipro="http://schemas.actiprosoftware.com/avaloniaui"
-             xmlns:svg="using:Avalonia.Svg"
+             xmlns:img="https://github.com/projektanker/icons.avalonia"
              xmlns:controls="using:Gambler.Bot.Controls"
-             xmlns:converters="using:Gambler.Bot.Converters"
              >
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="16,12,16,10">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" Margin="16,0,0,0" VerticalAlignment="Center">
+                <TextBox Width="250" Text="{Binding Search}" PlaceholderText="{DynamicResource Localization.Common.SelectSite.Search}"/>
+                <ComboBox MinWidth="120" ItemsSource="{Binding GameFilters}" controls:LocalizedText.ItemsFrom="InstanceView" SelectedItem="{Binding GameFilter}"
+                          ToolTip.Tip="{DynamicResource Localization.Common.RollVerify.Game}"/>
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock FontSize="18" FontWeight="SemiBold" Text="{DynamicResource Localization.Common.SelectSite.Title}"/>
+                <TextBlock Classes="hint" Margin="0" Text="{DynamicResource Localization.Common.SelectSite.Hint}"/>
+            </StackPanel>
+        </DockPanel>
 
-    <UserControl.Resources>
-        <converters:BoolToColourConverter x:Key="RowConverter" />
-    </UserControl.Resources>
-
-
-
-    <DataGrid ItemsSource="{Binding Sites}" x:Name="grdSites" Tag="{Binding}" HeadersVisibility="None" Padding="0,0,0,5" HorizontalAlignment="Stretch" >
-        <DataGrid.Columns>
-            <DataGridTemplateColumn Width="*" >
-                <DataGridTemplateColumn.CellTemplate>
-                    <DataTemplate DataType="vm:AvaSitesList">
-                        <Border BorderBrush="{actipro:ThemeResource Container3BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="3" Margin="5,3,15,3" Background="{actipro:ThemeResource Container3BackgroundBrush}" HorizontalAlignment="Stretch">
-                            <Grid PointerEntered="PointerEntered"
-                                  PointerExited="PointerExited"  HorizontalAlignment="Stretch"
-                                  >
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="256" />
-                                    <ColumnDefinition Width="2*" MinWidth="90" />
-                                    <ColumnDefinition Width="auto" />
-                                    <ColumnDefinition Width="*" MinWidth="60" />
-                                    <ColumnDefinition Width="auto"  />
-                                </Grid.ColumnDefinitions>
-
-                                <Image Margin="5,0,5,0" Grid.Row="0" Source="{Binding Image}" MaxWidth="256" MaxHeight="100" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                                <TextBlock IsVisible="False" Margin="5,0,5,5" Grid.Row="1"
-                                           TextAlignment="Center"
-                                           Text="{Binding Site.Name}"
-                                           FontSize="12"
-
-                                           VerticalAlignment="Top" HorizontalAlignment="Center"
-                                           />
-
-
-                                <controls:IconStack Margin="24,0,12,0" Grid.Column="1" MaxCount="18" Items="{Binding Currencies}" HorizontalAlignment="Right"
-                                                    RingBrush="{actipro:ThemeResource Container2BackgroundBrush}" />
-                                <Border Grid.Column="2" BorderThickness="1" Width="2" VerticalAlignment="Stretch" BorderBrush="{actipro:ThemeResource Container3BorderBrush}" Margin="0,5,0,5" />
-                                <controls:IconStack Margin="12,0,24,0" Grid.Column="3" Items="{Binding Games}" HorizontalAlignment="Left"
-                                                    RingBrush="{actipro:ThemeResource Container2BackgroundBrush}" />
-
-                                <StackPanel Grid.Column="4" Orientation="Vertical">
-                                    <Button Margin="5"
-                                            Width="250"
-                                            FontSize="18"
-                                            Content="{Binding SelectString}"
-                                            Background="{actipro:ThemeResource ControlBackgroundBrushEmphasizedSuccess}"
-                                            HorizontalContentAlignment="Center"
-                                            Command="{Binding $parent[DataGrid].((vm:SelectSiteViewModel)DataContext).LoginCommand}"
-                                            CommandParameter="{Binding}" />
-
-                                    <Grid ColumnDefinitions="*,*">
-                                        <Button Margin="5,0,5,5" Content="{DynamicResource Localization.InstanceView.Menu.Simulate}"
-                                                Command="{Binding $parent[DataGrid].((vm:SelectSiteViewModel)DataContext).SimulateCommand}" Grid.Column="0"
-                                                CommandParameter="{Binding}" />
-                                        <Button Margin="0,0,5,5" Content="{DynamicResource Localization.Common.SelectSite.ViewSite}"
-                                                Command="{Binding $parent[DataGrid].((vm:SelectSiteViewModel)DataContext).ViewSiteCommand}" Grid.Column="1"
-                                                CommandParameter="{Binding}" />
+        <Panel>
+            <TextBlock Classes="hint" Margin="16,40" HorizontalAlignment="Center" VerticalAlignment="Top"
+                       IsVisible="{Binding !VisibleSites.Count}" Text="{DynamicResource Localization.Common.SelectSite.NoMatch}"/>
+            <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding VisibleSites}" Margin="16,2,16,16">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <controls:CardGrid/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:AvaSitesList">
+                            <Border Classes="card site" Padding="0" ClipToBounds="True">
+                                <DockPanel>
+                                    <!-- the logo's own background goes on to the sides of the card -->
+                                    <Border DockPanel.Dock="Top" Height="68" Background="{Binding LogoBackground}">
+                                        <Panel>
+                                            <Image Source="{Binding Image}" MaxHeight="52" MaxWidth="200" StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <TextBlock IsVisible="{Binding Image, Converter={x:Static ObjectConverters.IsNull}}" Text="{Binding Site.Name}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Panel>
+                                    </Border>
+                                    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,*" ColumnSpacing="6" Margin="12,0,12,12">
+                                        <Button Classes="theme-solid accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="30"
+                                                Content="{DynamicResource Localization.Common.SelectSite.BetAt}" AutomationProperties.HelpText="{Binding Site.Name}"
+                                                Command="{Binding #Root.((vm:SelectSiteViewModel)DataContext).LoginCommand}" CommandParameter="{Binding}"/>
+                                        <Button Grid.Column="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="30"
+                                                Content="{DynamicResource Localization.InstanceView.Menu.Simulate}" AutomationProperties.HelpText="{Binding Site.Name}"
+                                                ToolTip.Tip="{DynamicResource Localization.Common.SelectSite.Simulate.Tip}"
+                                                Command="{Binding #Root.((vm:SelectSiteViewModel)DataContext).SimulateCommand}" CommandParameter="{Binding}"/>
                                     </Grid>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </DataGridTemplateColumn.CellTemplate>
-            </DataGridTemplateColumn >
-        </DataGrid.Columns>
-    </DataGrid>
-
-
+                                    <StackPanel Margin="12,8,12,12" Spacing="8">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Classes="theme-link" Padding="0" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Localization.Common.SelectSite.ViewSite}"
+                                                    Command="{Binding #Root.((vm:SelectSiteViewModel)DataContext).ViewSiteCommand}" CommandParameter="{Binding}">
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <TextBlock Text="{Binding Address}"/>
+                                                    <img:Icon Value="mdi-open-in-new" FontSize="12"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <TextBlock Text="{Binding Site.Name}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        </DockPanel>
+                                        <ItemsControl ItemsSource="{Binding Games}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel ItemSpacing="4" LineSpacing="4"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:AvaGame">
+                                                    <Border Classes="chip">
+                                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                                            <Image Source="{Binding Icon}" Width="16" Height="16"/>
+                                                            <TextBlock Text="{Binding Name}" FontSize="12" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <StackPanel Spacing="3">
+                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                                <TextBlock Classes="hint" Margin="0" FontSize="12" Text="{DynamicResource Localization.Common.SelectSite.Currencies}"/>
+                                                <TextBlock Classes="hint" Margin="0" FontSize="12" Text="{Binding Currencies.Count}"/>
+                                            </StackPanel>
+                                            <controls:IconStack Items="{Binding Currencies}" HorizontalAlignment="Left" RingBrush="{actipro:ThemeResource Container2BackgroundBrush}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Panel>
+    </DockPanel>
 </UserControl>

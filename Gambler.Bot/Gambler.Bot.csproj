@@ -19,27 +19,22 @@
     <Folder Include="Views\Windows\" />
   </ItemGroup>
 
-  <ItemGroup>
-    <AvaloniaUILicenseKey Include="$(AvaAcc)" />
-  </ItemGroup>
-
 
   <ItemGroup>
     <PackageReference Include="ActiproSoftware.Controls.Avalonia" />
     <PackageReference Include="ActiproSoftware.Controls.Avalonia.Themes.DataGrid" />
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.AvaloniaEdit" />
-    <PackageReference Include="Avalonia.Controls.Charts" />
+    <PackageReference Include="ScottPlot.Avalonia" />
     <PackageReference Include="Avalonia.Controls.DataGrid" />
     <PackageReference Include="Avalonia.Controls.ItemsRepeater" />
-    <PackageReference Include="Avalonia.Controls.MediaPlayer" />
+    <PackageReference Include="LibVLCSharp" />
     <PackageReference Include="Avalonia.Controls.WebView" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="ReactiveUI.Avalonia" />
     <PackageReference Include="Xaml.Behaviors.Avalonia" />
     <PackageReference Include="AvaloniaEdit.TextMate" />
-    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" />
     <PackageReference Include="Microsoft.CodeAnalysis.Common" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
@@ -60,6 +55,7 @@
     <PackageReference Include="Serilog" />
     <PackageReference Include="Serilog.Extensions.Logging" />
     <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
     <PackageReference Include="Svg.Controls.Avalonia" />
     <PackageReference Include="TextMateSharp.Grammars" />
     <PackageReference Include="Velopack" />

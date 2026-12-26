@@ -29,7 +29,7 @@ namespace Gambler.Bot.ViewModels.Common
 
         public string Title
         {
-            get { return $"Log in: {Site.SiteName}"; }            
+            get { return Loc.Text("Common.LogInTo", Site.SiteName); }            
         }
         private List<string> mirrors;
 
@@ -107,8 +107,7 @@ namespace Gambler.Bot.ViewModels.Common
                 CanLogIn = true;
                 ShowError = true;
                 
-                var fetched = App.Current.TryGetResource("Localization.Common.LoginFailed", null, out var tmptxt);
-                Error = tmptxt?.ToString();
+                Error = Loc.Text("Common.LoginFailed");
             }
             else
             {                
@@ -193,7 +192,7 @@ namespace Gambler.Bot.ViewModels.Common
             {
                 useBrowser = false;
                 ShowError = true;
-                Error = "The built-in browser connection is not supported on Linux; using the direct connection.";
+                Error = Loc.Text("Common.BrowserNotOnLinux");
             }
             Site.UseBrowserTransport = useBrowser;
         }
@@ -210,7 +209,7 @@ namespace Gambler.Bot.ViewModels.Common
                 {
                     if (x.Param.Required && string.IsNullOrWhiteSpace(x.Value))
                     {
-                        Error += $"{x.Param.Name} is required.{Environment.NewLine}";
+                        Error += Loc.Text("Common.IsRequired", x.Param.Name) + Environment.NewLine;
                         ShowError = true;
                     }
                 }
