@@ -62,6 +62,7 @@
 - [x] Block app and show update progress if user selected to upgrade immediately
 - [x] Give option to download update and update on close
 - [x] freeze chart shoulkd only prevent rendering
+- [ ] other notification platforms (telegram, discord etc)
 
 ### Sites
 - [x] *wolfbet
