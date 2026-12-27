@@ -1,6 +1,12 @@
 ﻿using Avalonia.Platform.Storage;
 using Gambler.Bot.Classes;
 using Gambler.Bot.Common.Games;
+using Gambler.Bot.Common.Games.Crash;
+using Gambler.Bot.Common.Games.Dice;
+using Gambler.Bot.Common.Games.HiLo;
+using Gambler.Bot.Common.Games.Limbo;
+using Gambler.Bot.Common.Games.RangeDice;
+using Gambler.Bot.Common.Games.Twist;
 using Gambler.Bot.Core.Sites;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
@@ -113,7 +119,7 @@ namespace Gambler.Bot.ViewModels.Common
             {
                 IsWorking = false;
                 HasError = true;
-                Error = "Server and client seed required";
+                Error = Loc.Text("Common.RollVerify.NeedSeeds");
                 return;
             }
 
@@ -121,7 +127,7 @@ namespace Gambler.Bot.ViewModels.Common
             {
                 IsWorking = false;
                 HasError = true;
-                Error = "Number of rolls must be greater than 0";
+                Error = Loc.Text("Common.RollVerify.NeedRolls");
                 return;
             }
 
@@ -129,7 +135,7 @@ namespace Gambler.Bot.ViewModels.Common
             {
                 IsWorking = false;
                 HasError = true;
-                Error = "Nonce must be greater than 0";
+                Error = Loc.Text("Common.RollVerify.NeedNonce");
                 return;
             }
 
@@ -145,7 +151,7 @@ namespace Gambler.Bot.ViewModels.Common
                 if ( newHash.ToLower()!= ServerSeedHash.Trim().ToLower())
                 {
                     HasError = true;
-                    Error = "Warning! Server seed does not match provided Hash!";
+                    Error = Loc.Text("Common.RollVerify.WrongHash");
                 }
             }
 
@@ -155,7 +161,7 @@ namespace Gambler.Bot.ViewModels.Common
             {
                 IGameResult roll = Site.GetLucky(serverSeed, clientSeed, nonce, Game);
                 
-                tmpRolls.Add(new RollVerifierRoll { Result = roll?.ToString(), Nonce = nonce });
+                tmpRolls.Add(new RollVerifierRoll { Result = ResultText(roll), Nonce = nonce });
                 nonce++;
             }
 
@@ -164,6 +170,18 @@ namespace Gambler.Bot.ViewModels.Common
             IsWorking = false;
         }
 
+        /// <summary>What was rolled, drawn or reached, as the live bets show it.</summary>
+        internal static string ResultText(IGameResult result) => result switch
+        {
+            DiceResult dice => dice.Roll.ToString("0.00##"),
+            RangeDiceResult range => range.Roll.ToString("0.00##"),
+            TwistResult twist => twist.Roll.ToString("0.00##"),
+            LimboResult limbo => limbo.Result.ToString("0.00##"),
+            CrashResult crash => crash.Result.ToString("0.00##"),
+            HiLoResult hilo => HiLoCards.Name(hilo.Result),
+            _ => result?.ToString(),
+        };
+
         public async Task Save()
         {
 
@@ -171,8 +189,8 @@ namespace Gambler.Bot.ViewModels.Common
             {
                 DefaultExtension = ".csv",
                 ShowOverwritePrompt = true,
-                FileTypeChoices = new List<FilePickerFileType> { new FilePickerFileType("Comma seperated values") { Patterns = new List<string>() { $"*.csv" } } },
-                Title = "Save rolls",
+                FileTypeChoices = new List<FilePickerFileType> { new FilePickerFileType(Loc.Text("Common.RollVerify.Csv")) { Patterns = new List<string>() { $"*.csv" } } },
+                Title = Loc.Text("Common.RollVerify.SaveRolls"),
                 SuggestedFileName = $"LuckyNumbers-{Site?.SiteName}-{DateTime.Today:yyMMdd}.csv"
 
             });

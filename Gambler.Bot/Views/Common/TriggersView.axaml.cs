@@ -8,9 +8,5 @@ namespace Gambler.Bot.Views.Common
         {
             InitializeComponent();
         }
-
-        private void Binding(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-        {
-        }
     }
 }

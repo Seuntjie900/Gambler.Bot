@@ -7,53 +7,41 @@
              x:Class="Gambler.Bot.Views.Games.Strategies.ProgrammerModeView"
              xmlns:vm="using:Gambler.Bot.ViewModels.Strategies"
              x:DataType="vm:ProgrammerModeViewModel"
-             xmlns:i="using:Avalonia.Xaml.Interactivity"
+             xmlns:b="using:Avalonia.Xaml.Interactivity"
+             xmlns:actipro="http://schemas.actiprosoftware.com/avaloniaui"
              xmlns:behaviours="using:Gambler.Bot.Behaviours"
              xmlns:img="https://github.com/projektanker/icons.avalonia"
              >
-    <Grid Grid.RowDefinitions="auto,auto,*">
-        <Grid ColumnDefinitions="auto,*" Grid.Row="0" Margin="3">
-            <TextBlock Grid.Column="0" VerticalAlignment="Center" Margin="3" Text="{DynamicResource Localization.Strategy.Programmer.FileName}" />
-            <TextBox Grid.Column="1" Text="{Binding fileName}"  />
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}"/>
+        <KeyBinding Gesture="Cmd+S" Command="{Binding SaveCommand}"/>
+    </UserControl.KeyBindings>
+    <Border Classes="card" Padding="0" ClipToBounds="True">
+        <Grid RowDefinitions="Auto,*">
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,3,3,3">
+                <img:Icon Value="mdi-script-text-outline" Margin="0,0,6,0" Opacity="0.7"/>
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,*" HorizontalAlignment="Left" ColumnSpacing="6" VerticalAlignment="Center" Background="Transparent" ToolTip.Tip="{Binding fileName}">
+                    <TextBlock Grid.Column="1" Text="{Binding ShortFileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <Ellipse Classes="unsaved" IsVisible="{Binding HasChanges}" ToolTip.Tip="{DynamicResource Localization.Strategy.Programmer.Unsaved}"/>
+                </Grid>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+                    <Button Classes="theme-subtle" img:Attached.Icon="mdi-file-plus-outline" Command="{Binding NewCommand}" ToolTip.Tip="{DynamicResource Localization.Strategy.Programmer.New}"/>
+                    <Button Classes="theme-subtle" img:Attached.Icon="mdi-folder-open-outline" Command="{Binding OpenCommand}" ToolTip.Tip="{DynamicResource Localization.Strategy.Labouchere.Open}"/>
+                    <Button Classes="theme-subtle" img:Attached.Icon="mdi-content-save-outline" Command="{Binding SaveCommand}" ToolTip.Tip="{DynamicResource Localization.Strategy.Programmer.SaveTip}"/>
+                    <Button Classes="theme-subtle" img:Attached.Icon="mdi-content-save-edit-outline" Command="{Binding SaveAsCommand}" ToolTip.Tip="{DynamicResource Localization.Strategy.Programmer.SaveAs}"/>
+                </StackPanel>
+            </Grid>
+            <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="{actipro:ThemeResource Container3BorderBrush}">
+                <avaloniaedit:TextEditor Name="Editor" Classes="code" MinHeight="150"
+                                         ShowLineNumbers="True"
+                                         HorizontalScrollBarVisibility="Auto"
+                                         VerticalScrollBarVisibility="Auto"
+                                         WordWrap="False">
+                    <b:Interaction.Behaviors>
+                        <behaviours:EditorBindingBehavior Text="{Binding Content, Mode=TwoWay}" Language="{Binding FileExtension}"/>
+                    </b:Interaction.Behaviors>
+                </avaloniaedit:TextEditor>
+            </Border>
         </Grid>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"  Grid.Row="1" Margin="3">
-            <Button Command="{Binding NewCommand}">
-                <StackPanel Orientation="Horizontal">
-                    <img:Icon Classes="btnIcon" Value="mdi-plus" />
-                    <TextBlock Text="{DynamicResource Localization.Strategy.Programmer.New}"/>
-                </StackPanel>
-            </Button>
-            <Button Command="{Binding OpenCommand}">
-                <StackPanel Orientation="Horizontal">
-                    <img:Icon Classes="btnIcon" Value="mdi-dots-horizontal" />
-                    <TextBlock Text="{DynamicResource Localization.Strategy.Labouchere.Open}"/>
-                </StackPanel>
-            </Button>
-            <Button Command="{Binding SaveCommand}">
-                <StackPanel Orientation="Horizontal">
-                    <img:Icon Classes="btnIcon" Value="mdi-content-save" />
-                    <TextBlock Text="{DynamicResource Localization.InstanceView.Menu.Save}"/>
-                </StackPanel>
-            </Button>
-            <Button Command="{Binding SaveAsCommand}">
-                <StackPanel Orientation="Horizontal">
-                    <img:Icon Classes="btnIcon" Value="mdi-content-save-plus" />
-                    <TextBlock Text="{DynamicResource Localization.Strategy.Programmer.SaveAs}"/>
-                </StackPanel>
-            </Button>
-        </StackPanel>
-        <avaloniaedit:TextEditor Name="Editor" MinHeight="300" VerticalAlignment="Stretch"
-                                 HorizontalAlignment="Stretch"
-                                 ShowLineNumbers="True"
-                                 HorizontalScrollBarVisibility="Auto"
-                                 VerticalScrollBarVisibility="Auto"
-                                 FontFamily="{DynamicResource CodeFontFamily}"
-                                 FontWeight="Normal"
-                                 FontSize="14"
-                                 WordWrap="False"  Grid.Row="2"  >
-            <i:Interaction.Behaviors>
-                <behaviours:EditorBindingBehavior Text="{Binding Content, Mode=TwoWay}" Language="{Binding FileExtension}"/>
-            </i:Interaction.Behaviors>
-        </avaloniaedit:TextEditor>
-    </Grid>
+    </Border>
 </UserControl>

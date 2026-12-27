@@ -6,6 +6,7 @@
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
              x:DataType="vm:LiveChartsViewModel"
              x:Class="Gambler.Bot.Views.Common.LiveChartsView"
+             xmlns:controls="using:Gambler.Bot.Controls"
              xmlns:charts="using:Gambler.Bot.Classes.Charts"
              xmlns:img="https://github.com/projektanker/icons.avalonia">
     <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,Auto">
@@ -18,31 +19,34 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:CombinedSeries">
-                    <CheckBox Content="{Binding Name}" IsChecked="{Binding IsShown}" Margin="0,0,10,0"/>
+                    <CheckBox IsChecked="{Binding IsShown}" Margin="0,0,10,0">
+                        <controls:LocalizedText From="Charts" Value="{Binding TextKey}"/>
+                    </CheckBox>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
             <ComboBox ItemsSource="{x:Static vm:LiveChartsViewModel.ChartOptions}"
-                      SelectedItem="{Binding SelectedChart}"
+                      SelectedItem="{Binding SelectedChart}" controls:LocalizedText.ItemsFrom="Charts.Type"
                       MinWidth="160"
-                      ToolTip.Tip="Chart to show"/>
-            <Button Click="OnSaveImageClick" ToolTip.Tip="Save the chart as it looks now as an image">
+                      ToolTip.Tip="{DynamicResource Localization.Charts.Choose}"/>
+            <Button Click="OnSaveImageClick" ToolTip.Tip="{DynamicResource Localization.Charts.SaveImage.Tip}">
                 <StackPanel Orientation="Horizontal">
                     <img:Icon Classes="btnIcon" Value="mdi-content-save" />
-                    <TextBlock Text="Save image"/>
+                    <TextBlock Text="{DynamicResource Localization.Charts.SaveImage}"/>
                 </StackPanel>
             </Button>
             <Button Command="{Binding FreezeCommand}" IsVisible="{Binding IsLive}">
                 <StackPanel Orientation="Horizontal">
                     <img:Icon Classes="btnIcon" Value="mdi-pause" />
-                    <TextBlock Text="{Binding FreezeText}"/>
+                    <TextBlock Text="{DynamicResource Localization.Charts.Freeze}" IsVisible="{Binding Enabled}"/>
+                    <TextBlock Text="{DynamicResource Localization.InstanceView.Resume}" IsVisible="{Binding !Enabled}"/>
                 </StackPanel>
             </Button>
             <Button Command="{Binding ResetCommand}" IsVisible="{Binding IsLive}">
                 <StackPanel Orientation="Horizontal">
                     <img:Icon Classes="btnIcon" Value="mdi-restore" />
-                    <TextBlock Text="Reset"/>
+                    <TextBlock Text="{DynamicResource Localization.Common.Reset}"/>
                 </StackPanel>
             </Button>
         </StackPanel>

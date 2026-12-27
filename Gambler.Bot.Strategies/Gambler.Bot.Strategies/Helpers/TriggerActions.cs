@@ -2,7 +2,6 @@
 using Mono.Unix.Native;
 using System;
 using System.ComponentModel;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 
@@ -45,10 +44,6 @@ namespace Gambler.Bot.Strategies.Helpers
             }
         }
 
-        PropertyInfo triggerPropertyInfo;
-        PropertyInfo targetPropertyInfo;
-        PropertyInfo ValuePropertyInfo;
-
         /// <summary>
         /// True if the trigger's condition is met. A stat with no value, because the current game
         /// cannot track it, never meets one.
@@ -61,7 +56,7 @@ namespace Gambler.Bot.Strategies.Helpers
             try
             {
                
-                Source=getValue(TriggerProperty, triggerPropertyInfo, Stats, siteStats);
+                Source=getValue(TriggerProperty, Stats, siteStats);
             }
             catch
             {
@@ -84,14 +79,15 @@ namespace Gambler.Bot.Strategies.Helpers
                 decimal? TargetValue = null;
                 try
                 {
-                    TargetValue = getValue(Target, targetPropertyInfo, Stats, siteStats);
+                    TargetValue = getValue(Target, Stats, siteStats);
 
                 }
                 catch
                 {
                     throw new Exception("Invalid Target Property");
                 }
-                return TargetValue != null && DoComparison(Comparison, (Source.Value / TargetValue.Value) * 100m, Percentage);
+                // nothing is a percentage of 0
+                return TargetValue is not (null or 0) && DoComparison(Comparison, (Source.Value / TargetValue.Value) * 100m, Percentage);
                 
             }
             else if (TargetType == CompareAgainst.Property)
@@ -100,7 +96,7 @@ namespace Gambler.Bot.Strategies.Helpers
                 try
                 {
 
-                    TargetValue = getValue(Target, targetPropertyInfo, Stats, siteStats);
+                    TargetValue = getValue(Target, Stats, siteStats);
                 }
                 catch
                 {
@@ -114,24 +110,11 @@ namespace Gambler.Bot.Strategies.Helpers
         }
 
         /// <summary>The stat's value, or null if it has none at the moment.</summary>
-        decimal? getValue(string PropertyName, PropertyInfo prop, SessionStats session, SiteStats site)
+        decimal? getValue(string PropertyName, SessionStats session, SiteStats site)
         {
             string[] parts = PropertyName.Split('.');
-            bool useSession = (parts[0] == nameof(SessionStats));
-            if (prop?.Name != parts[1])
-            {
-                Type type = null;
-                if (useSession)
-                {
-                    type = session.GetType();
-                }
-                else
-                {
-                    type = site.GetType();
-                }
-                triggerPropertyInfo = type.GetProperty(parts[1]);
-            }
-            object result = triggerPropertyInfo.GetValue(useSession ? session : site);
+            object stats = parts[0] == nameof(SessionStats) ? session : site;
+            object result = stats.GetType().GetProperty(parts[1]).GetValue(stats);
 
             if (result == null)
                 return null;
@@ -154,20 +137,20 @@ namespace Gambler.Bot.Strategies.Helpers
                 case TriggerComparison.SmallerThan: return Source < TargetValue;
                 case TriggerComparison.LargerOrEqualTo: return Source >= TargetValue;
                 case TriggerComparison.SmallerOrEqualTo: return Source <= TargetValue;
-                case TriggerComparison.Modulus: return Source % TargetValue == 0;
+                case TriggerComparison.Modulus: return TargetValue != 0 && Source % TargetValue == 0;
             }
             return false;
         }
 
         public decimal GetValue(SessionStats Stats, SiteStats stats)
         {
-            
-            
+            if (ValueType == CompareAgainst.Value)
+                return ValueValue;
 
             decimal Source = 0;
             try
             {
-                Source = getValue(ValueProperty, ValuePropertyInfo, Stats, stats) ?? 0;
+                Source = getValue(ValueProperty, Stats, stats) ?? 0;
             }
             catch
             {
@@ -176,10 +159,6 @@ namespace Gambler.Bot.Strategies.Helpers
             if (ValueType == CompareAgainst.Percentage)
             {
                 return Source * (ValueValue / 100m);
-            }
-            else if (ValueType == CompareAgainst.Value)
-            {
-                return (ValueValue);
             }
             else if (ValueType == CompareAgainst.Property)
             {
@@ -256,7 +235,7 @@ namespace Gambler.Bot.Strategies.Helpers
             try
             {
                 
-                Source = getValue(TriggerProperty, triggerPropertyInfo, sessionStats, siteStats);
+                Source = getValue(TriggerProperty, sessionStats, siteStats);
                 
             }
             catch
@@ -277,7 +256,7 @@ namespace Gambler.Bot.Strategies.Helpers
             {
                 try
                 {
-                    TargetValue = getValue(Target, targetPropertyInfo, sessionStats, siteStats);
+                    TargetValue = getValue(Target, sessionStats, siteStats);
 
                 }
                 catch
@@ -292,7 +271,7 @@ namespace Gambler.Bot.Strategies.Helpers
                 try
                 {
 
-                    TargetValue = getValue(Target, targetPropertyInfo, sessionStats, siteStats);
+                    TargetValue = getValue(Target, sessionStats, siteStats);
                 }
                 catch
                 {

@@ -36,7 +36,7 @@ namespace Gambler.Bot.Strategies.Strategies
         public bool trazelmultiply { get; set; } = false;
         public bool EnableChangeWinStreak { get; set; } = false;
         public int ChangeWinStreak { get; set; } = 1;
-        public decimal ChangeWinStreakTo { get; set; } = 49.5m;
+        public decimal ChangeWinStreakTo { get; set; } = 0.00000100m;
         public bool checkBox1 { get; set; } = false;//??wtf is this????
         public int MutawaWins { get; set; } = 1;
         public decimal mutawaprev { get; set; } = 1;
@@ -62,7 +62,7 @@ namespace Gambler.Bot.Strategies.Strategies
         public decimal MKIncrement { get; set; } = 1;
         public int ChangeLoseStreak { get; set; } = 1;
         public bool EnableChangeLoseStreak { get; set; } = false;
-        public decimal ChangeLoseStreakTo { get; set; } = 1;
+        public decimal ChangeLoseStreakTo { get; set; } = 0.00000100m;
         public bool EnablePercentage { get; set; }= false;
         public decimal Percentage { get; set; } = 0.1m;
         public decimal BaseChance { get; set; } = 49.5m;

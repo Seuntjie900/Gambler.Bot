@@ -135,8 +135,8 @@ namespace Gambler.Bot.ViewModels.AppSettings
             if (!Changed || DBVM == null)
                 return null;
             if (locked && IsSaved(Types[SelectedStorageTypeIndex].Provider) && !DBVM.Changed)
-                return "The saved connection settings are encrypted. Enter them again to change the password.";
-            return DBVM.Validate();
+                return Loc.Text("AppSettings.StorageEncrypted");
+            return Loc.Message(DBVM.Validate());
         }
 
         /// <summary>Writes the changes, if any, into the settings.</summary>

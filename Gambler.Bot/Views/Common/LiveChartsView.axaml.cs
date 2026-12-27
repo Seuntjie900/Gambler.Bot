@@ -21,11 +21,11 @@ namespace Gambler.Bot.Views.Common
             {
                 // Draw the image before asking where to save it: a live chart moves on while the dialog is open.
                 var png = ChartImage.ToPng(Chart);
-                var name = (DataContext as LiveChartsViewModel)?.SelectedChart?.Name ?? "Chart";
+                var name = Loc.Text((DataContext as LiveChartsViewModel)?.SelectedChart?.TextKey ?? "Charts.Profit");
 
                 var file = await TopLevel.GetTopLevel(this).StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
                 {
-                    Title = "Save chart image",
+                    Title = Loc.Text("Charts.SaveImage"),
                     SuggestedFileName = $"{name} {DateTime.Now:yyyy-MM-dd HH-mm-ss}.png",
                     DefaultExtension = "png",
                     ShowOverwritePrompt = true,
@@ -42,7 +42,7 @@ namespace Gambler.Bot.Views.Common
             }
             catch (Exception ex)
             {
-                await MessageBox.Show("Could not save the chart image: " + ex.Message, "Save chart image", MessageBoxButtons.OK);
+                await MessageBox.Show(Loc.Text("Charts.SaveFailed", ex.Message), Loc.Text("Charts.SaveImage"), MessageBoxButtons.OK);
             }
         }
     }

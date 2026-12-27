@@ -12,7 +12,7 @@ namespace Gambler.Bot.Strategies.Strategies
     public class Fibonacci: BaseStrategy
     {
         public override string StrategyName { get; protected set; } = "Fibonacci";
-        public decimal minbet { get; set; }
+        public decimal minbet { get; set; } = 0.00000100m;
 
         public Fibonacci(ILogger logger) : base(logger)
         {
@@ -117,15 +117,22 @@ namespace Gambler.Bot.Strategies.Strategies
         public bool EnableFiboLossReset { get; set; } = false;
         public bool EnableFiboLossStop { get; set; } = false;
 
-        public int FiboLeve { get; set; } = 1;
+        public int FiboLeve { get; set; } = 10;
 
         public bool EnableFiboLevel { get; set; } = true;
 
         public bool EnableFiboLevelReset { get; set; } = false;
-        public bool EnableFiboLevelStop { get; set; } = false;
+
+        /// <summary>What happens at the level unless it resets. Choosing it turns the reset off.</summary>
+        public bool EnableFiboLevelStop
+        {
+            get => !EnableFiboLevelReset;
+            // false says nothing: settings saved before had both of them off, and that stopped too
+            set { if (value) EnableFiboLevelReset = false; }
+        }
         public bool High { get ; set ; }
         public decimal Amount { get ; set ; }
-        public decimal Chance { get ; set ; }
+        public decimal Chance { get ; set ; } = 49.5m;
         public decimal StartChance { get ; set ; }
     }
 }

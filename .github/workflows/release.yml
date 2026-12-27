@@ -17,7 +17,6 @@
 #
 # Required repository secrets:
 #   NUGET_USER               nuget.org profile name (not email) of whoever created the trusted publishing policy
-#   AVALONIA_LICENSE_KEY     Avalonia Accelerate licence key (the old pipeline's AvaAcc)
 #
 # NuGet uses trusted publishing, so there is no long-lived API key. nuget.org needs a policy
 # (account menu -> Trusted Publishing) owned by the owner of the Gambler.Bot.* packages, with
@@ -183,8 +182,6 @@ jobs:
 
       - name: Publish
         shell: bash
-        env:
-          AvaAcc: ${{ secrets.AVALONIA_LICENSE_KEY }}
         run: >-
           dotnet publish Platforms/Gambler.Bot.Desktop/Gambler.Bot.Desktop.csproj
           -c Release -r ${{ matrix.rid }} --self-contained true

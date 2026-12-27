@@ -65,7 +65,7 @@ namespace Gambler.Bot.ViewModels.Common
             GameType.Plinko, GameType.Roulette, GameType.Twist
         };
 
-        static readonly SessionOption AnySession = new SessionOption { Label = "Any (use dates below)" };
+        static readonly SessionOption AnySession = new SessionOption { Label = "Any" };
 
         #region Filters
 
@@ -120,7 +120,7 @@ namespace Gambler.Bot.ViewModels.Common
         }
         public bool NotLoading => !loading;
 
-        string status = "Pick filters and press Load.";
+        string status = Loc.Text("HistoricCharts.Pick");
         public string Status { get => status; set => this.RaiseAndSetIfChanged(ref status, value); }
 
         public ICommand LoadCommand { get; }
@@ -136,7 +136,7 @@ namespace Gambler.Bot.ViewModels.Common
         {
             if (StorageOff)
             {
-                Status = "Bet storage is turned off, so there are no stored bets to chart.";
+                Status = Loc.Text("HistoricCharts.StorageOff");
                 return;
             }
             try
@@ -166,6 +166,7 @@ namespace Gambler.Bot.ViewModels.Common
                 Replace(Currencies, currencies, ref selectedCurrency, bot?.CurrentCurrency, nameof(SelectedCurrency));
 
                 int? currentId = bot?.Stats?.SessionStatsId;
+                Deselect(ref selectedSession, nameof(SelectedSession));
                 sessions.Clear();
                 sessions.Add(AnySession);
                 foreach (var s in stored)
@@ -176,22 +177,34 @@ namespace Gambler.Bot.ViewModels.Common
                         Id = s.SessionStatsId,
                         End = running ? DateTime.Now : s.EndTime,
                         Bets = s.Bets,
-                        Label = $"#{s.SessionStatsId}  {s.StartTime:g} – {(running ? "now" : s.EndTime.ToString("g"))}  ({s.Bets:N0} bets, profit {s.Profit:0.########})"
+                        Label = Loc.Text("HistoricCharts.SessionLabel", s.SessionStatsId, s.StartTime,
+                            running ? Loc.Text("HistoricCharts.Now") : s.EndTime.ToString("g"), s.Bets, s.Profit)
                     });
                 }
                 SelectedSession = AnySession;
-                Status = $"{sites.Count} site(s), {stored.Count} session(s) in storage. Pick filters and press Load.";
+                Status = Loc.Text("HistoricCharts.Stored", sites.Count, stored.Count);
             }
             catch (Exception e)
             {
                 _logger?.LogError(e, "Failed to read chart filters from bet storage");
-                Status = "Could not read bet storage: " + e.Message;
+                Status = Loc.Text("HistoricCharts.ReadFailed", e.Message);
             }
+        }
+
+        /// <summary>
+        /// Emptying a list empties its box, and choosing what was chosen already is no change that would fill
+        /// it again. So first choose nothing.
+        /// </summary>
+        void Deselect<T>(ref T selected, string property) where T : class
+        {
+            selected = null;
+            this.RaisePropertyChanged(property);
         }
 
         void Replace(ObservableCollection<string> target, List<string> values, ref string selected, string preferred, string property)
         {
             var keep = selected;
+            Deselect(ref selected, property);
             target.Clear();
             target.Add(All);
             foreach (var v in values)
@@ -219,14 +232,14 @@ namespace Gambler.Bot.ViewModels.Common
         {
             if (StorageOff)
             {
-                Status = "Bet storage is turned off, so there are no stored bets to chart.";
+                Status = Loc.Text("HistoricCharts.StorageOff");
                 return;
             }
             loadCancel?.Cancel();
             loadCancel = new CancellationTokenSource();
             var token = loadCancel.Token;
             Loading = true;
-            Status = "Loading bets…";
+            Status = Loc.Text("HistoricCharts.Loading");
             try
             {
                 // bets are saved in the background: make sure the latest ones are in the database first
@@ -242,17 +255,17 @@ namespace Gambler.Bot.ViewModels.Common
 
                 Chart.LoadHistory(bets.Select(b => b.Bet).ToList(), maxRoll, (int)Math.Max(100, MaxPoints));
                 Status = bets.Count == 0
-                    ? "No stored bets match these filters."
-                    : $"{bets.Count:N0} bets from {bets[0].Time:g} to {bets[^1].Time:g}, profit {bets.Sum(b => b.Bet.Profit):0.########}.";
+                    ? Loc.Text("HistoricCharts.NoneFound")
+                    : Loc.Text("HistoricCharts.Loaded", bets.Count, bets[0].Time, bets[^1].Time, bets.Sum(b => b.Bet.Profit));
             }
             catch (OperationCanceledException)
             {
-                Status = "Loading cancelled.";
+                Status = Loc.Text("HistoricCharts.Cancelled");
             }
             catch (Exception e)
             {
                 _logger?.LogError(e, "Failed to load historic chart bets");
-                Status = "Could not load bets: " + e.Message;
+                Status = Loc.Text("HistoricCharts.LoadFailed", e.Message);
             }
             finally
             {

@@ -174,6 +174,9 @@ namespace Gambler.Bot.Strategies.Strategies.Abstractions
         }
 
 
+        /// <summary>Why a strategy that bets from a list can't start without one.</summary>
+        protected const string EmptyList = "The list is empty. Add at least one bet to it.";
+
         protected void CallStop(string Reason)
         {
             if (Stop != null)

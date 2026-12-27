@@ -21,12 +21,12 @@ namespace Gambler.Bot.Classes.Charts
         {
             Chart = new BetChart(null, new[]
             {
-                new BetSeries("Losing streaks", losses, Colors.Red, BetSeriesKind.AboveZero, FillOpacity: 1),
-                new BetSeries("Winning streaks", wins, Colors.Green, BetSeriesKind.AboveZero, FillOpacity: 1)
-            }, "Times")
+                new BetSeries("Charts.LosingStreaks", losses, Colors.Red, BetSeriesKind.AboveZero, FillOpacity: 1),
+                new BetSeries("Charts.WinningStreaks", wins, Colors.Green, BetSeriesKind.AboveZero, FillOpacity: 1)
+            }, "Charts.Times")
             {
-                XTitle = "Streak length",
-                XFormat = "0'W';0'L';0",
+                XTitle = "Charts.StreakLength",
+                XFormat = "Charts.StreakLength.Format",
                 XWholeSteps = true,
                 YMin = 0,
                 YFormat = "0.#"

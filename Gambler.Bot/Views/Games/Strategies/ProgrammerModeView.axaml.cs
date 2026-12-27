@@ -21,6 +21,8 @@ namespace Gambler.Bot.Views.Games.Strategies
         public ProgrammerModeView()
         {
             InitializeComponent();
+            Editor.Options.HighlightCurrentLine = true;
+            Editor.Options.AllowScrollBelowDocument = false;
 
             this.WhenActivated((Action<IDisposable> d) =>
             { 

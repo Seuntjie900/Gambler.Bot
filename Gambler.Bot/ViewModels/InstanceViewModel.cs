@@ -77,9 +77,9 @@ namespace Gambler.Bot.ViewModels
 
         private string title;
         private DispatcherTimer tmrStats = new DispatcherTimer();
-        private MediaPlayer _chime;
-        private MediaPlayer _alarm;
-        private readonly List<MediaPlayer> _mediaPlayers = new();
+        private AlertSound? _chime;
+        private AlertSound? _alarm;
+        private bool _soundsReleased;
 
         public InstanceViewModel(Microsoft.Extensions.Logging.ILogger logger) : base(logger)
         {
@@ -118,6 +118,11 @@ namespace Gambler.Bot.ViewModels
             SaveCommand = ReactiveCommand.Create(Save);
 
             ManualBetCommand = ReactiveCommand.Create(ManualBet);
+            PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(LoggedIn) or nameof(Running) or nameof(PlacingBet) or nameof(PlaceBetVM))
+                    this.RaisePropertyChanged(nameof(CanPlaceBet));
+            };
 
             var tmp = ViewModelFactory.Current.Create<Classes.AutoBet>();
             SelectSite = ViewModelFactory.Current.Create<SelectSiteViewModel>();
@@ -192,7 +197,7 @@ namespace Gambler.Bot.ViewModels
 
         private Task<string?> Tmp_OnCodeRequired(string prompt) => Dispatcher.UIThread.InvokeAsync(async () =>
         {
-            var question = new ReadEventArgs { Prompt = prompt, DataType = 3, btnoktext = "Ok", btncanceltext = "Cancel" };
+            var question = new ReadEventArgs { Prompt = prompt, DataType = 3, btnoktext = Loc.Text("Common.Ok"), btncanceltext = Loc.Text("Common.Canel") };
             await Read(question);
             return question.Result as string;
         });
@@ -208,32 +213,35 @@ namespace Gambler.Bot.ViewModels
             this.RaisePropertyChanged(e.PropertyName);
         }
 
-        private async void CreateMediaPlayers()
+        private async void LoadAlertSounds()
         {
-            _logger.LogDebug("Creating media players");
+            _logger.LogDebug("Loading the alert sounds");
             try
             {
-                _chime = await LoadAlert(UISettings.Settings.ChimeSound, "chime.wav");
-                _alarm = await LoadAlert(UISettings.Settings.AlarmSound, "alarm.wav");
+                Use(ref _chime, await LoadAlert(UISettings.Settings.ChimeSound, "chime.wav"));
+                Use(ref _alarm, await LoadAlert(UISettings.Settings.AlarmSound, "alarm.wav"));
             }
             catch (Exception e)
             {
                 _logger.LogError(e, "Could not load the alert sounds");
-                
-                #if LINUX
-                if (e.Message.ToLower().Contains("libvlc"))
-                {
-                    var msgResult = await MessageBox.Show(
-                        $"Could not initialize media players. Please ensure libvlc is installed. Please try: {Environment.NewLine}{Environment.NewLine}" +
-                        $"apt install libvlc{Environment.NewLine}or{Environment.NewLine}dnf install libvlc{Environment.NewLine}{Environment.NewLine}" +
-                        $"Gambler.Bot will continue to run but audio alerts will not work.",
-                        "Failed to create media player",
-                        MessageBoxButtons.OK);
-                }
-                #endif
+                // Linux has no VLC package to ship with the app
+                if (OperatingSystem.IsLinux() && (e is LibVLCSharp.Shared.VLCException or DllNotFoundException))
+                    ConsoleVM.AddLine(Loc.Text("InstanceView.VlcMissing"));
             }
-            
-            
+        }
+
+        /// <summary>Puts a loaded sound to use in place of the last one.</summary>
+        private void Use(ref AlertSound? current, AlertSound loaded)
+        {
+            // the bot can close while a sound is loading
+            if (_soundsReleased)
+            {
+                loaded.Dispose();
+                return;
+            }
+            var old = current;
+            current = loaded;
+            old?.Dispose();
         }
 
         private async void UiSettings_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -241,17 +249,9 @@ namespace Gambler.Bot.ViewModels
             try
             {
                 if (e.PropertyName == nameof(UISettings.ChimeSound))
-                {
-                    MediaPlayer old = _chime;
-                    _chime = await LoadAlert(UISettings.Settings.ChimeSound, "chime.wav");
-                    await ReleaseMediaPlayer(old);
-                }
+                    Use(ref _chime, await LoadAlert(UISettings.Settings.ChimeSound, "chime.wav"));
                 else if (e.PropertyName == nameof(UISettings.AlarmSound))
-                {
-                    MediaPlayer old = _alarm;
-                    _alarm = await LoadAlert(UISettings.Settings.AlarmSound, "alarm.wav");
-                    await ReleaseMediaPlayer(old);
-                }
+                    Use(ref _alarm, await LoadAlert(UISettings.Settings.AlarmSound, "alarm.wav"));
             }
             catch (Exception ex)
             {
@@ -260,71 +260,34 @@ namespace Gambler.Bot.ViewModels
         }
 
         /// <summary>Loads the user's own sound, or the app's if there is none or it cannot be played.</summary>
-        private async Task<MediaPlayer> LoadAlert(string? custom, string standard)
+        private async Task<AlertSound> LoadAlert(string? custom, string standard)
         {
             if (!string.IsNullOrWhiteSpace(custom))
             {
                 try
                 {
-                    if (!File.Exists(custom))
-                        throw new FileNotFoundException("The file does not exist.");
                     return await LoadSound(custom);
                 }
                 catch (Exception e)
                 {
                     _logger.LogError(e, "Could not load the alert sound {File}", custom);
-                    ConsoleVM.AddLine($"Could not load the sound {custom}, using the standard one: {e.Message}");
+                    ConsoleVM.AddLine(Loc.Text("InstanceView.SoundFailed", custom, e.Message));
                 }
             }
             // the app's own folder need not be the current directory
             return await LoadSound(Path.Combine(AppContext.BaseDirectory, "Assets", "Sounds", standard));
         }
 
-        private async Task<MediaPlayer> LoadSound(string file)
-        {
-            var player = new MediaPlayer
-            {
-                // only plays when asked to, not as soon as it is loaded
-                LoadedBehavior = MediaPlayerLoadedBehavior.Manual,
-            };
-            // kept even if loading fails below: its thread is running by then
-            _mediaPlayers.Add(player);
-            // the player reports most failures here instead of throwing
-            player.ErrorOccurred += (s, e) => _logger.LogError("Alert sound {File}: {Error}", file, e.Message);
-            // without this first, preparing and playing fail with "Cannot prepare in current state"
-            await player.InitializeAsync();
-            await player.SetSourceAsync(new UriSource(file));
-            await player.PrepareAsync();
-            return player;
-        }
+        private Task<AlertSound> LoadSound(string file) =>
+            AlertSound.LoadAsync(file, error => _logger.LogError("Alert sound {File}: {Error}", file, error));
 
-        /// <summary>
-        /// Stops the alert sound players. On Windows each one has a foreground thread from the moment it is
-        /// initialized, which keeps the process alive after the app closes. Only UnInitialize ends it, ReleaseAsync does not.
-        /// </summary>
-        private async void ReleaseMediaPlayers()
+        private void ReleaseAlertSounds()
         {
-            var players = _mediaPlayers.ToList();
-            _mediaPlayers.Clear();
+            _soundsReleased = true;
+            _chime?.Dispose();
+            _alarm?.Dispose();
             _chime = null;
             _alarm = null;
-            foreach (MediaPlayer player in players)
-                await ReleaseMediaPlayer(player);
-        }
-
-        private async Task ReleaseMediaPlayer(MediaPlayer? player)
-        {
-            if (player == null)
-                return;
-            _mediaPlayers.Remove(player);
-            try
-            {
-                await player.UnInitialize();
-            }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "Could not release an alert sound player");
-            }
         }
 
         private void LoginVM_ChangeSite(object? sender, EventArgs e)
@@ -340,26 +303,16 @@ namespace Gambler.Bot.ViewModels
             Languages = new List<string>();
             Languages.Add("en-US");
             Languages.Add("af-ZA");
+            Languages.Add("nl-NL");
             /*var langs = App.Current.Resources.MergedDictionaries;
 var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? false).ToList();*/
         }
 
         public void SetLanguage(string newLanguage)
         {
-            var translations = App.Current.Resources.MergedDictionaries
-                .OfType<ResourceInclude>()
-                .FirstOrDefault(x => x.Source?.OriginalString?.Contains("/Lang/") ?? false);
-
-            if (translations != null)
-                App.Current.Resources.MergedDictionaries.Remove(translations);
-
-
-            App.Current.Resources.MergedDictionaries
-                .Add(
-                    new ResourceInclude(new Uri($"avares://Gambler.Bot/Assets/Lang/{newLanguage}.axaml"))
-                    {
-                        Source = new Uri($"avares://Gambler.Bot/Assets/Lang/{newLanguage}.axaml")
-                    });
+            Loc.Use(App.Current, newLanguage);
+            // the texts that are put together in code
+            SiteStatsData.RaisePropertyChanged(nameof(SiteStatsData.TabName));
         }
 
         private void TmrStats_Tick(object? sender, EventArgs e)
@@ -448,6 +401,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             }
             if (panel != null)
                 panel.GameSettings = botIns.GetCurrentSite()?.GetGameSettings(game);
+            LastManualBet = null; // it was about another game or site
             if (PlaceBetVM != panel)
                 PlaceBetVM = panel;
         }
@@ -482,8 +436,8 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
                     break;
                 case TriggerAction.Popup:
                     Avalonia.Controls.Notifications.Notification notification = new Avalonia.Controls.Notifications.Notification(
-                        e.NotificationTrigger.ToString(),
-                        e.NotificationTrigger.ToString(),
+                        TriggerTexts.Describe(e.NotificationTrigger),
+                        TriggerTexts.Describe(e.NotificationTrigger),
                         NotificationType.Information);
 
                     NotificationAsync(notification);
@@ -562,30 +516,12 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             this.RaisePropertyChanged(nameof(CurrentCurrency));
         }
 
-        async Task PlaySound(MediaPlayer sound)
+        void PlaySound(AlertSound? sound)
         {
-            // triggers and scripts ask for sounds from the betting thread
-            if (!Dispatcher.UIThread.CheckAccess())
-            {
-                Dispatcher.UIThread.Post(() => _ = PlaySound(sound));
-                return;
-            }
-            try
-            {
-                if (sound != null)
-                {
-                    await sound.StopAsync();
-                    await sound.PlayAsync();
-                }
-                else
-                {
-                    _logger.LogWarning("Attempted to play sound without player initialized.");
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex.ToString());
-            }
+            if (sound != null)
+                sound.Play();
+            else
+                _logger.LogWarning("Attempted to play a sound that is not loaded.");
         }
 
         private void BotIns_OnStarted(object? sender, EventArgs e)
@@ -612,7 +548,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             //    btnResume.IsEnabled = true;
 
             //}
-            StatusMessage = "Stopping: " + e.Message;
+            StatusMessage = Loc.Text("InstanceView.StoppedBecause", Loc.Message(e.Message));
             SiteStatsData.StatsUpdated(botIns.SiteStats);
             SessionStatsData.StatsUpdated(botIns.Stats);
             this.RaisePropertyChanged(nameof(Running));
@@ -674,7 +610,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         {
             if (simControl?.Running ?? false)
             {
-                ConsoleVM.AddLine("Cannot start simulation, already running");
+                ConsoleVM.AddLine(Loc.Text("Common.Simulation.AlreadyRunning"));
             }
             else
             {
@@ -713,13 +649,13 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             }
             if (e.DataType == 0)
             {
-                e.btncanceltext = "No";
-                e.btnoktext = "Yes";
+                e.btncanceltext = Loc.Text("Common.No");
+                e.btnoktext = Loc.Text("Common.Yes");
             }
             else
             {
-                e.btncanceltext = "Cancel";
-                e.btnoktext = "Ok";
+                e.btncanceltext = Loc.Text("Common.Canel");
+                e.btnoktext = Loc.Text("Common.Ok");
             }
             using (var source = new CancellationTokenSource())
             {
@@ -741,7 +677,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error reading user input");
-                ConsoleVM.AddLine("Error reading user input: " + ex.Message);
+                ConsoleVM.AddLine(Loc.Text("InstanceView.InputFailed", ex.Message));
             }
         }
 
@@ -751,22 +687,22 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         {
             if (simControl == null)
             {
-                ConsoleVM.AddLine("No simulation to export");
+                ConsoleVM.AddLine(Loc.Text("Common.Simulation.NoneToExport"));
                 return;
             }
             if (simControl.Running)
             {
-                ConsoleVM.AddLine("Cannot export simulation, it is still running");
+                ConsoleVM.AddLine(Loc.Text("Common.Simulation.ExportRunning"));
                 return;
             }
             if (simControl.CurrentSimulation == null)
             {
-                ConsoleVM.AddLine("No simulation to export");
+                ConsoleVM.AddLine(Loc.Text("Common.Simulation.NoneToExport"));
                 return;
             }
             if (!simControl.Log)
             {
-                ConsoleVM.AddLine("Cannot export simulation, log was not enabled");
+                ConsoleVM.AddLine(Loc.Text("Common.Simulation.ExportNoLog"));
                 return;
             }
             simControl.Save(e.FileName);
@@ -778,7 +714,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         void ChangeSite()
         {
-            botIns.StopStrategy("Logging Out");
+            botIns.StopStrategy(Loc.Text("Stop.LoggingOut"));
             botIns.Disconnect();
             ShowSites = true;
 
@@ -829,7 +765,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         void LogOut()
         {
-            botIns.StopStrategy("Logging Out");
+            botIns.StopStrategy(Loc.Text("Stop.LoggingOut"));
             botIns.Disconnect();
             ShowLogin();
             this.RaisePropertyChanged(nameof(LoggedIn));
@@ -841,7 +777,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             var result = await OpenFileInteraction.Handle(new FilePickerOpenOptions
             {
                 FileTypeFilter = new List<FilePickerFileType> { new FilePickerFileType("json") { Patterns = new List<string>() { $"*.json" } } },
-                Title = "Save Script",
+                Title = Loc.Text("InstanceView.OpenSettings"),
             });
 
             if (File.Exists(result))
@@ -863,8 +799,8 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             {
                 _logger.LogError(ex.ToString());
                 await MessageBox.Show(
-    "Could not load the settings. It's likely not a valid settings file.",
-    "Could not import.",
+    Loc.Text("InstanceView.ImportFailed"),
+    Loc.Text("InstanceView.ImportFailed.Title"),
     MessageBoxButtons.OK);
                 return false;
             }
@@ -922,7 +858,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         async Task ChooseStrategyFolder()
         {
-            string? folder = await OpenFolderInteraction.Handle(new FolderPickerOpenOptions { Title = "Strategy folder" });
+            string? folder = await OpenFolderInteraction.Handle(new FolderPickerOpenOptions { Title = Loc.Text("InstanceView.StrategyFolder") });
             if (folder == null)
                 return;
             UISettings.Settings.StrategyFolder = folder;
@@ -931,7 +867,38 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         #endregion
 
-        private void PlaceBetVM_PlaceBet(object? sender, PlaceBetEventArgs e) { botIns.PlaceBet(e.NewBet); }
+        private async void PlaceBetVM_PlaceBet(object? sender, PlaceBetEventArgs e)
+        {
+            // one at a time: a double click must not bet twice
+            if (!CanPlaceBet)
+                return;
+            PlacingBet = true;
+            LastManualBet = null;
+            try
+            {
+                var bet = await botIns.PlaceBet(e.NewBet);
+                LastManualBet = bet == null ? ManualBetResult.Failed(null) : ManualBetResult.Of(bet);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Manual bet failed");
+                LastManualBet = ManualBetResult.Failed(ex.Message);
+            }
+            finally
+            {
+                PlacingBet = false;
+            }
+        }
+
+        private bool placingBet;
+        /// <summary>A bet placed by hand is waiting for the site.</summary>
+        public bool PlacingBet { get => placingBet; private set { placingBet = value; this.RaisePropertyChanged(); } }
+
+        private ManualBetResult? lastManualBet;
+        public ManualBetResult? LastManualBet { get => lastManualBet; private set { lastManualBet = value; this.RaisePropertyChanged(); } }
+
+        public bool CanPlaceBet => LoggedIn && !Running && !PlacingBet && PlaceBetVM != null;
+
         void Resume() { botIns.Resume(); }
 
         async Task Save()
@@ -940,8 +907,8 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             {
                 DefaultExtension = ".json",
                 ShowOverwritePrompt = true,
-                FileTypeChoices = new List<FilePickerFileType> { new FilePickerFileType("Bet Settings") { Patterns = new List<string>() { $"*.json" } } },
-                Title = "Save Script",
+                FileTypeChoices = new List<FilePickerFileType> { new FilePickerFileType(Loc.Text("InstanceView.BetSettings")) { Patterns = new List<string>() { $"*.json" } } },
+                Title = Loc.Text("InstanceView.SaveSettings"),
                 SuggestedFileName = $"NewScript.json"
 
             });
@@ -1081,8 +1048,8 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             else
             {
                 await MessageBox.Show(
-                    "There is already a simulation running. Please wait for it to finish or close the simulation window.",
-                    "Already running");
+                    Loc.Text("Common.Simulation.WaitForOther"),
+                    Loc.Text("Common.Simulation.WaitForOther.Title"));
             }
         }
 
@@ -1166,7 +1133,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             }
         }
 
-        void Stop() { botIns.StopStrategy("Stop button clicked"); }
+        void Stop() { botIns.StopStrategy(Loc.Text("Stop.Button")); }
         void StopOnWin() { botIns.StopOnWin = true; }
 
         private async Task<BrowserConfig> Tmp_OnBypassRequired(BypassRequiredArgs e)
@@ -1178,16 +1145,16 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         {
             if (UiThread.Redirect(() => Tmp_OnSiteError(sender, e)))
                 return;
-            StatusMessage = e.Message;
-            ConsoleVM.AddLine(e.Message);
+            StatusMessage = Loc.Message(e.Message);
+            ConsoleVM.AddLine(StatusMessage);
         }
 
         private void Tmp_OnSiteNotify(object sender, GenericEventArgs e)
         {
             if (UiThread.Redirect(() => Tmp_OnSiteNotify(sender, e)))
                 return;
-            StatusMessage = e.Message;
-            ConsoleVM.AddLine(e.Message);
+            StatusMessage = Loc.Message(e.Message);
+            ConsoleVM.AddLine(StatusMessage);
         }
 
         public void LoadSettings(string Name)
@@ -1233,7 +1200,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         /// </summary>
         public async Task CloseAsync()
         {
-            botIns.StopStrategy("Application Closing");
+            botIns.StopStrategy(Loc.Text("Stop.Closing"));
             try
             {
                 await botIns.CloseStorageAsync(grace: TimeSpan.FromSeconds(10), disconnectLimit: TimeSpan.FromSeconds(10));
@@ -1248,7 +1215,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         /// <summary>As <see cref="CloseAsync"/>, but blocks and waits less: for when the computer shuts down.</summary>
         public void CloseNow()
         {
-            botIns.StopStrategy("Application Closing");
+            botIns.StopStrategy(Loc.Text("Stop.Closing"));
             try
             {
                 if (!Task.Run(() => botIns.CloseStorageAsync(grace: TimeSpan.FromSeconds(1), disconnectLimit: TimeSpan.FromSeconds(2))).Wait(TimeSpan.FromSeconds(20)))
@@ -1267,7 +1234,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             siteClientFactory?.Dispose();
             BypassSession?.Dispose();
             SiteBrowser?.Dispose();
-            ReleaseMediaPlayers();
+            ReleaseAlertSounds();
             if (!UISettings.Resetting)
             {
                 TakeOverEdits();
@@ -1286,7 +1253,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             {
                 uiSettingsWatched = true;
                 UISettings.Settings.PropertyChanged += UiSettings_PropertyChanged;
-                CreateMediaPlayers();
+                LoadAlertSounds();
                 RefreshStrategyFiles();
             }
             //botIns.GetStrats();
@@ -1312,7 +1279,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         {
             while (botIns.StorageLocked)
             {
-                var question = new ReadEventArgs { Prompt = "Bet storage encryption password", DataType = 4, btnoktext = "Ok", btncanceltext = "Cancel" };
+                var question = new ReadEventArgs { Prompt = Loc.Text("Common.StoragePassword"), DataType = 4, btnoktext = Loc.Text("Common.Ok"), btncanceltext = Loc.Text("Common.Canel") };
                 await Read(question);
                 if (question.Result is not string password || password.Length == 0)
                     return;
@@ -1404,7 +1371,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             RaiseBrowserUiState(() =>
             {
                 BrowserDisclaimerVisible = true;
-                BrowserDisclaimerText = "Please complete the captcha below.";
+                BrowserDisclaimerText = Loc.Text("Common.Captcha");
                 ShowBrowserButtons = true;
                 if (!OperatingSystem.IsLinux())
                     BrowserTabIndex = 1;
@@ -1694,7 +1661,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             GlobalSettingsViewModel settingsControl = ViewModelFactory.Current.Create<GlobalSettingsViewModel>();
             settingsControl.SetSettings(botIns.PersonalSettings, botIns.StoragePassword);
             settingsControl.SettingsSaved += GlobalSettingsViewModel_SettingsSaved;
-            settingsControl.General.PlaySound = alarm => _ = PlaySound(alarm ? _alarm : _chime);
+            settingsControl.General.PlaySound = alarm => PlaySound(alarm ? _alarm : _chime);
             await ShowSettings.Handle(settingsControl);
         }
 
@@ -1758,10 +1725,8 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         public async Task ResetCommand()
         {
             var result = await MessageBox.Show(
-                "Are you sure you want to reset Gambler.Bot to its default settings?\n\n" +
-                "This will clear your bet settings, interface settings and personal settings.\n" +
-                "It will not delete or clear your bet history and it will not delete any programmer mode scripts from your computer.",
-                "Reset Gambler.Bot to default",
+                Loc.Text("InstanceView.ResetAll"),
+                Loc.Text("InstanceView.ResetAll.Title"),
                 MessageBoxButtons.YesNo);
             if (result == MessageBoxResult.Yes)
             {
@@ -1774,8 +1739,8 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
                 MainViewModel.ClearUiSettings();
                 UISettings.Resetting = true;
                 result = await MessageBox.Show(
-                    @"Gambler.Bot has been reset to default and will close. Please restart the application to resume betting.",
-                    "Reset Complete");
+                    Loc.Text("InstanceView.ResetDone"),
+                    Loc.Text("InstanceView.ResetDone.Title"));
                 await Exit();
             }
         }

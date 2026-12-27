@@ -95,7 +95,8 @@ namespace Gambler.Bot.Behaviours
                 }
                 else if (text is TimeSpan ts)
                 {
-                    _textEditor.Text = ts.ToString(Mask);
+                    // days only once there are any
+                    _textEditor.Text = (ts.Days > 0 ? ts.Days + "d " : "") + ts.ToString(Mask);
                 }
                 else
                 {

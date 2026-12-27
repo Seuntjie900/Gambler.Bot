@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
 using ReactiveUI.Avalonia;
+using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Gambler.Bot.ViewModels;
@@ -11,6 +12,7 @@ using Gambler.Bot.Views.AppSettings;
 using Gambler.Bot.Views.Common;
 using ReactiveUI;
 using System;
+using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
 using Avalonia.Platform;
@@ -47,11 +49,62 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
                 ViewModel.OpenFileInteraction.RegisterHandler(OpenFile);
                 ViewModel.OpenFolderInteraction.RegisterHandler(c => IOHelper.OpenFolder(c, TopLevel.GetTopLevel(this)!));
                 SetupBrowserUi();
+                ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
+                ViewModel.PropertyChanged += ViewModel_PropertyChanged;
+                ArrangeChartAndBets();
             });
         }
 
         this.AttachedToVisualTree += OnAttachedToVisualTree;
+        ResourcesChanged += (_, _) => ArrangeAgain();
 
+    }
+
+    private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(InstanceViewModel.ShowChart) or nameof(InstanceViewModel.ShowLiveBets))
+            ArrangeChartAndBets();
+    }
+
+    private (GridLength Chart, GridLength Bets)? _sharedHeights;
+
+    /// <summary>
+    /// Gives all of the space to the chart or the live bets while the other is hidden. When both show again they get
+    /// back the heights the user gave them.
+    /// </summary>
+    private void ArrangeChartAndBets()
+    {
+        var rows = ChartAndBets.RowDefinitions;
+        bool chart = ViewModel!.ShowChart, bets = ViewModel.ShowLiveBets, both = chart && bets;
+        if (!both && ChartAndBetsSplitter.IsVisible)
+            _sharedHeights = (rows[0].Height, rows[2].Height);
+        var one = new GridLength(1, GridUnitType.Star);
+        var none = new GridLength(0);
+        rows[0].Height = both ? _sharedHeights?.Chart ?? rows[0].Height : chart ? one : none;
+        rows[1].Height = both ? new GridLength(7) : none;
+        rows[2].Height = both ? _sharedHeights?.Bets ?? rows[2].Height : bets ? one : none;
+        ChartAndBetsSplitter.IsVisible = both;
+        if (both)
+            _sharedHeights = null;
+    }
+
+    private bool _arranging;
+
+    /// <summary>
+    /// After a change of language some tabs and buttons can keep the width of their old text, when something else
+    /// changes the layout at the same moment. So once that is done, everything gets its place again.
+    /// </summary>
+    private void ArrangeAgain()
+    {
+        if (_arranging)
+            return;
+        _arranging = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _arranging = false;
+            foreach (var control in this.GetVisualDescendants().OfType<Layoutable>())
+                control.InvalidateArrange();
+        }, DispatcherPriority.Background);
     }
 
     /// <summary>
@@ -89,7 +142,7 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         window.Title = context.Input.Args.Prompt;
         dialog.DataContext = context.Input;
         window.SizeToContent = SizeToContent.WidthAndHeight;
-        window.Title = $"User input";
+        window.Title = Loc.Text("Common.UserInput");
         MainView.EnsureVisible(this.parentWindow);
         await window.ShowDialog(this.parentWindow);
         context.SetOutput(default);
@@ -97,15 +150,21 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
 
     private void ShowNotification(IInteractionContext<INotification, Unit?> context)
     {
+        context.SetOutput(null);
+        ShowNotification(context.Input);
+    }
+
+    private void ShowNotification(INotification notification)
+    {
         if (!Dispatcher.UIThread.CheckAccess())
         {
-            Dispatcher.UIThread.InvokeAsync(() => ShowNotification(context));
+            Dispatcher.UIThread.InvokeAsync(() => ShowNotification(notification));
             return;
         }
 
         try
         {
-            notificationManager.Show(context.Input);
+            notificationManager.Show(notification);
         }
         catch (Exception e)
         {
@@ -121,14 +180,17 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         var dialog = new AboutView();
         window.Content = dialog;
         dialog.DataContext = context.Input;
-        window.Width = 600;
-        window.Height = 300;
-        window.Title = $"About: Gambler.Bot";
+        window.Width = 640;
+        window.SizeToContent = SizeToContent.Height;
+        window.CanResize = false;
+        window.Title = $"{Loc.Text("InstanceView.Menu.About")}: Gambler.Bot";
         window.Show();
+        context.SetOutput(null);
     }
 
     private void Close(IInteractionContext<Unit?, Unit?> context)
     {
+        context.SetOutput(null);
         this.parentWindow.Close();
     }
 
@@ -142,8 +204,9 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         dialog.DataContext = context.Input;
         window.Width = 1400;
         window.Height = 700;
-        window.Title = $"Bet History";
+        window.Title = Loc.Text("InstanceView.Menu.BetHistory");
         window.Show();
+        context.SetOutput(null);
     }
 
     private void InstanceView_Loaded(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -160,10 +223,13 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         var dialog = new RollVerifierView();
         window.Content = dialog;
         dialog.DataContext = interaction.Input;
-        window.Width = 500;
-        window.Height = 500;
-        window.Title = $"Roll Verifier - {interaction.Input.Site?.SiteName}";
+        window.Width = 640;
+        window.Height = 600;
+        window.MinWidth = 520;
+        window.MinHeight = 400;
+        window.Title = $"{Loc.Text("InstanceView.Menu.RollVerifier")} - {interaction.Input.Site?.SiteName}";
         window.Show();
+        interaction.SetOutput(null);
     }
     private async Task ShowSettings(IInteractionContext<GlobalSettingsViewModel,
                                         Unit?> interaction)
@@ -174,10 +240,13 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         var dialog = new GlobalSettingsView();
         window.Content = dialog;
         dialog.DataContext = interaction.Input;
-        window.Width = 700;
-        window.Height = 500;
-        window.Title = $"Settings";
+        window.Width = 800;
+        window.Height = 600;
+        window.MinWidth = 700;
+        window.MinHeight = 450;
+        window.Title = Loc.Text("InstanceView.Menu.Settings");
         window.Show();
+        interaction.SetOutput(null);
     }
 
     private async Task DoShowSimulation(IInteractionContext<SimulationViewModel,
@@ -191,10 +260,15 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         var dialog = new SimulationView();
         window.Content = dialog;
         dialog.DataContext = interaction.Input;
-        window.Width = 800;
-        window.Height = 450;
-        window.Title=$"Simulation - {interaction.Input.Bot?.SiteName} - {interaction.Input.Bot.Strategy?.StrategyName}";
+        window.Width = 1100;
+        window.Height = 750;
+        window.MinWidth = 800;
+        window.MinHeight = 600;
+        window.Title=$"{Loc.Text("InstanceView.Menu.Simulate")} - {interaction.Input.Bot?.SiteName} - {Loc.Strategy(interaction.Input.Bot.Strategy?.StrategyName)}";
+        // nothing shows it any more, and it would keep the next one from starting
+        window.Closed += (_, _) => interaction.Input.Stop();
         window.Show();
+        interaction.SetOutput(null);
     }
     private void DoShowHistoricCharts(IInteractionContext<HistoricChartsViewModel, Unit?> interaction)
     {
@@ -205,7 +279,7 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         window.DataContext = interaction.Input;
         window.Width = 1100;
         window.Height = 700;
-        window.Title = $"Historic Charts - {ViewModel?.BotInstance?.SiteName}";
+        window.Title = $"{Loc.Text("InstanceView.Menu.HistoricCharts")} - {ViewModel?.BotInstance?.SiteName}";
         window.Show();
         interaction.SetOutput(null);
     }
@@ -219,7 +293,7 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         window.DataContext = interaction.Input;
         window.Width = 1000;
         window.Height = 650;
-        window.Title = $"Streak Table - {interaction.Input.Bot?.SiteName} - {interaction.Input.Bot?.Strategy?.StrategyName}";
+        window.Title = $"{Loc.Text("InstanceView.Menu.StreakTable")} - {interaction.Input.Bot?.SiteName} - {Loc.Strategy(interaction.Input.Bot?.Strategy?.StrategyName)}";
         window.Show();
         interaction.SetOutput(null);
     }

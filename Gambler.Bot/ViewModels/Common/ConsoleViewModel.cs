@@ -1,35 +1,29 @@
-﻿using Gambler.Bot.Classes;
+﻿using Avalonia.Threading;
+using Gambler.Bot.Classes;
 using Gambler.Bot.Strategies.Strategies.Abstractions;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Gambler.Bot.ViewModels.Common
 {
     public class ConsoleViewModel: ViewModelBase
     {
+        const int MaxCommands = 100;
+
         private IProgrammerMode strat;
 
         public IProgrammerMode Strategy
         {
             get { return strat; }
-            set { strat = value; this.RaisePropertyChanged(nameof(IsEnabled)); }
+            set { strat = value; this.RaisePropertyChanged(); this.RaisePropertyChanged(nameof(IsEnabled)); }
         }
+
+        /// <summary>Whether there is a script to run commands in.</summary>
         public bool IsEnabled { get => Strategy != null; }
 
-        private ObservableCollection<string> lines;
-
-        public ObservableCollection<string> Lines
-        {
-            get { return lines; }
-            set { lines = value; this.RaisePropertyChanged(); }
-        }
-        private string command;
+        private string command = "";
 
         public string Command
         {
@@ -37,88 +31,92 @@ namespace Gambler.Bot.ViewModels.Common
             set { command = value; this.RaisePropertyChanged(); }
         }
 
-        private ObservableCollection<string> previousCommands = new ObservableCollection<string>();
+        readonly List<string> previousCommands = new();
+        // the previous command that is shown; their number while it is a new one
+        int shownCommand;
 
-        public ObservableCollection<string> PreviousCommands
-        {
-            get { return previousCommands; }
-            set { previousCommands = value; }
-        }
-
-        private int searchIndex;
-
-        public int SearchIndex
-        {
-            get { return searchIndex; }
-            set { searchIndex = value; }
-        }
+        // written to from any thread, so only used under a lock on itself, as is showing
+        readonly Queue<string> lines = new();
+        bool showing;
 
         public ConsoleViewModel(ILogger logger):base(logger)
         {
-            
         }
 
-        private int selectedIndex=-1;
-
-        public int SelectedIndex
+        string historyString = "";
+        /// <summary>Everything written to the console, as far as it is kept.</summary>
+        public string HistoryString
         {
-            get { return selectedIndex; }
-            set { selectedIndex = value; this.RaisePropertyChanged(); }
+            get => historyString;
+            private set { historyString = value; this.RaisePropertyChanged(); this.RaisePropertyChanged(nameof(IsEmpty)); }
         }
 
-        StringBuilder content = new StringBuilder();
+        public bool IsEmpty => HistoryString.Length == 0;
+
+        /// <summary>Writes a line. Scripts and the bot call this from the betting thread.</summary>
         public void AddLine(string line)
         {
-            if (Lines == null)
-                Lines = new ObservableCollection<string>();
-            Lines.Add(line);
-            content.AppendLine(line);
-            while (Lines.Count>UISettings.Settings.ConsoleLines)
+            lock (lines)
             {
-                content.Remove(0, Lines[0].Length + 2);
-                Lines.RemoveAt(0);
+                lines.Enqueue(line ?? "");
+                while (lines.Count > Math.Max(1, UISettings.Settings.ConsoleLines))
+                    lines.Dequeue();
+                if (showing)
+                    return;
+                showing = true;
             }
-            HistoryString = content.ToString();
-            SelectedIndex = int.MaxValue;
+            // scripts can write many lines at once: they are shown together, and betting doesn't wait for it
+            Dispatcher.UIThread.Post(ShowLines, DispatcherPriority.Background);
         }
-        string historyString;
-        public string HistoryString { get=>historyString; private set { historyString = value; this.RaisePropertyChanged(); } }
+
+        void ShowLines()
+        {
+            string text;
+            lock (lines)
+            {
+                showing = false;
+                text = string.Join(Environment.NewLine, lines);
+            }
+            HistoryString = text;
+        }
+
+        public void Clear()
+        {
+            lock (lines)
+                lines.Clear();
+            ShowLines();
+        }
 
         public void ExecuteCommand()
         {
-            if (Strategy == null)
+            var toRun = Command;
+            if (Strategy == null || string.IsNullOrWhiteSpace(toRun))
                 return;
-            AddLine(">> " + Command);
-            PreviousCommands.Add(Command);
-            SearchIndex = PreviousCommands.Count;
+            AddLine(">> " + toRun);
+            if (previousCommands.Count == 0 || previousCommands[^1] != toRun)
+                previousCommands.Add(toRun);
+            if (previousCommands.Count > MaxCommands)
+                previousCommands.RemoveAt(0);
+            shownCommand = previousCommands.Count;
+            Command = "";
             try
             {
-                Strategy.ExecuteCommand(Command);
+                Strategy.ExecuteCommand(toRun);
             }
             catch (Exception e)
             {
-                AddLine(e.ToString());
-            }
-            Command = "";
-            while (PreviousCommands.Count>100)
-            {
-                PreviousCommands.RemoveAt(0);
+                _logger?.LogError(e, "Console command failed");
+                AddLine(e.Message);
             }
         }
 
+        /// <summary>Shows the command before or after the one shown. After the last one comes an empty line.</summary>
         public void NavigateCommand(bool Up)
         {
-            if (Up)
-                SearchIndex--;
-            else
-                SearchIndex++;
-            if (searchIndex<0)
-                searchIndex = 0;
-            if (searchIndex>=PreviousCommands.Count)
-                searchIndex = PreviousCommands.Count - 1;
-            if (PreviousCommands.Count>0)
-                Command = PreviousCommands[searchIndex];
-
+            if (previousCommands.Count == 0)
+                return;
+            shownCommand = Math.Clamp(shownCommand + (Up ? -1 : 1), 0, previousCommands.Count);
+            Command = shownCommand < previousCommands.Count ? previousCommands[shownCommand] : "";
         }
     }
 }

@@ -19,10 +19,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <AvaloniaUILicenseKey Include="$(AvaAcc)" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Controls.WebView" />
     <PackageReference Include="Avalonia.Desktop" />

@@ -3,103 +3,117 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:common="using:Gambler.Bot.Views.Common"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="750"
              x:Class="Gambler.Bot.Views.Common.SimulationView"
+             xmlns:actipro="http://schemas.actiprosoftware.com/avaloniaui"
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
-             x:DataType="vm:SimulationViewModel"
-             xmlns:i="using:Avalonia.Xaml.Interactivity"
-             xmlns:behaviours="using:Gambler.Bot.Behaviours"
-             >
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="auto" />
-            <RowDefinition Height="auto" />
-            <RowDefinition Height="auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-        <TextBlock Grid.Row="0" Text="{Binding Error}" Foreground="Red" FontSize="14"
-                   TextWrapping="Wrap" Margin="8,8,8,0" IsVisible="{Binding showError}"/>
-        <Grid Margin="5" VerticalAlignment="Top" RowSpacing="3" ColumnSpacing="6" Grid.Column="0" Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition/>
-                <ColumnDefinition/>
-                <ColumnDefinition />
-                <ColumnDefinition/>
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition/>
-                <RowDefinition/>
-                <RowDefinition/>
-                <RowDefinition/>
-                <RowDefinition/>
-                <RowDefinition/>
-                <RowDefinition/>
-              <RowDefinition/>
-
-            </Grid.RowDefinitions>
-            <TextBlock Grid.Column="0" Grid.Row="0" Text="{DynamicResource Localization.Common.Simulation.StartingBalance}"/>
-            <NumericUpDown Grid.Column="1" Grid.Row="0" FormatString="n8" Value="{Binding StartingBalance}" />
-            <TextBlock Grid.Column="0" Grid.Row="1" Text="{DynamicResource Localization.Common.RollVerify.NoBets}"/>
-            <NumericUpDown Grid.Column="1" Grid.Row="1" FormatString="n0" Maximum="10000000000" Minimum="10" Value="{Binding NumberOfBets}" />
-          <TextBlock Grid.Column="0" Grid.Row="2" Text="{DynamicResource Localization.Common.RollVerify.Game}"/>
-          <ComboBox Grid.Column="1" Grid.Row="2" ItemsSource="{Binding Bot.SiteGames}" SelectedItem="{Binding Game}" />
-            <!--
-            <TextBlock Grid.Column="0" Grid.Row="2"  Text="{Binding CurrentSite.SiteName}"/>
-            <TextBlock Grid.Column="0" Grid.Row="3"  Text="{Binding Strategy.StrategyName}"/>-->
-            <StackPanel Orientation="Horizontal" Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="3" HorizontalAlignment="Right">
-                <Button HorizontalAlignment="Right" VerticalAlignment="Top"  Content="{DynamicResource Localization.Common.Simulation.StartSimulation}" Command="{Binding StartCommand}" IsEnabled="{Binding NotRunning}"/>
-                <Button HorizontalAlignment="Right" VerticalAlignment="Top" Grid.Column="1" Grid.Row="2" Content="{DynamicResource Localization.Common.Simulation.StopSimulation}" Command="{Binding StopCommand}" IsEnabled="{Binding Running}"/>
+             xmlns:img="https://github.com/projektanker/icons.avalonia"
+             x:DataType="vm:SimulationViewModel">
+    <Grid ColumnDefinitions="320,*" ColumnSpacing="6" Margin="6">
+        <!-- what to simulate -->
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0">
+                <UniformGrid Classes="actions" Columns="2">
+                    <Button Classes="theme-solid success" Command="{Binding StartCommand}" IsEnabled="{Binding NotRunning}">
+                        <StackPanel Orientation="Horizontal">
+                            <img:Icon Classes="btnIcon" Value="mdi-play" IsVisible="{Binding NotRunning}"/>
+                            <Arc Classes="spinner" Width="16" Height="16" Margin="0,0,5,0" IsVisible="{Binding Running}"/>
+                            <TextBlock Text="{DynamicResource Localization.Tray.Start}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Classes.theme-solid="{Binding Running}" Classes.danger="{Binding Running}" Command="{Binding StopCommand}" IsEnabled="{Binding Running}">
+                        <StackPanel Orientation="Horizontal">
+                            <img:Icon Classes="btnIcon" Value="mdi-stop"/>
+                            <TextBlock Text="{DynamicResource Localization.Tray.Stop}"/>
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
+                <Button Margin="2,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}"
+                        ToolTip.Tip="{DynamicResource Localization.Common.Simulation.SaveHint}" ToolTip.ShowOnDisabled="True">
+                    <StackPanel Orientation="Horizontal">
+                        <img:Icon Classes="btnIcon" Value="mdi-content-save"/>
+                        <TextBlock Text="{DynamicResource Localization.Common.Simulation.SaveBets}"/>
+                    </StackPanel>
+                </Button>
             </StackPanel>
-            <TextBlock Grid.Column="0" Grid.Row="4"  Text="{DynamicResource Localization.Common.Simulation.EnableBetLog}"/>
-            <ToggleSwitch IsChecked="{Binding Log}" Grid.Column="1" Grid.Row="4" HorizontalAlignment="Left" IsEnabled="{Binding NotRunning}" />
-            <TextBlock Grid.Column="0" Grid.Row="5"  Text="{DynamicResource Localization.Common.Simulation.ShowChart}"/>
+            <ScrollViewer>
+                <StackPanel Spacing="6">
+                    <Border Classes="card" Padding="8">
+                        <Grid Classes="form fields" ColumnDefinitions="*,150" RowDefinitions="Auto,Auto,Auto,Auto">
+                            <TextBlock Grid.Row="0" TextWrapping="Wrap" Text="{DynamicResource Localization.Common.Simulation.StartingBalance}"/>
+                            <NumericUpDown Grid.Column="1" FormatString="n8" Minimum="0" Value="{Binding StartingBalance}" IsEnabled="{Binding NotRunning}"/>
+                            <TextBlock Grid.Row="1" TextWrapping="Wrap" Text="{DynamicResource Localization.Common.RollVerify.NoBets}"/>
+                            <NumericUpDown Grid.Row="1" Grid.Column="1" FormatString="n0" Minimum="10" Maximum="10000000000" Increment="1000" Value="{Binding NumberOfBets}" IsEnabled="{Binding NotRunning}"/>
+                            <TextBlock Grid.Row="2" TextWrapping="Wrap" Text="{DynamicResource Localization.Common.RollVerify.Game}"/>
+                            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Bot.SiteGames}" SelectedItem="{Binding Game}" IsEnabled="{Binding NotRunning}"/>
+                            <TextBlock Grid.Row="3" TextWrapping="Wrap" Text="{DynamicResource Localization.Common.Simulation.EnableBetLog}"/>
+                            <ToggleSwitch Grid.Row="3" Grid.Column="1" IsChecked="{Binding Log}" IsEnabled="{Binding NotRunning}" ToolTip.Tip="{DynamicResource Localization.Common.Simulation.SaveHint}"/>
+                        </Grid>
+                    </Border>
+                    <Border Classes="card" Padding="8">
+                        <StackPanel Spacing="3">
+                            <Grid Classes="form fields" ColumnDefinitions="*,150" RowDefinitions="Auto,Auto">
+                                <TextBlock Grid.Row="0" TextWrapping="Wrap" Text="{DynamicResource Localization.Common.Simulation.ShowChart}"/>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding Chart.Enabled}"/>
+                                <TextBlock Grid.Row="1" TextWrapping="Wrap" Text="{DynamicResource Localization.Common.Simulation.ChartBets}"/>
+                                <NumericUpDown Grid.Row="1" Grid.Column="1" FormatString="n0" Minimum="10" Maximum="1000000" Increment="1000" Value="{Binding Chart.MaxItems}" IsEnabled="{Binding Chart.Enabled}"/>
+                            </Grid>
+                            <TextBlock Classes="hint" Margin="0" FontSize="12" Text="{DynamicResource Localization.Common.Simulation.ChartSlow}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card" IsVisible="{Binding ServerSeed, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <StackPanel>
+                            <TextBlock Classes="hint" Margin="0,4,0,0" Text="{DynamicResource Localization.Common.RollVerify.ServerSeed}"/>
+                        <SelectableTextBlock TextWrapping="Wrap" FontFamily="{DynamicResource CodeFontFamily}" FontSize="12" Text="{Binding ServerSeed}"/>
+                            <TextBlock Classes="hint" Margin="0,4,0,0" Text="{DynamicResource Localization.Common.RollVerify.ServerSeedHash}"/>
+                        <SelectableTextBlock TextWrapping="Wrap" FontFamily="{DynamicResource CodeFontFamily}" FontSize="12" Text="{Binding ServerSeedHash}"/>
+                            <TextBlock Classes="hint" Margin="0,4,0,0" Text="{DynamicResource Localization.Common.RollVerify.ClientSeed}"/>
+                        <SelectableTextBlock TextWrapping="Wrap" FontFamily="{DynamicResource CodeFontFamily}" FontSize="12" Text="{Binding ClientSeed}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
 
-            <ToggleSwitch IsChecked="{Binding Chart.Enabled}"  ToolTip.Tip="{DynamicResource Localization.Common.Simulation.ChartSlow}"  Grid.Column="1" Grid.Row="5" HorizontalAlignment="Left"  />
-            <Button HorizontalAlignment="Right" IsEnabled="{Binding CanSave}" VerticalAlignment="Top" Grid.Column="1" Grid.Row="4"  Content="{DynamicResource Localization.Common.Simulation.SaveBets}" Command="{Binding SaveCommand}"/>
-            <TextBlock Grid.Column="0" Grid.Row="6"  Text="{DynamicResource Localization.Common.Simulation.ChartBets}"/>
-            <NumericUpDown Value="{Binding Chart.MaxItems}" Grid.Column="1" Grid.Row="6" HorizontalAlignment="Left"  />
-            <SelectableTextBlock Grid.Column="2" Grid.Row="7" Text="{DynamicResource Localization.Common.Balance}" />
-            <SelectableTextBlock Grid.Column="3" Grid.Row="7"  >
-                <i:Interaction.Behaviors>
-                    <behaviours:NumberFormatBehaviour Mask="n8" Text="{Binding Balance, Mode=OneWay}" />
-                </i:Interaction.Behaviors>
-            </SelectableTextBlock>
-            <SelectableTextBlock Grid.Column="2" Grid.Row="6" Text="{DynamicResource Localization.Common.Simulation.Progress}"/>
-            <SelectableTextBlock Grid.Column="3" Grid.Row="6"   >
-                <i:Interaction.Behaviors>
-                    <behaviours:NumberFormatBehaviour Mask="p5" Text="{Binding Progress, Mode=OneWay}" />
-                </i:Interaction.Behaviors>
-            </SelectableTextBlock>
-
-            <TextBlock Grid.Column="2" Grid.Row="0" Text="{DynamicResource Localization.Common.RollVerify.ServerSeed}"/>
-            <SelectableTextBlock Grid.Column="3" Grid.Row="0"  Text="{Binding CurrentSimulation.serverseed}"  />
-            <TextBlock Grid.Column="2" Grid.Row="1" Text="{DynamicResource Localization.Common.RollVerify.ServerSeedHash}"/>
-            <SelectableTextBlock Grid.Column="3" Grid.Row="1"   Text="{Binding CurrentSimulation.serverseedhash}" />
-            <TextBlock Grid.Column="2" Grid.Row="2" Text="{DynamicResource Localization.Common.RollVerify.ClientSeed}"/>
-            <SelectableTextBlock Grid.Column="3" Grid.Row="2"   Text="{Binding CurrentSimulation.clientseed}"  />
-
-            <TextBlock Grid.Column="2" Grid.Row="3" Text="{DynamicResource Localization.Common.Simulation.TimeRunning}"/>
-            <SelectableTextBlock Grid.Column="3" Grid.Row="3"    >
-                <i:Interaction.Behaviors>
-                    <behaviours:NumberFormatBehaviour Mask="d\,hh\:mm\:ss"  Text="{Binding TimeRunning , Mode=OneWay}" />
-                </i:Interaction.Behaviors>
-            </SelectableTextBlock>
-            <TextBlock Grid.Column="2" Grid.Row="4" Text="{DynamicResource Localization.Common.Simulation.ProjectedTime}"/>
-            <SelectableTextBlock Grid.Column="3" Grid.Row="4"     >
-                <i:Interaction.Behaviors>
-                    <behaviours:NumberFormatBehaviour Mask="d\,hh\:mm\:ss"  Text="{Binding ProjectedTime , Mode=OneWay}" />
-                </i:Interaction.Behaviors>
-            </SelectableTextBlock>
-            <TextBlock Grid.Column="2" Grid.Row="5" Text="{DynamicResource Localization.Common.Simulation.ProjectedRemaining}"/>
-            <SelectableTextBlock Grid.Column="3" Grid.Row="5"    >
-                <i:Interaction.Behaviors>
-                    <behaviours:NumberFormatBehaviour Mask="d\,hh\:mm\:ss"  Text="{Binding ProjectedRemaining , Mode=OneWay}" />
-                </i:Interaction.Behaviors>
-            </SelectableTextBlock>
-
-
+        <!-- how it goes -->
+        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" RowSpacing="6">
+            <Border Classes="card" Padding="8">
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding showError}"/>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Status}"/>
+                        <TextBlock Grid.Column="1" Text="{Binding Progress, StringFormat=p2}"/>
+                    </Grid>
+                    <ProgressBar MinWidth="0" Foreground="{actipro:ThemeResource ControlBackgroundBrushSolidAccent}" Maximum="1" Value="{Binding Progress, Mode=OneWay}"/>
+                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Classes="hint" Margin="0" Text="{DynamicResource Localization.Common.Balance}"/>
+                            <SelectableTextBlock Text="{Binding Balance, StringFormat=n8}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Classes="hint" Margin="0" Text="{DynamicResource Localization.Common.Simulation.TimeRunning}"/>
+                            <SelectableTextBlock Text="{Binding TimeRunningText}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Classes="hint" Margin="0" Text="{DynamicResource Localization.Common.Simulation.ProjectedRemaining}"/>
+                            <SelectableTextBlock Text="{Binding RemainingText}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="3">
+                            <TextBlock Classes="hint" Margin="0" Text="{DynamicResource Localization.Common.Simulation.ProjectedTime}"/>
+                            <SelectableTextBlock Text="{Binding ProjectedText}"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <Border Grid.Row="1" Classes="card">
+                <common:SessionStatsView DataContext="{Binding Stats}"/>
+            </Border>
+            <Border Grid.Row="2" Classes="card" Padding="6" MinHeight="150">
+                <Panel>
+                    <common:ProfitChartView DataContext="{Binding Chart}" IsVisible="{Binding Enabled}"/>
+                    <TextBlock Classes="hint" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" IsVisible="{Binding !Chart.Enabled}" Text="{DynamicResource Localization.Common.Simulation.ChartOff}"/>
+                </Panel>
+            </Border>
         </Grid>
-        <common:SessionStatsView Grid.Row="2" DataContext="{Binding Stats}"  />
-        <common:ProfitChartView MinHeight="300" Grid.Row="3" DataContext="{Binding Chart}" IsVisible="{Binding Enabled}" />
     </Grid>
 </UserControl>

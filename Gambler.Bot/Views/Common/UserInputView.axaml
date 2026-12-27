@@ -6,14 +6,14 @@
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
              xmlns:bot="using:Gambler.Bot"
              x:DataType="vm:UserInputViewModel"
-             x:Class="Gambler.Bot.Views.Common.UserInputView" Padding="5">
-    <Grid RowDefinitions="auto,auto,auto">
-        <TextBlock Text="{Binding Args.Prompt}" MinHeight="25" Grid.Row="0" Margin="5"/>
+             x:Class="Gambler.Bot.Views.Common.UserInputView" Padding="12">
+    <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
+        <TextBlock Text="{Binding Args.Prompt}" Grid.Row="0" MinWidth="240" MaxWidth="420" TextWrapping="Wrap"/>
         <ContentControl Content="{Binding}" Grid.Row="1" MinWidth="100">
             <ContentControl.DataTemplates>
                 <bot:UserInputSelector>
                     <DataTemplate x:Key="0">
-                        <TextBlock/>
+                        <Panel/>
                     </DataTemplate>
                     <DataTemplate x:Key="1" x:DataType="vm:UserInputViewModel">
                         <NumericUpDown Value="{Binding Args.Result}" FormatString="n0"/>
@@ -30,9 +30,9 @@
                 </bot:UserInputSelector>
             </ContentControl.DataTemplates>
         </ContentControl>
-        <StackPanel Margin="5" Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="{Binding Args.btncanceltext}" Command="{Binding Cancel}"/>
-            <Button Content="{Binding Args.btnoktext}" Command="{Binding Ok}"/>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button MinWidth="80" HorizontalContentAlignment="Center" IsCancel="True" Content="{Binding Args.btncanceltext}" Command="{Binding Cancel}"/>
+            <Button MinWidth="80" HorizontalContentAlignment="Center" IsDefault="True" Classes="accent" Content="{Binding Args.btnoktext}" Command="{Binding Ok}"/>
         </StackPanel>
     </Grid>
 </UserControl>

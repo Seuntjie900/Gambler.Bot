@@ -38,25 +38,14 @@ namespace Gambler.Bot.ViewModels.Common
             }
         }
 
-        private string _freezeText = "Freeze";
-
-        public string FreezeText
-        {
-            get { return _freezeText; }
-            set
-            {
-                _freezeText = value;
-                this.RaisePropertyChanged();
-            }
-        }
+        public bool Frozen => frozen;
 
         public ProfitChartViewModel(Microsoft.Extensions.Logging.ILogger logger) : base(logger)
         {
             ResetCommand = ReactiveCommand.Create(Reset);
             FreezeCommand = ReactiveCommand.Create(ToggleFreeze);
-            FreezeText = "Freeze Chart";
-            Current = new BetChart("Profit over bets",
-                new[] { new BetSeries("Profit", DataPoints, Colors.SteelBlue, ColourByWin: true, ShowPoints: true) }, "Profit");
+            Current = new BetChart("Charts.ProfitOverBets",
+                new[] { new BetSeries("Charts.Profit", DataPoints, Colors.SteelBlue, ColourByWin: true, ShowPoints: true) }, "Charts.Profit");
         }
 
         public void AddPoint(decimal BetProfit, bool win)
@@ -119,7 +108,7 @@ namespace Gambler.Bot.ViewModels.Common
         private void ToggleFreeze()
         {
             frozen = !frozen;
-            FreezeText = frozen ? "Resume" : "Freeze";
+            this.RaisePropertyChanged(nameof(Frozen));
             if(!frozen && pending.Count > 0)
             {
                 var points = pending;

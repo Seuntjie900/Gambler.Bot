@@ -30,7 +30,10 @@ namespace Gambler.Bot.ViewModels.Common
     public class CombinedSeries : ReactiveObject
     {
         internal IReadOnlyList<BetSeries> Series { get; }
+        /// <summary>What it is called in the settings, in every language.</summary>
         public string Name { get; }
+        /// <summary>What the user sees: a text under "Localization.Charts".</summary>
+        public string TextKey => Name.Replace(" size", "Size").Replace(" profit", "Profit");
 
         bool isShown;
         public bool IsShown { get => isShown; set => this.RaiseAndSetIfChanged(ref isShown, value); }
@@ -46,9 +49,10 @@ namespace Gambler.Bot.ViewModels.Common
     public class LiveChartOption
     {
         public LiveChartType Type { get; }
-        public string Name { get; }
-        public LiveChartOption(LiveChartType type, string name) { Type = type; Name = name; }
-        public override string ToString() => Name;
+        /// <summary>The key of its name in the texts of <see cref="Loc"/>.</summary>
+        public string TextKey => "Charts.Type." + Type;
+        public LiveChartOption(LiveChartType type) { Type = type; }
+        public override string ToString() => Type.ToString();
     }
 
     /// <summary>
@@ -65,16 +69,16 @@ namespace Gambler.Bot.ViewModels.Common
 
         public static IReadOnlyList<LiveChartOption> ChartOptions { get; } = new[]
         {
-            new LiveChartOption(LiveChartType.Profit, "Profit"),
-            new LiveChartOption(LiveChartType.BetSize, "Bet size"),
-            new LiveChartOption(LiveChartType.Drawdown, "Drawdown"),
-            new LiveChartOption(LiveChartType.ExpectedProfit, "Actual vs expected profit"),
-            new LiveChartOption(LiveChartType.WinRate, "Rolling win rate"),
-            new LiveChartOption(LiveChartType.StreakTimeline, "Streak timeline"),
-            new LiveChartOption(LiveChartType.StreakLengths, "Streak lengths"),
-            new LiveChartOption(LiveChartType.RollDistribution, "Roll distribution (dice)"),
-            new LiveChartOption(LiveChartType.BetSpeed, "Bet speed"),
-            new LiveChartOption(LiveChartType.Combined, "Combined"),
+            new LiveChartOption(LiveChartType.Profit),
+            new LiveChartOption(LiveChartType.BetSize),
+            new LiveChartOption(LiveChartType.Drawdown),
+            new LiveChartOption(LiveChartType.ExpectedProfit),
+            new LiveChartOption(LiveChartType.WinRate),
+            new LiveChartOption(LiveChartType.StreakTimeline),
+            new LiveChartOption(LiveChartType.StreakLengths),
+            new LiveChartOption(LiveChartType.RollDistribution),
+            new LiveChartOption(LiveChartType.BetSpeed),
+            new LiveChartOption(LiveChartType.Combined),
         };
 
         // Data collections, one per plotted line.
@@ -129,26 +133,26 @@ namespace Gambler.Bot.ViewModels.Common
 
             charts = new Dictionary<LiveChartType, BetChart>
             {
-                [LiveChartType.Profit] = Chart("Profit",
-                    new BetSeries("Profit", profitPoints, Colors.SteelBlue, ColourByWin: true, ShowPoints: isLive)),
-                [LiveChartType.BetSize] = Chart("Amount",
-                    new BetSeries("Bet size", betSizePoints, Colors.Orange)),
-                [LiveChartType.Drawdown] = Chart("Profit",
-                    new BetSeries("Drawdown", drawdownPoints, Colors.IndianRed, BetSeriesKind.Area)),
-                [LiveChartType.ExpectedProfit] = Chart("Profit",
-                    new BetSeries("Actual profit", actualProfitPoints, Colors.SteelBlue),
-                    new BetSeries("Expected profit", expectedProfitPoints, Colors.Gray, Dashed: true)),
-                [LiveChartType.WinRate] = Chart("Win %",
-                    new BetSeries($"Win rate (last {WinRateWindow} bets)", winRatePoints, Colors.MediumSeaGreen),
-                    new BetSeries("Expected win rate", expectedWinRatePoints, Colors.Gray, Dashed: true)) with { YMin = 0, YMax = 100 },
+                [LiveChartType.Profit] = Chart("Charts.Profit",
+                    new BetSeries("Charts.Profit", profitPoints, Colors.SteelBlue, ColourByWin: true, ShowPoints: isLive)),
+                [LiveChartType.BetSize] = Chart("Charts.Amount",
+                    new BetSeries("Charts.BetSize", betSizePoints, Colors.Orange)),
+                [LiveChartType.Drawdown] = Chart("Charts.Profit",
+                    new BetSeries("Charts.Drawdown", drawdownPoints, Colors.IndianRed, BetSeriesKind.Area)),
+                [LiveChartType.ExpectedProfit] = Chart("Charts.Profit",
+                    new BetSeries("Charts.ActualProfit", actualProfitPoints, Colors.SteelBlue),
+                    new BetSeries("Charts.ExpectedProfit", expectedProfitPoints, Colors.Gray, Dashed: true)),
+                [LiveChartType.WinRate] = Chart("Charts.WinPercent",
+                    new BetSeries("Charts.WinRate", winRatePoints, Colors.MediumSeaGreen) { NameArgument = WinRateWindow },
+                    new BetSeries("Charts.ExpectedWinRate", expectedWinRatePoints, Colors.Gray, Dashed: true)) with { YMin = 0, YMax = 100 },
                 // losses are negative to draw them downwards, but read as a plain count
-                [LiveChartType.StreakTimeline] = Chart("Streak",
+                [LiveChartType.StreakTimeline] = Chart("Charts.Streak",
                     StreakBars(1)) with { YFormat = "0;0" },
                 [LiveChartType.StreakLengths] = streakLengths.Chart,
-                [LiveChartType.RollDistribution] = Chart("Rolls",
-                    new BetSeries("Rolls", rollBins, Colors.SteelBlue, BetSeriesKind.Bars)) with { XTitle = "Roll", XMin = 0, XMax = RollBins, YMin = 0 },
-                [LiveChartType.BetSpeed] = Chart("Bets/s",
-                    new BetSeries($"Bets per second (last {SpeedWindow} bets)", speedPoints, Colors.MediumPurple)) with { YMin = 0 },
+                [LiveChartType.RollDistribution] = Chart("Charts.Rolls",
+                    new BetSeries("Charts.Rolls", rollBins, Colors.SteelBlue, BetSeriesKind.Bars)) with { XTitle = "Charts.Roll", XMin = 0, XMax = RollBins, YMin = 0 },
+                [LiveChartType.BetSpeed] = Chart("Charts.BetsPerSecond",
+                    new BetSeries("Charts.Speed", speedPoints, Colors.MediumPurple) { NameArgument = SpeedWindow }) with { YMin = 0 },
             };
 
             // Everything counted per bet: amounts on the left, streaks on the right. The roll distribution counts
@@ -158,11 +162,11 @@ namespace Gambler.Bot.ViewModels.Common
             {
                 // first, to draw it behind the rest
                 Choice("Streak", StreakBars(0.25)),
-                Choice("Drawdown", new BetSeries("Drawdown", drawdownPoints, Colors.SteelBlue, BetSeriesKind.Area)),
-                Choice("Expected profit", new BetSeries("Expected profit", expectedProfitPoints, Colors.Gray, Dashed: true)),
-                Choice("Bet size", new BetSeries("Bet size", betSizePoints, Colors.Orange)),
+                Choice("Drawdown", new BetSeries("Charts.Drawdown", drawdownPoints, Colors.SteelBlue, BetSeriesKind.Area)),
+                Choice("Expected profit", new BetSeries("Charts.ExpectedProfit", expectedProfitPoints, Colors.Gray, Dashed: true)),
+                Choice("Bet size", new BetSeries("Charts.BetSize", betSizePoints, Colors.Orange)),
                 // last, to draw it on top
-                Choice("Profit", new BetSeries("Profit", profitPoints, Colors.Green, ColourByWin: true, ShowPoints: isLive)),
+                Choice("Profit", new BetSeries("Charts.Profit", profitPoints, Colors.Green, ColourByWin: true, ShowPoints: isLive)),
             };
             CombinedSeries Choice(string name, params BetSeries[] series) => new(name, shown.Contains(name), series);
             foreach (var choice in CombinedChoices)
@@ -175,8 +179,8 @@ namespace Gambler.Bot.ViewModels.Common
         /// <summary>Winning streaks as green bars up, losing streaks as red bars down.</summary>
         BetSeries[] StreakBars(double opacity) => new[]
         {
-            new BetSeries("Winning streak", streakPoints, Colors.Green, BetSeriesKind.AboveZero, RightAxis: opacity < 1, FillOpacity: opacity),
-            new BetSeries("Losing streak", streakPoints, Colors.Red, BetSeriesKind.BelowZero, RightAxis: opacity < 1, FillOpacity: opacity)
+            new BetSeries("Charts.WinningStreak", streakPoints, Colors.Green, BetSeriesKind.AboveZero, RightAxis: opacity < 1, FillOpacity: opacity),
+            new BetSeries("Charts.LosingStreak", streakPoints, Colors.Red, BetSeriesKind.BelowZero, RightAxis: opacity < 1, FillOpacity: opacity)
         };
 
         static BetChart Chart(string yTitle, params BetSeries[] series) => new(null, series, yTitle);
@@ -203,7 +207,7 @@ namespace Gambler.Bot.ViewModels.Common
 
         void UpdateChart()
         {
-            Current = (IsCombined ? CombinedChart() : charts[selectedChart.Type]) with { Title = selectedChart.Name };
+            Current = (IsCombined ? CombinedChart() : charts[selectedChart.Type]) with { Title = selectedChart.TextKey };
             this.RaisePropertyChanged(nameof(Current));
         }
 
@@ -214,8 +218,8 @@ namespace Gambler.Bot.ViewModels.Common
         public IReadOnlyList<CombinedSeries> CombinedChoices { get; }
 
         BetChart CombinedChart() =>
-            Chart("Amount", CombinedChoices.Where(c => c.IsShown).SelectMany(c => c.Series).ToArray())
-                with { RightTitle = "Streak", RightFormat = "0;0" };
+            Chart("Charts.Amount", CombinedChoices.Where(c => c.IsShown).SelectMany(c => c.Series).ToArray())
+                with { RightTitle = "Charts.Streak", RightFormat = "0;0" };
 
         void CombinedChoiceChanged()
         {
@@ -251,13 +255,6 @@ namespace Gambler.Bot.ViewModels.Common
                 }
                 this.RaisePropertyChanged();
             }
-        }
-
-        string freezeText = "Freeze";
-        public string FreezeText
-        {
-            get => freezeText;
-            set { freezeText = value; this.RaisePropertyChanged(); }
         }
 
         public ICommand ResetCommand { get; }
@@ -571,7 +568,6 @@ namespace Gambler.Bot.ViewModels.Common
         void ToggleFreeze()
         {
             Enabled = !Enabled;
-            FreezeText = Enabled ? "Freeze" : "Resume";
         }
     }
 }

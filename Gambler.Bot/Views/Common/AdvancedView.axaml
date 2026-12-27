@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Gambler.Bot.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="800"
@@ -7,178 +8,96 @@
              x:DataType="vm:AdvancedViewModel"
              x:Class="Gambler.Bot.Views.Common.AdvancedView">
     <ScrollViewer>
-        <StackPanel Orientation="Vertical">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Localization.Common.Advanced.AutoWith}" HorizontalAlignment="Center"/>
-
-            <Expander Margin="2" IsExpanded="True" Header="{Binding}"  >
-                <Expander.HeaderTemplate>
-                    <DataTemplate x:DataType="vm:AdvancedViewModel">
-                        <Grid>
-                            <TextBlock Text="{DynamicResource Localization.Common.Advanced.UpperLimit}" HorizontalAlignment="Center"/>
-                            <ToggleSwitch Classes="theme-solid accent"  IsChecked="{Binding BetSettings.EnableUpperLimit }" HorizontalAlignment="Left" />
-                        </Grid>
-                    </DataTemplate>
-                </Expander.HeaderTemplate>
-                <Grid RowDefinitions="*,*,*,*,*" ColumnDefinitions="*,2*">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Localization.Common.When}" VerticalAlignment="Center"/>
-                    <ComboBox ItemsSource="{Binding Compares}" SelectedValue="{Binding BetSettings.UpperLimitCompare}" Margin="1" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"/>
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Localization.Common.IsMoreThan}" VerticalAlignment="Center"/>
-                    <NumericUpDown FormatString="n8" Value="{Binding BetSettings.UpperLimit}" Margin="1" Grid.Row="1" Grid.Column="1"/>
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource Localization.Common.Then}" VerticalAlignment="Center"/>
-                    <ComboBox ItemsSource="{Binding Actions}" SelectedValue="{Binding UpperLimitAction}" Margin="1" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch"/>
-                    <TextBlock IsVisible="{Binding ShowUpperAmount}" Grid.Row="3" Grid.Column="0" Text="{DynamicResource Localization.Common.ThisAmount}" VerticalAlignment="Center"/>
-                    <NumericUpDown FormatString="n8" IsVisible="{Binding ShowUpperAmount}" Value="{Binding BetSettings.UpperLimitActionAmount}" Margin="1" Grid.Row="3" Grid.Column="1"/>
-                    <TextBlock IsVisible="{Binding ShowUpperTo}" Grid.Row="4" Grid.Column="0" Text="{DynamicResource Localization.Common.To}" VerticalAlignment="Center"/>
-                    <TextBox IsVisible="{Binding ShowUpperTo}" Text="{Binding BetSettings.UpperLimitAddress}" Margin="1" Grid.Row="4" Grid.Column="1"/>
-                </Grid>
-            </Expander>
-
-            <Expander Margin="2"  IsExpanded="True" Header="{Binding}"  >
-                <Expander.HeaderTemplate>
-                    <DataTemplate x:DataType="vm:AdvancedViewModel">
-                        <Grid>
-                            <TextBlock Text="{DynamicResource Localization.Common.Advanced.LowerLimit}" HorizontalAlignment="Center"/>
-                            <ToggleSwitch Classes="theme-solid accent" IsChecked="{Binding BetSettings.EnableLowerLimit }" HorizontalAlignment="Left" />
-                        </Grid>
-                    </DataTemplate>
-                </Expander.HeaderTemplate>
-                <Grid RowDefinitions="*,*,*,*,*" ColumnDefinitions="*,2*">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Localization.Common.When}" VerticalAlignment="Center"/>
-                    <ComboBox ItemsSource="{Binding Compares}" SelectedValue="{Binding BetSettings.LowerLimitCompare}" Margin="1" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"/>
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Localization.Common.IsLessThan}" VerticalAlignment="Center"/>
-                    <NumericUpDown FormatString="n8"  Value="{Binding BetSettings.LowerLimit}" Margin="1" Grid.Row="1" Grid.Column="1"/>
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource Localization.Common.Then}" VerticalAlignment="Center"/>
-                    <ComboBox ItemsSource="{Binding Actions}" SelectedValue="{Binding LowerLimitAction}" Margin="1" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch"/>
-                    <TextBlock IsVisible="{Binding ShowLowerAmount}" Grid.Row="3" Grid.Column="0" Text="{DynamicResource Localization.Common.ThisAmount}" VerticalAlignment="Center"/>
-                    <NumericUpDown FormatString="n8" IsVisible="{Binding ShowLowerAmount}" Value="{Binding BetSettings.LowerLimitActionAmount}" Margin="1" Grid.Row="3" Grid.Column="1"/>
-                    <TextBlock IsVisible="{Binding ShowLowerTo}" Grid.Row="4" Grid.Column="0" Text="{DynamicResource Localization.Common.To}" VerticalAlignment="Center"/>
-                    <TextBox IsVisible="{Binding ShowLowerTo}" Text="{Binding BetSettings.LowerLimitAddress}" Margin="1" Grid.Row="4" Grid.Column="1"/>
-                </Grid>
-
-            </Expander>
-            <Expander Margin="2"  IsExpanded="True" Header="{Binding}"  >
-                <Expander.HeaderTemplate>
-                    <DataTemplate x:DataType="vm:AdvancedViewModel">
-                        <Grid>
-                            <TextBlock Text="{DynamicResource Localization.Common.MinMax}" HorizontalAlignment="Center"/>
-                        </Grid>
-                    </DataTemplate>
-                </Expander.HeaderTemplate>
-                <Grid RowDefinitions="*,*" ColumnDefinitions="25,80,*">
-                    <CheckBox IsChecked="{Binding BetSettings.EnableMinBet}" Margin="1" Grid.Row="0" Grid.Column="0"/>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.MinBet}" Margin="1" Grid.Row="0" Grid.Column="1"/>
-                    <NumericUpDown Value="{Binding BetSettings.MinBet}" Margin="1" Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch"/>
-                    <CheckBox IsChecked="{Binding BetSettings.EnableMaxBet}" Margin="1" Grid.Row="1" Grid.Column="0"/>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.MaxBet}" Margin="1" Grid.Row="1" Grid.Column="1"/>
-                    <NumericUpDown Value="{Binding BetSettings.MaxBet}" Margin="1" Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch"/>
-                </Grid>
-
-            </Expander>
-            <Expander Margin="2"  IsExpanded="True" Header="{Binding}"  >
-                <Expander.HeaderTemplate>
-                    <DataTemplate x:DataType="vm:AdvancedViewModel">
-                        <Grid>
-                            <TextBlock Text="{DynamicResource Localization.Common.Advanced.ResetSeed}" HorizontalAlignment="Center"/>
-                        </Grid>
-                    </DataTemplate>
-                </Expander.HeaderTemplate>
-                <Grid RowDefinitions="*,*,*,*,*,*,*" ColumnDefinitions="25,80,3*,2*">
-                    <CheckBox IsChecked="{Binding BetSettings.EnableResetSeedBets}" Margin="1" Grid.Row="0" Grid.Column="0"/>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.AfterEvery}" Margin="1" Grid.Row="0" Grid.Column="1"/>
-                    <NumericUpDown Value="{Binding BetSettings.ResetSeedBets}" Margin="1" Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch"/>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Bets}" Margin="1" Grid.Row="0" Grid.Column="3"/>
-
-                    <CheckBox IsChecked="{Binding BetSettings.EnableResetSeedWins}" Margin="1" Grid.Row="1" Grid.Column="0"/>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.AfterEvery}" Margin="1" Grid.Row="1" Grid.Column="1"/>
-                    <NumericUpDown Value="{Binding BetSettings.ResetSeedWins}" Margin="1" Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch"/>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Wins}" Margin="1" Grid.Row="1" Grid.Column="3"/>
-
-                    <CheckBox IsChecked="{Binding BetSettings.EnableResetSeedWinStreak}" Margin="1" Grid.Row="2" Grid.Column="0"/>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.AfterEvery}" Margin="1" Grid.Row="2" Grid.Column="1"/>
-                    <NumericUpDown Value="{Binding BetSettings.ResetSeedWinStreak}" Margin="1" Grid.Row="2" Grid.Column="2" HorizontalAlignment="Stretch"/>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.WinsInARow}" Margin="1" Grid.Row="2" Grid.Column="3"/>
-
-                    <CheckBox IsChecked="{Binding BetSettings.EnableResetSeedLosses}" Margin="1" Grid.Row="3" Grid.Column="0"/>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.AfterEvery}" Margin="1" Grid.Row="3" Grid.Column="1"/>
-                    <NumericUpDown Value="{Binding BetSettings.ResetSeedLosses}" Margin="1" Grid.Row="3" Grid.Column="2" HorizontalAlignment="Stretch"/>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Losses}" Margin="1" Grid.Row="3" Grid.Column="3"/>
-
-                    <CheckBox IsChecked="{Binding BetSettings.EnableResetSeedLossStreak}" Margin="1" Grid.Row="4" Grid.Column="0"/>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.AfterEvery}" Margin="1" Grid.Row="4" Grid.Column="1"/>
-                    <NumericUpDown Value="{Binding BetSettings.ResetSeedLossStreak}" Margin="1" Grid.Row="4" Grid.Column="2" HorizontalAlignment="Stretch"/>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.LossesInARow}" Margin="1" Grid.Row="4" Grid.Column="3"/>
-
-                    <CheckBox IsChecked="{Binding BetSettings.EnableResetSeedProfit}" Margin="1" Grid.Row="5" Grid.Column="0"/>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.AfterEvery}" Margin="1" Grid.Row="5" Grid.Column="1"/>
-                    <NumericUpDown FormatString="n8"  Value="{Binding BetSettings.ResetSeedProfit}" Margin="1" Grid.Row="5" Grid.Column="2" HorizontalAlignment="Stretch"/>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Profit}" Margin="1" Grid.Row="5" Grid.Column="3"/>
-
-                    <CheckBox IsChecked="{Binding BetSettings.EnableResetSeedLoss}" Margin="1" Grid.Row="6" Grid.Column="0"/>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.AfterEvery}" Margin="1" Grid.Row="6" Grid.Column="1"/>
-                    <NumericUpDown FormatString="n8"  Value="{Binding BetSettings.ResetSeedLoss}" Margin="1" Grid.Row="6" Grid.Column="2" HorizontalAlignment="Stretch"/>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Loss}" Margin="1" Grid.Row="6" Grid.Column="3"/>
-                </Grid>
-            </Expander>
-            <Expander Margin="2"  IsExpanded="True" Header="{Binding}"  >
-                <Expander.HeaderTemplate>
-                    <DataTemplate x:DataType="vm:AdvancedViewModel">
-                        <Grid>
-                            <TextBlock Text="{DynamicResource Localization.Common.Advanced.BotSpeed}" HorizontalAlignment="Center"/>
-                            <ToggleSwitch  Classes="theme-solid accent" IsChecked="{Binding BetSettings.EnableBotSpeed }" HorizontalAlignment="Left" />
-                        </Grid>
-                    </DataTemplate>
-                </Expander.HeaderTemplate>
-
-                <Grid RowDefinitions="*,*" ColumnDefinitions="2*,*">
-                    <NumericUpDown FormatString="n5" Value="{Binding BetSettings.BotSpeed}" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch"/>
-                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{DynamicResource Localization.Common.Advanced.BetsPS}" VerticalAlignment="Center"></TextBlock>
-                    <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" TextWrapping="Wrap"
-                               Text="{DynamicResource Localization.Common.Advanced.BotSpeedExplain}">
-
-                    </TextBlock>
-                </Grid>
-
-            </Expander>
-			<Expander Margin="2"  IsExpanded="True" Header="{Binding}"  >
-				<Expander.HeaderTemplate>
-					<DataTemplate x:DataType="vm:AdvancedViewModel">
-						<Grid>
-							<TextBlock Text="{DynamicResource Localization.Common.Advanced.ZigZag}" HorizontalAlignment="Center"/>
-						</Grid>
-					</DataTemplate>
-				</Expander.HeaderTemplate>
-				<Grid RowDefinitions="*,*,*,*,*,*,*" ColumnDefinitions="25,80,3*,2*">
-					<CheckBox IsChecked="{Binding BetSettings.EnableSwitchBets}" Margin="1" Grid.Row="0" Grid.Column="0"/>
-					<TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.AfterEvery}" Margin="1" Grid.Row="0" Grid.Column="1"/>
-					<NumericUpDown Value="{Binding BetSettings.SwitchBets}" Margin="1" Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch"/>
-					<TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Bets}" Margin="1" Grid.Row="0" Grid.Column="3"/>
-
-					<CheckBox IsChecked="{Binding BetSettings.EnableSwitchWins}" Margin="1" Grid.Row="1" Grid.Column="0"/>
-					<TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.AfterEvery}" Margin="1" Grid.Row="1" Grid.Column="1"/>
-					<NumericUpDown Value="{Binding BetSettings.SwitchWins}" Margin="1" Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch"/>
-					<TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Wins}" Margin="1" Grid.Row="1" Grid.Column="3"/>
-
-					<CheckBox IsChecked="{Binding BetSettings.EnableSwitchWinStreak}" Margin="1" Grid.Row="2" Grid.Column="0"/>
-					<TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.AfterEvery}" Margin="1" Grid.Row="2" Grid.Column="1"/>
-					<NumericUpDown Value="{Binding BetSettings.SwitchWinStreak}" Margin="1" Grid.Row="2" Grid.Column="2" HorizontalAlignment="Stretch"/>
-					<TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.WinsInARow}" Margin="1" Grid.Row="2" Grid.Column="3"/>
-
-					<CheckBox IsChecked="{Binding BetSettings.EnableSwitchLosses}" Margin="1" Grid.Row="3" Grid.Column="0"/>
-					<TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.AfterEvery}" Margin="1" Grid.Row="3" Grid.Column="1"/>
-					<NumericUpDown Value="{Binding BetSettings.SwitchLosses}" Margin="1" Grid.Row="3" Grid.Column="2" HorizontalAlignment="Stretch"/>
-					<TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Losses}" Margin="1" Grid.Row="3" Grid.Column="3"/>
-
-					<CheckBox IsChecked="{Binding BetSettings.EnableSwitchLossStreak}" Margin="1" Grid.Row="4" Grid.Column="0"/>
-					<TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.AfterEvery}" Margin="1" Grid.Row="4" Grid.Column="1"/>
-					<NumericUpDown Value="{Binding BetSettings.SwitchLossStreak}" Margin="1" Grid.Row="4" Grid.Column="2" HorizontalAlignment="Stretch"/>
-					<TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.LossesInARow}" Margin="1" Grid.Row="4" Grid.Column="3"/>
-
-					<CheckBox IsEnabled="{Binding CanTrackOpposite}" IsChecked="{Binding BetSettings.EnableSwitchOppositeHits}" Margin="1" Grid.Row="5" Grid.Column="0"/>
-					<TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.AfterEvery}" Margin="1" Grid.Row="5" Grid.Column="1"/>
-					<NumericUpDown IsEnabled="{Binding CanTrackOpposite}" Value="{Binding BetSettings.SwitchOppositeHits}" Margin="1" Grid.Row="5" Grid.Column="2" HorizontalAlignment="Stretch"/>
-					<TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource Localization.Common.MissedOppositeHits}" ToolTip.Tip="{DynamicResource Localization.Common.MissedOppositeHits.Tip}" Margin="1" Grid.Row="5" Grid.Column="3"/>
-				</Grid>
-			</Expander>
+        <StackPanel Orientation="Vertical" Margin="0,2,0,0">
+            <controls:SettingsSection Title="{DynamicResource Localization.Common.Advanced.UpperLimit}" x:Name="UpperLimit" HasSwitch="True" IsOn="{Binding BetSettings.EnableUpperLimit}">
+                <StackPanel Grid.IsSharedSizeScope="True">
+                    <TextBlock Classes="hint" Text="{DynamicResource Localization.Common.Advanced.UpperLimit.Hint}"/>
+                    <Grid Classes="form body" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                        <TextBlock Text="{DynamicResource Localization.Common.When}"/>
+                        <ComboBox x:Name="UpperCompare" Grid.Column="1" ItemsSource="{Binding Compares}" controls:LocalizedText.ItemsFrom="Choice" SelectedValue="{Binding BetSettings.UpperLimitCompare}"/>
+                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="error" Text="{DynamicResource Localization.Common.Advanced.LimitNeedsChoice}">
+                            <TextBlock.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="#UpperLimit.IsOn"/>
+                                    <Binding Path="#UpperCompare.SelectedValue" Converter="{x:Static ObjectConverters.IsNull}"/>
+                                </MultiBinding>
+                            </TextBlock.IsVisible>
+                        </TextBlock>
+                        <TextBlock Grid.Row="2" Text="{DynamicResource Localization.Common.IsMoreThan}"/>
+                        <NumericUpDown Grid.Row="2" Grid.Column="1" FormatString="n8" Value="{Binding BetSettings.UpperLimit}"/>
+                        <TextBlock Grid.Row="3" Text="{DynamicResource Localization.Common.Then}"/>
+                        <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding Actions}" controls:LocalizedText.ItemsFrom="Choice" SelectedValue="{Binding UpperLimitAction}"/>
+                        <TextBlock Grid.Row="4" IsVisible="{Binding ShowUpperAmount}" Text="{DynamicResource Localization.Common.ThisAmount}"/>
+                        <NumericUpDown Grid.Row="4" Grid.Column="1" IsVisible="{Binding ShowUpperAmount}" FormatString="n8" Value="{Binding BetSettings.UpperLimitActionAmount}"/>
+                        <TextBlock Grid.Row="5" IsVisible="{Binding ShowUpperTo}" Text="{DynamicResource Localization.Common.To}"/>
+                        <TextBox Grid.Row="5" Grid.Column="1" IsVisible="{Binding ShowUpperTo}" Text="{Binding BetSettings.UpperLimitAddress}"/>
+                    </Grid>
+                </StackPanel>
+            </controls:SettingsSection>
+            <controls:SettingsSection Title="{DynamicResource Localization.Common.Advanced.LowerLimit}" x:Name="LowerLimit" HasSwitch="True" IsOn="{Binding BetSettings.EnableLowerLimit}">
+                <StackPanel Grid.IsSharedSizeScope="True">
+                    <TextBlock Classes="hint" Text="{DynamicResource Localization.Common.Advanced.LowerLimit.Hint}"/>
+                    <Grid Classes="form body" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                        <TextBlock Text="{DynamicResource Localization.Common.When}"/>
+                        <ComboBox x:Name="LowerCompare" Grid.Column="1" ItemsSource="{Binding Compares}" controls:LocalizedText.ItemsFrom="Choice" SelectedValue="{Binding BetSettings.LowerLimitCompare}"/>
+                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="error" Text="{DynamicResource Localization.Common.Advanced.LimitNeedsChoice}">
+                            <TextBlock.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="#LowerLimit.IsOn"/>
+                                    <Binding Path="#LowerCompare.SelectedValue" Converter="{x:Static ObjectConverters.IsNull}"/>
+                                </MultiBinding>
+                            </TextBlock.IsVisible>
+                        </TextBlock>
+                        <TextBlock Grid.Row="2" Text="{DynamicResource Localization.Common.IsLessThan}"/>
+                        <NumericUpDown Grid.Row="2" Grid.Column="1" FormatString="n8" Value="{Binding BetSettings.LowerLimit}"/>
+                        <TextBlock Grid.Row="3" Text="{DynamicResource Localization.Common.Then}"/>
+                        <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding Actions}" controls:LocalizedText.ItemsFrom="Choice" SelectedValue="{Binding LowerLimitAction}"/>
+                        <TextBlock Grid.Row="4" IsVisible="{Binding ShowLowerAmount}" Text="{DynamicResource Localization.Common.ThisAmount}"/>
+                        <NumericUpDown Grid.Row="4" Grid.Column="1" IsVisible="{Binding ShowLowerAmount}" FormatString="n8" Value="{Binding BetSettings.LowerLimitActionAmount}"/>
+                        <TextBlock Grid.Row="5" IsVisible="{Binding ShowLowerTo}" Text="{DynamicResource Localization.Common.To}"/>
+                        <TextBox Grid.Row="5" Grid.Column="1" IsVisible="{Binding ShowLowerTo}" Text="{Binding BetSettings.LowerLimitAddress}"/>
+                    </Grid>
+                </StackPanel>
+            </controls:SettingsSection>
+            <controls:SettingsSection Title="{DynamicResource Localization.Common.MinMax}">
+                <StackPanel Grid.IsSharedSizeScope="True">
+                    <TextBlock Classes="hint" Text="{DynamicResource Localization.Common.MinMax.Hint}"/>
+                    <controls:RuleRow Label="{DynamicResource Localization.Common.MinBet}" IsOn="{Binding BetSettings.EnableMinBet}" Value="{Binding BetSettings.MinBet}"/>
+                    <controls:RuleRow Label="{DynamicResource Localization.Common.MaxBet}" IsOn="{Binding BetSettings.EnableMaxBet}" Value="{Binding BetSettings.MaxBet}"/>
+                </StackPanel>
+            </controls:SettingsSection>
+            <controls:SettingsSection Title="{DynamicResource Localization.Common.Advanced.ResetSeed}">
+                <StackPanel Grid.IsSharedSizeScope="True">
+                    <TextBlock Classes="hint" Text="{DynamicResource Localization.Common.Advanced.ResetSeed.Hint}"/>
+                    <controls:RuleRow Label="{DynamicResource Localization.Common.AfterEvery}" IsOn="{Binding BetSettings.EnableResetSeedBets}" Value="{Binding BetSettings.ResetSeedBets}" Unit="{DynamicResource Localization.Common.Bets}"/>
+                    <controls:RuleRow Label="{DynamicResource Localization.Common.AfterEvery}" IsOn="{Binding BetSettings.EnableResetSeedWins}" Value="{Binding BetSettings.ResetSeedWins}" Unit="{DynamicResource Localization.Common.Wins}"/>
+                    <controls:RuleRow Label="{DynamicResource Localization.Common.AfterEvery}" IsOn="{Binding BetSettings.EnableResetSeedWinStreak}" Value="{Binding BetSettings.ResetSeedWinStreak}" Unit="{DynamicResource Localization.Common.WinsInARow}"/>
+                    <controls:RuleRow Label="{DynamicResource Localization.Common.AfterEvery}" IsOn="{Binding BetSettings.EnableResetSeedLosses}" Value="{Binding BetSettings.ResetSeedLosses}" Unit="{DynamicResource Localization.Common.Losses}"/>
+                    <controls:RuleRow Label="{DynamicResource Localization.Common.AfterEvery}" IsOn="{Binding BetSettings.EnableResetSeedLossStreak}" Value="{Binding BetSettings.ResetSeedLossStreak}" Unit="{DynamicResource Localization.Common.LossesInARow}"/>
+                    <controls:RuleRow Label="{DynamicResource Localization.Common.AfterEvery}" IsOn="{Binding BetSettings.EnableResetSeedProfit}" Value="{Binding BetSettings.ResetSeedProfit}" Format="n8" Unit="{DynamicResource Localization.Common.Profit}"/>
+                    <controls:RuleRow Label="{DynamicResource Localization.Common.AfterEvery}" IsOn="{Binding BetSettings.EnableResetSeedLoss}" Value="{Binding BetSettings.ResetSeedLoss}" Format="n8" Unit="{DynamicResource Localization.Common.Loss}"/>
+                </StackPanel>
+            </controls:SettingsSection>
+            <controls:SettingsSection Title="{DynamicResource Localization.Common.Advanced.BotSpeed}" HasSwitch="True" IsOn="{Binding BetSettings.EnableBotSpeed}">
+                <StackPanel Grid.IsSharedSizeScope="True">
+                    <TextBlock Classes="hint" Text="{DynamicResource Localization.Common.Advanced.BotSpeedExplain}"/>
+                    <Grid Classes="form body" ColumnDefinitions="Auto,*">
+                        <TextBlock Text="{DynamicResource Localization.Common.Advanced.BetsPS}"/>
+                        <NumericUpDown Grid.Column="1" FormatString="n5" Value="{Binding BetSettings.BotSpeed}"/>
+                    </Grid>
+                </StackPanel>
+            </controls:SettingsSection>
+            <controls:SettingsSection Title="{DynamicResource Localization.Common.Advanced.ZigZag}">
+                <StackPanel Grid.IsSharedSizeScope="True">
+                    <TextBlock Classes="hint" Text="{DynamicResource Localization.Common.Advanced.ZigZag.Hint}"/>
+                    <controls:RuleRow Label="{DynamicResource Localization.Common.AfterEvery}" IsOn="{Binding BetSettings.EnableSwitchBets}" Value="{Binding BetSettings.SwitchBets}" Unit="{DynamicResource Localization.Common.Bets}"/>
+                    <controls:RuleRow Label="{DynamicResource Localization.Common.AfterEvery}" IsOn="{Binding BetSettings.EnableSwitchWins}" Value="{Binding BetSettings.SwitchWins}" Unit="{DynamicResource Localization.Common.Wins}"/>
+                    <controls:RuleRow Label="{DynamicResource Localization.Common.AfterEvery}" IsOn="{Binding BetSettings.EnableSwitchWinStreak}" Value="{Binding BetSettings.SwitchWinStreak}" Unit="{DynamicResource Localization.Common.WinsInARow}"/>
+                    <controls:RuleRow Label="{DynamicResource Localization.Common.AfterEvery}" IsOn="{Binding BetSettings.EnableSwitchLosses}" Value="{Binding BetSettings.SwitchLosses}" Unit="{DynamicResource Localization.Common.Losses}"/>
+                    <controls:RuleRow Label="{DynamicResource Localization.Common.AfterEvery}" IsOn="{Binding BetSettings.EnableSwitchLossStreak}" Value="{Binding BetSettings.SwitchLossStreak}" Unit="{DynamicResource Localization.Common.LossesInARow}"/>
+                    <controls:RuleRow Label="{DynamicResource Localization.Common.AfterEvery}" IsOn="{Binding BetSettings.EnableSwitchOppositeHits}" Value="{Binding BetSettings.SwitchOppositeHits}" Unit="{DynamicResource Localization.Common.MissedOppositeHits}" IsEnabled="{Binding CanTrackOpposite}" ToolTip.Tip="{DynamicResource Localization.Common.MissedOppositeHits.Tip}"/>
+                </StackPanel>
+            </controls:SettingsSection>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

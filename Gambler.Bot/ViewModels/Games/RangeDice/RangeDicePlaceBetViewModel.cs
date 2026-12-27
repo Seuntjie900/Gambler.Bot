@@ -1,4 +1,5 @@
-﻿using Gambler.Bot.Classes.BetsPanel;
+﻿using Gambler.Bot.Classes;
+using Gambler.Bot.Classes.BetsPanel;
 using Gambler.Bot.Common.Games;
 using Gambler.Bot.Common.Games.RangeDice;
 using Microsoft.Extensions.Logging;
@@ -244,9 +245,9 @@ namespace Gambler.Bot.ViewModels.Games.RangeDice
 
         public string RangePreview => Type switch
         {
-            RangeDiceType.In => $"In {Min} - {Max}",
-            RangeDiceType.Out => $"Out {Min} - {Max}",
-            RangeDiceType.Double => $"In {Min} - {Max} or {Min2} - {Max2}",
+            RangeDiceType.In => Loc.Text("Games.RangeDice.In", Min, Max),
+            RangeDiceType.Out => Loc.Text("Games.RangeDice.Out", Min, Max),
+            RangeDiceType.Double => Loc.Text("Games.RangeDice.Double", Min, Max, Min2, Max2),
             _ => string.Empty
         };
 

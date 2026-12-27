@@ -1,4 +1,3 @@
-using Avalonia.Media;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -36,7 +35,7 @@ namespace Gambler.Bot.Classes.Charts
         }
     }
 
-    /// <summary>One point of a chart. The chart reads the properties by name, see <see cref="BetChartControl"/>.</summary>
+    /// <summary>One point of a chart.</summary>
     public class SimpleDataPoint
     {
         public double Argument { get; }
@@ -46,15 +45,6 @@ namespace Gambler.Bot.Classes.Charts
         /// <summary>The value to show in the tooltip. Differs from <see cref="Value"/> at the foot of a bar.</summary>
         public double Shown { get; init; }
         public bool Win { get; set; }
-
-        /// <summary>Green for a win, red for a loss.</summary>
-        public IBrush Brush => Win ? Brushes.Green : Brushes.Red;
-
-        /// <summary>The top of a bar or area drawn between the value and zero.</summary>
-        public double High => Math.Max(0, Value);
-        /// <summary>The bottom of a bar or area drawn between the value and zero.</summary>
-        public double Low => Math.Min(0, Value);
-        public double Zero => 0;
 
         public SimpleDataPoint(double arg, double val, bool win, double? bet = null)
         {

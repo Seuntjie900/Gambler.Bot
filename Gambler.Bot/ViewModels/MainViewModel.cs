@@ -91,23 +91,23 @@ namespace Gambler.Bot.ViewModels
 
         private static Task<MessageBoxResult> AskAboutUpdate(AppUpdater update)
         {
-            return MessageBox.Show($"Version {update.Version} is available. Would you like to update?", "Update Available", MessageBoxImage.Information,
-                new MessageBoxButton("Update now", MessageBoxResult.Yes, true),
-                new MessageBoxButton("Update after closing", MessageBoxResult.No),
-                new MessageBoxButton("Don't update", MessageBoxResult.Cancel));
+            return MessageBox.Show(Loc.Text("Update.Available", update.Version), Loc.Text("Update.Available.Title"), MessageBoxImage.Information,
+                new MessageBoxButton(Loc.Text("Update.Now"), MessageBoxResult.Yes, true),
+                new MessageBoxButton(Loc.Text("Update.Later"), MessageBoxResult.No),
+                new MessageBoxButton(Loc.Text("Update.Never"), MessageBoxResult.Cancel));
         }
 
         /// <summary>Downloads the update while the app is blocked, then closes the app, installs the update and restarts.</summary>
         private async Task UpdateNow(AppUpdater update)
         {
             // the user can't reach the stop button while the app is blocked
-            Instance.BotInstance?.StopStrategy("Installing an update");
+            Instance.BotInstance?.StopStrategy(Loc.Text("Stop.Update"));
             var progress = ViewModelFactory.Current.Create<UpdateProgressViewModel>(update);
             await ShowUpdateProgress.Handle(progress);
             if (progress.Error != null)
             {
                 _logger.LogError(progress.Error, "Error downloading update");
-                await MessageBox.Show($"The update could not be downloaded: {progress.Error.Message}", "Update failed", MessageBoxButtons.OK, MessageBoxImage.Error);
+                await MessageBox.Show(Loc.Text("Update.Failed", progress.Error.Message), Loc.Text("Update.Failed.Title"), MessageBoxButtons.OK, MessageBoxImage.Error);
             }
         }
 

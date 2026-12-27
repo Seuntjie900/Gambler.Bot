@@ -3,31 +3,30 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Gambler.Bot.Common.Games;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace Gambler.Bot.Converters
 {
-    public class BoolToColourConverter : IValueConverter
+    /// <summary>Colours the row of a bet by whether it won. Bind the theme variant too, so the colour follows it.</summary>
+    public class BoolToColourConverter : IMultiValueConverter
     {
-        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
         {
-            if (value is Bet bet)
+            if (values.OfType<Bet>().FirstOrDefault() is { } bet)
             {
                 string resource = bet.IsWin ? ThemeResourceKind.ControlBackgroundBrushSoftSuccess.ToResourceKey() : ThemeResourceKind.ControlBackgroundBrushSoftDanger.ToResourceKey();
-                if (Application.Current.TryFindResource(resource,App.Current.ActualThemeVariant, out object brush))
+                if (Application.Current.TryFindResource(resource,values.OfType<ThemeVariant>().FirstOrDefault() ?? App.Current.ActualThemeVariant, out object brush))
                 {
                     return brush as IBrush;
                 }
             }
 
             return Brushes.Transparent;
-        }
-
-        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-        {
-            return null;
         }
     }
 }

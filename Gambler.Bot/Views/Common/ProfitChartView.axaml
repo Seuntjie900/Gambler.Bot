@@ -14,13 +14,14 @@
             <Button Command="{Binding FreezeCommand}" >
                 <StackPanel Orientation="Horizontal">
                     <img:Icon Classes="btnIcon" Value="mdi-pause" />
-                    <TextBlock Text="{Binding FreezeText}"/>
+                    <TextBlock Text="{DynamicResource Localization.Charts.Freeze}" IsVisible="{Binding !Frozen}"/>
+                    <TextBlock Text="{DynamicResource Localization.InstanceView.Resume}" IsVisible="{Binding Frozen}"/>
                 </StackPanel>
             </Button>
             <Button  Command="{Binding ResetCommand}" >
                 <StackPanel Orientation="Horizontal">
                     <img:Icon Classes="btnIcon" Value="mdi-restore" />
-                    <TextBlock Text="Reset"/>
+                    <TextBlock Text="{DynamicResource Localization.Common.Reset}"/>
                 </StackPanel>
             </Button>
         </StackPanel>

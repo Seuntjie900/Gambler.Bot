@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Gambler.Bot.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
@@ -8,48 +9,49 @@
              x:DataType="vm:LoginViewModel"
              >
 
-    <StackPanel Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center">
-        <ItemsControl IsVisible="{Binding Site.SupportsNormalLogin}" IsEnabled="{Binding CanLogIn}"  Width="300" Padding="5,0,0,0" Margin="5" Grid.Column="2" ItemsSource="{Binding LoginParams}" VerticalAlignment="Center" HorizontalAlignment="Center">
+    <StackPanel Orientation="Vertical" VerticalAlignment="Center" Spacing="3">
+        <ItemsControl IsVisible="{Binding Site.SupportsNormalLogin}" IsEnabled="{Binding CanLogIn}" ItemsSource="{Binding LoginParams}">
 
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Grid>
+                    <Grid Margin="0,0,0,3">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="2*"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="{Binding Param.Name}"> </TextBlock>
+                        <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding Param.Name}"/>
                         <TextBox Grid.Column="1" Text="{Binding Value}" PasswordChar="{Binding Param.PasswordChar}"></TextBox>
                     </Grid>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <Grid  Margin="10,5,5,5">
+        <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="2*"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="Mirror"> </TextBlock>
-            <ComboBox ItemsSource="{Binding Mirrors}" SelectedIndex="{Binding SelectedMirror}" Grid.Column="1" ></ComboBox>
+            <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Mirror}"/>
+            <ComboBox ItemsSource="{Binding Mirrors}" SelectedIndex="{Binding SelectedMirror}" Grid.Column="1" HorizontalAlignment="Stretch"/>
         </Grid>
 
-        <Grid  Margin="10,5,5,5">
+        <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="2*"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="Connection"> </TextBlock>
-            <ComboBox ItemsSource="{Binding ConnectionModes}" SelectedItem="{Binding SelectedConnectionMode}" Grid.Column="1" ></ComboBox>
+            <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Connection}"/>
+            <ComboBox ItemsSource="{Binding ConnectionModes}" controls:LocalizedText.ItemsFrom="Choice" SelectedItem="{Binding SelectedConnectionMode}" Grid.Column="1" HorizontalAlignment="Stretch"/>
         </Grid>
 
         <TextBlock HorizontalAlignment="Center" IsVisible="{Binding LoggingIn}" Text="{DynamicResource Localization.Common.LoggingIn}"/>
 
-        <TextBlock HorizontalAlignment="Center"  IsVisible="{Binding ShowError}" Foreground="Red" Text="{Binding Error}"/>
+        <!-- as wide as the card without it: a long message goes over several lines -->
+        <TextBlock HorizontalAlignment="Center" MaxWidth="272" TextAlignment="Center" IsVisible="{Binding ShowError}" Classes="error" Text="{Binding Error}"/>
         <StackPanel  Orientation="Horizontal" HorizontalAlignment="Center" IsEnabled="{Binding CanLogIn}">
-            <Button IsVisible="{Binding Site.SupportsNormalLogin}" Margin="5" Command="{Binding LoginCommand}" >
+            <Button Classes="theme-solid accent" IsVisible="{Binding Site.SupportsNormalLogin}" Margin="5" Command="{Binding LoginCommand}" >
                 <StackPanel Orientation="Horizontal">
-                    <Arc Classes="spinner" Width="24" Height="24" IsVisible="{Binding LoggingIn}"/>
+                    <Arc Classes="spinner" Width="16" Height="16" Margin="0,0,5,0" IsVisible="{Binding LoggingIn}"/>
                     <TextBlock Text="{DynamicResource Localization.InstanceView.Menu.LogIn}"></TextBlock>
                 </StackPanel>
             </Button>

@@ -124,7 +124,7 @@ Twist is also built in, but the only site that offers it, Bitsler, is currently 
 
 ### Build from source
 
-You need the [.NET 11 SDK](https://dotnet.microsoft.com/download) and an [Avalonia](https://avaloniaui.net) licence key that covers its Charts and Media controls. Set the key in an environment variable named `AvaAcc` before you build.
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download). On Linux, alert sounds also need VLC: `sudo apt install vlc libvlc-dev`.
 
 ```sh
 git clone https://github.com/Seuntjie900/Gambler.Bot.git
