@@ -41,10 +41,14 @@ namespace Gambler.Bot.Strategies.Helpers
         {  
             get 
             {
-                var tmp = new TimeSpan(0, 0, 0, 0, (int)RunningTime);
-                return EndTime > StartTime.AddSeconds(1) ? tmp : tmp.Add(DateTime.Now - StartTime); 
+                TimeSpan earlier = TimeSpan.FromMilliseconds(RunningTime);
+                return IsRunning ? earlier + (DateTime.Now - StartTime) : earlier;
             } 
         }
+
+        /// <summary>Whether the bot is betting now, so the time since <see cref="StartTime"/> counts as running time.</summary>
+        [NotMapped]
+        public bool IsRunning { get; set; }
         public long Losses { get; set; }
         public long Wins { get; set; }
         public long Bets { get; set; }
@@ -67,7 +71,16 @@ namespace Gambler.Bot.Strategies.Helpers
         public decimal LargestBet { get; set; }
         public decimal LargestLoss { get; set; }
         public decimal LargestWin { get; set; }
+        /// <summary>
+        /// The average result of the bets with a known chance, as a percentage of what was to be expected:
+        /// 100 is as expected, more is lucky. Means nothing until <see cref="HasLuck"/>.
+        /// </summary>
         public decimal Luck { get; set; }
+
+        /// <summary>Whether a bet with a known chance was counted into <see cref="Luck"/>.</summary>
+        [NotMapped]
+        public bool HasLuck { get; set; }
+        long _luckBets;
         public decimal AvgWin { get; set; }        
         public decimal AvgLoss { get; set; }
         public decimal AvgStreak { get; set; }
@@ -105,6 +118,16 @@ namespace Gambler.Bot.Strategies.Helpers
         [NotMapped]
         public long? OppositeWins { get; set; }
 
+        /// <summary>
+        /// Profit (or loss, below 0) since the seed was last reset for reaching a profit or loss.
+        /// Stays 0 while no such rule is on.
+        /// </summary>
+        [NotMapped]
+        public decimal ProfitSinceSeedReset { get; set; }
+
+        // whether the streak that runs now has a place in the best or worst three already
+        bool _streakRanked;
+
         // the game and side MissedOppositeHits is counting for
         (Games Game, bool? High)? _oppositeOf;
 
@@ -116,8 +139,10 @@ namespace Gambler.Bot.Strategies.Helpers
         /// bets take no real time, where the speed division can throw.
         /// </param>
         /// <param name="oppositeWin">Whether the other side would have won, or null if that is not known.</param>
-        public void UpdateStats(Bet newBet, bool Win, bool trackBettingSpeed = true, bool? oppositeWin = null)
+        /// <param name="chance">The bet's chance to win in percent, or null if that is not known.</param>
+        public void UpdateStats(Bet newBet, bool Win, bool trackBettingSpeed = true, bool? oppositeWin = null, decimal? chance = null)
         {
+            CountLuck(Win, chance);
             CountOpposite(newBet, Win, oppositeWin);
             //RunningTime = (long)(DateTime.Now - StartTime).TotalMilliseconds;
             Bets++;
@@ -135,6 +160,7 @@ namespace Gambler.Bot.Strategies.Helpers
 
             Wagered += (decimal)newBet.TotalAmount;
             PorfitSinceLimitAction += (decimal)newBet.Profit;
+            ProfitSinceSeedReset += newBet.Profit;
             if (Win)
             {
                 if (LargestWin < (decimal) newBet.Profit)
@@ -161,6 +187,7 @@ namespace Gambler.Bot.Strategies.Helpers
                 StreakProfitSinceLastReset += newBet.Profit;
                 Wins++;
                 WinStreak++;
+                (BestStreak, BestStreak2, BestStreak3) = Rank(WinStreak, BestStreak, BestStreak2, BestStreak3);
                 if (LossStreak != 0)
                 {
                     decimal avglosecalc = AvgLoss * NumLossStreaks;
@@ -171,20 +198,6 @@ namespace Gambler.Bot.Strategies.Helpers
                     avgbetcalc -= LossStreak;
                     avgbetcalc /= ++NumStreaks;
                     AvgStreak = avgbetcalc;
-                    if (LossStreak > WorstStreak3)
-                    {
-                        WorstStreak3 = LossStreak;
-                        if (LossStreak > WorstStreak2)
-                        {
-                            WorstStreak3 = WorstStreak2;
-                            WorstStreak2 = LossStreak;
-                            if (LossStreak > WorstStreak)
-                            {
-                                WorstStreak2 = WorstStreak;
-                                WorstStreak = LossStreak;
-                            }
-                        }
-                    }
                     if (Streaks.ContainsKey(-LossStreak))
                     {
                         Streaks[-LossStreak]++;
@@ -212,6 +225,7 @@ namespace Gambler.Bot.Strategies.Helpers
                 StreakLossSinceLastReset -= (decimal)newBet.TotalAmount;
                 Losses++;
                 LossStreak++;
+                (WorstStreak, WorstStreak2, WorstStreak3) = Rank(LossStreak, WorstStreak, WorstStreak2, WorstStreak3);
 
                 if (WinStreak != 0)
                 {
@@ -223,20 +237,6 @@ namespace Gambler.Bot.Strategies.Helpers
                     avgbetcalc += WinStreak;
                     avgbetcalc /= ++NumStreaks;
                     AvgStreak = avgbetcalc;
-                    if (WinStreak > BestStreak3)
-                    {
-                        BestStreak3 = WinStreak;
-                        if (WinStreak > BestStreak2)
-                        {
-                            BestStreak3 = BestStreak2;
-                            BestStreak2 = WinStreak;
-                            if (WinStreak > BestStreak)
-                            {
-                                BestStreak2 = BestStreak;
-                                BestStreak = WinStreak;
-                            }
-                        }
-                    }
                     if (Streaks.ContainsKey(WinStreak))
                     {
                         Streaks[WinStreak]++;
@@ -305,13 +305,41 @@ namespace Gambler.Bot.Strategies.Helpers
             }
         }
 
-        private void CalculateLuck(bool Win, decimal Chance)
+        /// <summary>The three longest streaks, with the one that runs now counted as long as it is so far.</summary>
+        (long First, long Second, long Third) Rank(long streak, long first, long second, long third)
         {
-            decimal lucktotal = (decimal)Luck * (decimal)((Wins + Losses) - 1);
-            if (Win)
-                lucktotal += (decimal)((decimal)100 / (decimal)Chance) * (decimal)100;
-            decimal tmp = (decimal)(lucktotal / (decimal)(Wins + Losses));
-            Luck = tmp;
+            if (streak == 1)
+                _streakRanked = false;
+            if (!_streakRanked)
+            {
+                if (streak <= third)
+                    return (first, second, third);
+                third = streak;
+                _streakRanked = true;
+            }
+            // it has a place, from when it was one shorter
+            else if (first == streak - 1)
+                first = streak;
+            else if (second == streak - 1)
+                second = streak;
+            else
+                third = streak;
+            if (third > second)
+                (second, third) = (third, second);
+            if (second > first)
+                (first, second) = (second, first);
+            return (first, second, third);
+        }
+
+        void CountLuck(bool win, decimal? chance)
+        {
+            if (chance is not > 0)
+                return;
+            decimal total = Luck * _luckBets;
+            if (win)
+                total += 100m / chance.Value * 100m;
+            Luck = total / ++_luckBets;
+            HasLuck = true;
         }
 
     }

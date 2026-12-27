@@ -27,6 +27,7 @@ namespace Gambler.Bot.Views.Common
         private async Task CloseDialog(IInteractionContext<Unit?, Unit?> context)
         {
             var ParentWindow = this.FindAncestorOfType<Window>();
+            context.SetOutput(null);
             ParentWindow.Close();
         }
     }

@@ -8,6 +8,7 @@
         x:DataType="vm:MainWindowViewModel"
         Icon="/Assets/Images/logo3.png"
         Title="Gambler.Bot"
+        MinWidth="880" MinHeight="600"
         xmlns:vws="using:Gambler.Bot.Views.Common"
         xmlns:local="using:Gambler.Bot.Views"
 

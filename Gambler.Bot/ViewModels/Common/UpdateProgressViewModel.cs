@@ -15,7 +15,7 @@ namespace Gambler.Bot.ViewModels.Common
             this.update = update;
         }
 
-        public string Message => $"Downloading version {update.Version}. The app restarts when it is done.";
+        public string Message => Loc.Text("Update.Downloading", update.Version);
 
         private int progress;
         public int Progress

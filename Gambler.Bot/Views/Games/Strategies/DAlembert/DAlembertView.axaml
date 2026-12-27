@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Gambler.Bot.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
@@ -8,17 +9,11 @@
              x:DataType="vm:DAlembertViewModel"
              xmlns:system="using:System"
              >
+    <ScrollViewer>
     <StackPanel Orientation="Vertical">
          <!-- the ViewLocator picks the view of the game's panel -->
          <ContentControl Content="{Binding PlaceBetVM}" VerticalAlignment="Top"/>
-        <Expander Margin="2"  Header="{DynamicResource Localization.Common.Reset.OnLoss}" IsExpanded="True" >
-            <Expander.HeaderTemplate>
-                <DataTemplate x:DataType="system:String" >
-                    <Grid>
-                        <TextBlock Text="{Binding}" HorizontalAlignment="Center"/>
-                    </Grid>
-                </DataTemplate>
-            </Expander.HeaderTemplate>
+        <controls:SettingsSection Title="{DynamicResource Localization.Common.Reset.OnLoss}" IsExpanded="True">
             <Grid RowDefinitions="*,*" ColumnDefinitions="*,*">
                 <TextBlock Text="{DynamicResource Localization.Strategy.DAlembert.Increment}" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center"/>
                 <NumericUpDown Value="{Binding Strategy.AlembertIncrementLoss}" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" FormatString="n8"/>
@@ -26,15 +21,8 @@
                 <NumericUpDown Value="{Binding Strategy.AlembertStretchLoss}" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" FormatString="n0"/>
             </Grid>
 
-        </Expander>
-        <Expander Margin="2"  Header="{DynamicResource Localization.Common.Reset.OnWin}" IsExpanded="True" >
-            <Expander.HeaderTemplate>
-                <DataTemplate x:DataType="system:String" >
-                    <Grid>
-                        <TextBlock Text="{Binding}" HorizontalAlignment="Center"/>
-                    </Grid>
-                </DataTemplate>
-            </Expander.HeaderTemplate>
+        </controls:SettingsSection>
+        <controls:SettingsSection Title="{DynamicResource Localization.Common.Reset.OnWin}" IsExpanded="True">
             <Grid RowDefinitions="*,*" ColumnDefinitions="*,*">
                 <TextBlock Text="{DynamicResource Localization.Strategy.DAlembert.Increment}" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center"/>
                 <NumericUpDown Value="{Binding Strategy.AlembertIncrementWin}" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" FormatString="n8"/>
@@ -42,6 +30,7 @@
                 <NumericUpDown  Value="{Binding Strategy.AlembertStretchWin}" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" FormatString="n0"/>
             </Grid>
 
-        </Expander>
+        </controls:SettingsSection>
     </StackPanel>
+    </ScrollViewer>
 </UserControl>

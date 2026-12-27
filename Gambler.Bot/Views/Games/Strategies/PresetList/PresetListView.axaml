@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Gambler.Bot.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="450"
@@ -11,9 +12,10 @@
              xmlns:i="https://github.com/projektanker/icons.avalonia"
              xmlns:img="https://github.com/projektanker/icons.avalonia"
              >
+    <ScrollViewer>
     <StackPanel Orientation="Vertical">
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4" Margin="0,4">
             <Button HorizontalAlignment="Left" Command="{Binding AddCommand}">
                 <StackPanel Orientation="Horizontal">
                     <img:Icon Classes="btnIcon" Value="mdi-plus" />
@@ -34,6 +36,7 @@
             </Button>
         </StackPanel>
 
+        <TextBlock Classes="hint" TextAlignment="Center" Margin="4" IsVisible="{Binding !BetList.Count}" Text="{DynamicResource Localization.Strategy.EmptyList}"/>
         <DataGrid ItemsSource="{Binding BetList}" SelectedIndex="{Binding SelectedIndex}" MinHeight="200">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="{DynamicResource Localization.Game.Amount}" Binding="{Binding Amount}"></DataGridTextColumn>
@@ -44,9 +47,9 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate >
                             <StackPanel Orientation="Horizontal">
-                                <Button i:Attached.Icon="mdi-delete" Command="{Binding $parent[DataGrid].((vm:PresetListViewModel)DataContext).RemoveCommand}" />
-                                <Button i:Attached.Icon="mdi-arrow-up-bold" Command="{Binding $parent[DataGrid].((vm:PresetListViewModel)DataContext).MoveUpCommand}"/>
-                                <Button i:Attached.Icon="mdi-arrow-down-bold" Command="{Binding $parent[DataGrid].((vm:PresetListViewModel)DataContext).MoveDownCommand}"/>
+                                <Button i:Attached.Icon="mdi-delete" Command="{Binding $parent[DataGrid].((vm:PresetListViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" ToolTip.Tip="{DynamicResource Localization.Common.Triggers.Remove}" />
+                                <Button i:Attached.Icon="mdi-arrow-up-bold" Command="{Binding $parent[DataGrid].((vm:PresetListViewModel)DataContext).MoveUpCommand}" CommandParameter="{Binding}" ToolTip.Tip="{DynamicResource Localization.Common.MoveUp}"/>
+                                <Button i:Attached.Icon="mdi-arrow-down-bold" Command="{Binding $parent[DataGrid].((vm:PresetListViewModel)DataContext).MoveDownCommand}" CommandParameter="{Binding}" ToolTip.Tip="{DynamicResource Localization.Common.MoveDown}"/>
                             </StackPanel>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
@@ -54,66 +57,40 @@
                 </DataGridTemplateColumn>
             </DataGrid.Columns>
         </DataGrid>
-        <Expander Margin="2"  Header="{DynamicResource Localization.Strategy.Preset.EndList}" IsExpanded="True" >
-            <Expander.HeaderTemplate>
-                <DataTemplate x:DataType="system:String" >
-                    <Grid>
-                        <TextBlock Text="{Binding}" HorizontalAlignment="Center"/>
-                    </Grid>
-                </DataTemplate>
-            </Expander.HeaderTemplate>
+        <controls:SettingsSection Title="{DynamicResource Localization.Strategy.Preset.EndList}" IsExpanded="True">
             <StackPanel>
-                <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding OnFinishAction}"/>
-                <StackPanel Orientation="Horizontal"  IsVisible="{Binding ShowFinishSteps}">
-                    <NumericUpDown Value="{Binding Strategy.EndStep}">
-
-                    </NumericUpDown>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Preset.StepsBackward}"/>
-                </StackPanel>
+                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Options}" controls:LocalizedText.ItemsFrom="Choice" SelectedItem="{Binding OnFinishAction}"/>
+                <Grid Classes="form fields" ColumnDefinitions="*,Auto" Margin="0,4,0,0" IsVisible="{Binding ShowFinishSteps}">
+                    <NumericUpDown Value="{Binding FinishSteps}" Minimum="1" FormatString="n0"/>
+                    <TextBlock Grid.Column="1" Text="{DynamicResource Localization.Strategy.Preset.StepsBackward}"/>
+                </Grid>
             </StackPanel>
 
-        </Expander>
-        <Expander Margin="2"  Header="{DynamicResource Localization.Common.Reset.OnLoss}" IsExpanded="True" >
-            <Expander.HeaderTemplate>
-                <DataTemplate x:DataType="system:String" >
-                    <Grid>
-                        <TextBlock Text="{Binding}" HorizontalAlignment="Center"/>
-                    </Grid>
-                </DataTemplate>
-            </Expander.HeaderTemplate>
+        </controls:SettingsSection>
+        <controls:SettingsSection Title="{DynamicResource Localization.Common.Reset.OnLoss}" IsExpanded="True">
             <StackPanel>
-                <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding OnLossAction}"/>
-                <StackPanel Orientation="Horizontal" IsVisible="{Binding ShowLossSteps}">
-                    <NumericUpDown Value="{Binding Strategy.LossStep}">
-
-                    </NumericUpDown>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Preset.StepsForward}"/>
-                </StackPanel>
+                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Options}" controls:LocalizedText.ItemsFrom="Choice" SelectedItem="{Binding OnLossAction}"/>
+                <Grid Classes="form fields" ColumnDefinitions="*,*" Margin="0,4,0,0" IsVisible="{Binding ShowLossSteps}">
+                    <NumericUpDown Value="{Binding LossSteps}" Minimum="0" FormatString="n0"/>
+                    <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:PresetListViewModel.StepDirections}" controls:LocalizedText.ItemsFrom="Strategy.Preset" SelectedItem="{Binding LossDirection}"/>
+                </Grid>
 
 
             </StackPanel>
 
-        </Expander>
-        <Expander Margin="2"  Header="{DynamicResource Localization.Common.Reset.OnWin}" IsExpanded="True" >
-            <Expander.HeaderTemplate>
-                <DataTemplate x:DataType="system:String" >
-                    <Grid>
-                        <TextBlock Text="{Binding}" HorizontalAlignment="Center"/>
-                    </Grid>
-                </DataTemplate>
-            </Expander.HeaderTemplate>
+        </controls:SettingsSection>
+        <controls:SettingsSection Title="{DynamicResource Localization.Common.Reset.OnWin}" IsExpanded="True">
             <StackPanel>
-                <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding OnWinAction}"/>
-                <StackPanel Orientation="Horizontal"  IsVisible="{Binding ShowWinSteps}">
-                    <NumericUpDown Value="{Binding Strategy.WinStep}">
-
-                    </NumericUpDown>
-                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Preset.StepsBackward}"/>
-                </StackPanel>
+                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Options}" controls:LocalizedText.ItemsFrom="Choice" SelectedItem="{Binding OnWinAction}"/>
+                <Grid Classes="form fields" ColumnDefinitions="*,*" Margin="0,4,0,0" IsVisible="{Binding ShowWinSteps}">
+                    <NumericUpDown Value="{Binding WinSteps}" Minimum="0" FormatString="n0"/>
+                    <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:PresetListViewModel.StepDirections}" controls:LocalizedText.ItemsFrom="Strategy.Preset" SelectedItem="{Binding WinDirection}"/>
+                </Grid>
 
 
             </StackPanel>
 
-        </Expander>
+        </controls:SettingsSection>
     </StackPanel>
+    </ScrollViewer>
 </UserControl>

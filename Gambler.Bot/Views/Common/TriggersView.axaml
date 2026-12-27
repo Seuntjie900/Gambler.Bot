@@ -1,90 +1,88 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Gambler.Bot.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="450"
              x:Class="Gambler.Bot.Views.Common.TriggersView"
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
              x:DataType="vm:TriggersViewModel"
-             xmlns:classes="using:Gambler.Bot.Classes"
-
+             xmlns:helpers="using:Gambler.Bot.Strategies.Helpers"
              xmlns:img="https://github.com/projektanker/icons.avalonia"
              >
-    <StackPanel Orientation="Vertical">
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button HorizontalAlignment="Right" Command="{Binding RemoveCommand}">
-                <StackPanel Orientation="Horizontal">
-                    <img:Icon Classes="btnIcon" Value="mdi-delete" />
-                    <TextBlock Text="{DynamicResource Localization.Common.Triggers.Remove}"/>
+    <ScrollViewer>
+        <StackPanel Margin="4,4,4,8" Spacing="6">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBlock Classes="hint" Margin="0" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Triggers.Hint}"/>
+                <Button Grid.Column="1" Classes="theme-solid accent" VerticalAlignment="Top" Command="{Binding AddCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <img:Icon Classes="btnIcon" Value="mdi-plus" />
+                        <TextBlock Text="{DynamicResource Localization.Common.Triggers.Add}"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <Border Classes="card" Padding="16" IsVisible="{Binding !Triggers.Count}">
+                <TextBlock Classes="hint" Margin="0" TextAlignment="Center" Text="{DynamicResource Localization.Common.Triggers.None}"/>
+            </Border>
+
+            <ListBox ItemsSource="{Binding Triggers}" SelectedItem="{Binding SelectedTrigger}" IsVisible="{Binding !!Triggers.Count}"
+                     MaxHeight="260" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="helpers:Trigger">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6">
+                            <CheckBox IsChecked="{Binding Enabled}" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Localization.Common.Triggers.Enabled}"/>
+                            <controls:TriggerText x:Name="Description" Grid.Column="1" Classes="trigger" Classes.off="{Binding !Enabled}" Trigger="{Binding}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                                  IsNotification="{Binding $parent[ListBox].((vm:TriggersViewModel)DataContext).Notifications}"/>
+                            <img:Icon Grid.Column="2" Classes="warning" Value="mdi-alert" IsVisible="{Binding #Description.IsIncomplete}" ToolTip.Tip="{DynamicResource Localization.Common.Triggers.Incomplete}"/>
+                            <Button Grid.Column="3" Classes="theme-subtle" img:Attached.Icon="mdi-delete-outline" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Localization.Common.Triggers.Remove}"
+                                    Command="{Binding $parent[ListBox].((vm:TriggersViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}"/>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Border Classes="card" Padding="8" IsVisible="{Binding ShowEditor}">
+                <StackPanel Spacing="6">
+                    <Grid Classes="form fields" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                        <TextBlock Text="{DynamicResource Localization.Common.Triggers.When}"/>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding Properties}" controls:LocalizedText.ItemsFrom="Stat" SelectedItem="{Binding StatName}" PlaceholderText="{DynamicResource Localization.Common.Triggers.ChooseStat}"/>
+
+                        <TextBlock Grid.Row="1" Text="{DynamicResource Localization.Common.Triggers.Is}"/>
+                        <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,*" ColumnSpacing="4">
+                            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Comparisons}" controls:LocalizedText.ItemsFrom="Trigger.Is" SelectedItem="{Binding SelectedTrigger.Comparison}"/>
+                            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Againsts}" controls:LocalizedText.ItemsFrom="Trigger.Against" SelectedItem="{Binding SelectedTrigger.TargetType}"/>
+                        </Grid>
+
+                        <NumericUpDown Grid.Row="2" Grid.Column="1" FormatString="0.########" Value="{Binding TargetNumber}" IsVisible="{Binding ShowTargetNumber}"/>
+                        <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding ShowTargetStat}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowTargetPercentage}">
+                                <NumericUpDown Width="100" FormatString="0.#####" Value="{Binding SelectedTrigger.Percentage}"/>
+                                <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Triggers.PercOf}"/>
+                            </StackPanel>
+                            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Properties}" controls:LocalizedText.ItemsFrom="Stat" SelectedItem="{Binding TargetStat}" PlaceholderText="{DynamicResource Localization.Common.Triggers.ChooseStat}"/>
+                        </Grid>
+
+                        <TextBlock Grid.Row="3" Text="{DynamicResource Localization.Common.Triggers.Then}"/>
+                        <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding Actions}" controls:LocalizedText.ItemsFrom="Trigger.Action" SelectedItem="{Binding SelectedAction}" PlaceholderText="{DynamicResource Localization.Common.Triggers.ChooseAction}"/>
+
+                        <TextBlock Grid.Row="4" Text="{DynamicResource Localization.Common.Triggers.Amount}" IsVisible="{Binding ShowAmount}"/>
+                        <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Againsts}" controls:LocalizedText.ItemsFrom="Trigger.Against" SelectedItem="{Binding SelectedTrigger.ValueType}" IsVisible="{Binding ShowAmount}"/>
+                        <DockPanel Grid.Row="5" Grid.Column="1" HorizontalSpacing="6" IsVisible="{Binding ShowAmount}">
+                            <NumericUpDown DockPanel.Dock="Left" MinWidth="100" Minimum="0" FormatString="0.########" Value="{Binding SelectedTrigger.ValueValue}" IsVisible="{Binding ShowAmountNumber}"/>
+                            <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Triggers.PercOf}" IsVisible="{Binding ShowAmountPercentage}"/>
+                            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Properties}" controls:LocalizedText.ItemsFrom="Stat" SelectedItem="{Binding AmountStat}" PlaceholderText="{DynamicResource Localization.Common.Triggers.ChooseStat}" IsVisible="{Binding ShowAmountStat}"/>
+                        </DockPanel>
+
+                        <TextBlock Grid.Row="6" Text="{DynamicResource Localization.Common.Triggers.To}" IsVisible="{Binding ShowDestination}"/>
+                        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding SelectedTrigger.Destination}" PlaceholderText="{DynamicResource Localization.Common.Triggers.Destination}" IsVisible="{Binding ShowDestination}"/>
+                    </Grid>
+                    <DockPanel HorizontalSpacing="6" IsVisible="{Binding IsIncomplete}">
+                        <img:Icon DockPanel.Dock="Left" Classes="warning" Value="mdi-alert"/>
+                        <TextBlock TextWrapping="Wrap" Text="{DynamicResource Localization.Common.Triggers.Incomplete}"/>
+                    </DockPanel>
                 </StackPanel>
-            </Button>
-            <Button HorizontalAlignment="Right" Command="{Binding AddCommand}">
-                <StackPanel Orientation="Horizontal">
-                    <img:Icon Classes="btnIcon" Value="mdi-plus" />
-                    <TextBlock Text="{DynamicResource Localization.Common.Triggers.Add}"/>
-                </StackPanel>
-            </Button>
+            </Border>
         </StackPanel>
-        <DataGrid MinHeight="150" MaxHeight="400" ItemsSource="{Binding Triggers}" SelectedItem="{Binding SelectedTrigger}">
-            <DataGrid.Columns>
-                <DataGridCheckBoxColumn Header="{DynamicResource Localization.Common.Triggers.Enabled}" Binding="{Binding Enabled}" />
-                <DataGridTextColumn Header="{DynamicResource Localization.Common.Triggers.Description}" Binding="{Binding TriggerDescription}" Width="*" />
-            </DataGrid.Columns>
-        </DataGrid>
-
-        <StackPanel>
-            <ToggleSwitch Classes="theme-solid accent" Content="{DynamicResource Localization.Common.Triggers.Enabled}" IsChecked="{Binding SelectedTrigger.Enabled }" HorizontalAlignment="Left" />
-            <WrapPanel Orientation="Horizontal" IsVisible="{Binding ShowEditor}">
-
-
-                <TextBlock Margin="3 0 5 0" VerticalAlignment="Center"  Text="{DynamicResource Localization.Common.Triggers.When}" HorizontalAlignment="Left"/>
-                <ComboBox HorizontalAlignment="Left" MinWidth="150" MaxWidth="250" ItemsSource="{Binding Properties}" SelectedValue="{Binding SelectedTrigger.TriggerProperty}" />
-                <TextBlock Margin="5 0 5 0" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Triggers.Is}"/>
-                <ComboBox MinWidth="150" MaxWidth="250" ItemsSource="{Binding Comparisons}" SelectedValue="{Binding SelectedTrigger.Comparison}" />
-
-                <ComboBox MinWidth="150" MaxWidth="250" ItemsSource="{Binding Againsts}" SelectedValue="{Binding SelectedTrigger.TargetType}"/>
-
-                <!--If tartget type is value-->
-                <NumericUpDown FormatString="n8" MinWidth="100" MaxWidth="150" Value="{Binding Target}" IsVisible="{Binding ShowTValue}" />
-                <!--If tartget type is percentage-->
-                <StackPanel Orientation="Horizontal"  IsVisible="{Binding ShowTPercentage}">
-                    <NumericUpDown MinWidth="100" MaxWidth="150" FormatString="n5" Value="{Binding SelectedTrigger.Percentage}"></NumericUpDown>
-                    <TextBlock Margin="5 0 5 0" VerticalAlignment="Center"  Text="{DynamicResource Localization.Common.Triggers.PercOf}"/>
-                    <ComboBox MinWidth="150" MaxWidth="250" SelectedItem="{Binding SelectedTrigger.Target}"  ItemsSource="{Binding Properties}"/>
-
-                </StackPanel>
-                <!--If tartget type is property-->
-                <ComboBox SelectedItem="{Binding SelectedTrigger.Target}"  IsVisible="{Binding ShowTPrperty}" ItemsSource="{Binding Properties}"></ComboBox>
-
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Margin="5 0 5 0" VerticalAlignment="Center"  Text="{DynamicResource Localization.Common.Triggers.Then}">
-
-                    </TextBlock>
-                    <ComboBox MinWidth="150" MaxWidth="250" SelectedItem="{Binding SelectedTrigger.Action}" ItemsSource="{Binding Actions}"/>
-                </StackPanel>
-                <!-- if Action is amount action -->
-
-
-                <TextBlock IsVisible="{Binding ShowAmount}" Margin="5 0 5 0" Text="{DynamicResource Localization.Common.Triggers.Amount}"/>
-                <ComboBox  IsVisible="{Binding ShowAmount}" MinWidth="150" MaxWidth="250" ItemsSource="{Binding Againsts}" SelectedItem="{Binding SelectedTrigger.ValueType }" />
-                <!-- if targettype = value-->
-                <NumericUpDown MinWidth="100" MaxWidth="150" FormatString="n8"  Value="{Binding SelectedTrigger.ValueValue}" IsVisible="{Binding ShowVValue}" />
-                <!-- if targettype = percentage-->
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" IsVisible="{Binding ShowVPercentage}">
-                    <NumericUpDown MinWidth="100" MaxWidth="150" FormatString="n5" Value="{Binding SelectedTrigger.ValueValue}" />
-                    <TextBlock Margin="5 0 5 0" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Triggers.PercOf}"></TextBlock>
-                    <ComboBox MinWidth="150" MaxWidth="250" SelectedItem="{Binding SelectedTrigger.ValueProperty}" ItemsSource="{Binding Properties}"/>
-                </StackPanel>
-                <!-- if targettype = property-->
-                <ComboBox MinWidth="150" MaxWidth="250" SelectedItem="{Binding SelectedTrigger.ValueProperty}" IsVisible="{Binding ShowVPrperty}" ItemsSource="{Binding Properties}"/>
-
-                <!-- if action is destination action-->
-                <StackPanel Orientation="Horizontal" IsVisible="{Binding ShowDestination}">
-                    <TextBlock Margin="5 0 5 0" Text="{DynamicResource Localization.Common.Triggers.To}"></TextBlock>
-                    <TextBox MinWidth="150" MaxWidth="300" Text="{Binding SelectedTrigger.Destination}"></TextBox>
-                </StackPanel>
-            </WrapPanel>
-        </StackPanel>
-    </StackPanel>
-
+    </ScrollViewer>
 </UserControl>

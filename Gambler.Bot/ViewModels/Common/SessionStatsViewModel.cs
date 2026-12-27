@@ -16,6 +16,9 @@ namespace Gambler.Bot.ViewModels.Common
     public class SessionStatsViewModel : ViewModelBase
     {
         public event EventHandler OnResetStats;
+        /// <summary>Whether the user can start the stats over.</summary>
+        public bool CanReset { get; set; } = true;
+
         private SessionStats _sessionStats;
 
         public SessionStats Stats

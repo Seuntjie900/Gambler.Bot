@@ -69,6 +69,16 @@ namespace Gambler.Bot.ViewModels.Strategies
 
         public bool ShowWinModifier { get => Strategy.WinMultiplierMode == MartingaleMultiplierMode.Variable || Strategy.WinMultiplierMode == MartingaleMultiplierMode.ChangeOnce; }
 
+        public override void SetStrategy(BaseStrategy Strategy)
+        {
+            // settings saved before have the old defaults, a chance and a multiplier, as the amount to bet
+            if (Strategy is Martingale { EnableChangeWinStreak: false, ChangeWinStreakTo: 49.5m } win)
+                win.ChangeWinStreakTo = new Martingale().ChangeWinStreakTo;
+            if (Strategy is Martingale { EnableChangeLoseStreak: false, ChangeLoseStreakTo: 1m } loss)
+                loss.ChangeLoseStreakTo = new Martingale().ChangeLoseStreakTo;
+            base.SetStrategy(Strategy);
+        }
+
         public MartingaleViewModel(Microsoft.Extensions.Logging.ILogger logger) : base(logger)
         {
             MultiplierModes = new List<MartingaleMultiplierMode>();

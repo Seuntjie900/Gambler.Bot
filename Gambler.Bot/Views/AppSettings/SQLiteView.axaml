@@ -7,7 +7,7 @@
              xmlns:vm="using:Gambler.Bot.ViewModels.AppSettings"
              x:DataType="vm:SQLiteViewModel"
              >
-    <Grid VerticalAlignment="Top">
+    <Grid Classes="form fields" VerticalAlignment="Top">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="auto"/>
             <ColumnDefinition Width="*"/>
@@ -15,6 +15,6 @@
         </Grid.ColumnDefinitions>
         <TextBlock Text="{DynamicResource Localization.AppSettings.SQLite.DBFile}" Grid.Column="0"/>
         <TextBox Grid.Column="1" Text="{Binding FileName}"/>
-        <Button Content="{DynamicResource Localization.Common.Browse}" Command="{Binding SelectFile}"/>
+        <Button Grid.Column="2" Content="{DynamicResource Localization.Common.Browse}" Command="{Binding SelectFile}"/>
     </Grid>
 </UserControl>

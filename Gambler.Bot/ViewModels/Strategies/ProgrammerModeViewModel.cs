@@ -1,4 +1,5 @@
-﻿using Avalonia.Platform.Storage;
+﻿using Gambler.Bot.Classes;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Gambler.Bot.Strategies.Strategies.Abstractions;
 using Gambler.Bot.Classes.Strategies;
@@ -22,14 +23,23 @@ namespace Gambler.Bot.ViewModels.Strategies
         private readonly Interaction<FilePickerOpenOptions, string> openFile;
         public Interaction<FilePickerOpenOptions, string> OpenFileInteraction => openFile;
 
-        public string fileName { get=>Strat?.FileName; set{ Strat.FileName = value; this.RaisePropertyChanged(); } }
+        public string fileName { get=>Strat?.FileName; set{ Strat.FileName = value; this.RaisePropertyChanged(); this.RaisePropertyChanged(nameof(ShortFileName)); } }
+
+        /// <summary>The name of the script without its folder.</summary>
+        public string ShortFileName => Path.GetFileName(fileName);
+
+        /// <summary>What the file holds, as far as we know.</summary>
+        private string savedContent;
+
+        /// <summary>Whether the editor holds changes that aren't in the file.</summary>
+        public bool HasChanges => Content != null && savedContent != null && Content != savedContent;
 
         private string _content;
 
         public string Content
         {
             get { return _content; }
-            set { _content = value; this.RaisePropertyChanged(); }
+            set { _content = value; this.RaisePropertyChanged(); this.RaisePropertyChanged(nameof(HasChanges)); }
         }
 
         public string FileExtension { get; protected set; } = "lua";
@@ -81,8 +91,23 @@ namespace Gambler.Bot.ViewModels.Strategies
             if (e.ChangeType == WatcherChangeTypes.Changed)
             {
                 if (!saving)
-                    LoadDocument();
+                    Dispatcher.UIThread.Invoke(ReloadDocument);
             }
+        }
+        void ReloadDocument()
+        {
+            try
+            {
+                // the report of our own save can come late: loading then would undo what was typed since
+                if (Strat == null || File.ReadAllText(Strat.FileName) == savedContent)
+                    return;
+            }
+            catch (Exception e)
+            {
+                _logger?.LogError(e.ToString());
+                return;
+            }
+            LoadDocument();
         }
         void LoadDocument()
         {
@@ -103,7 +128,8 @@ namespace Gambler.Bot.ViewModels.Strategies
                         if (!File.Exists(path))
                             CreateNewScript(path);
                     }
-                    Content = File.ReadAllText(path);
+                    savedContent = File.ReadAllText(path);
+                    Content = savedContent;
                     Strat.FileName = path;
                 }
                 catch (Exception e)
@@ -111,6 +137,7 @@ namespace Gambler.Bot.ViewModels.Strategies
                     _logger?.LogError(e.ToString());
                 }
                 this.RaisePropertyChanged(nameof(fileName));
+                this.RaisePropertyChanged(nameof(ShortFileName));
             }
         }
 
@@ -146,7 +173,7 @@ namespace Gambler.Bot.ViewModels.Strategies
                 DefaultExtension= FileExtension, 
                 ShowOverwritePrompt=true ,
                  FileTypeChoices = new List<FilePickerFileType> { new FilePickerFileType(LanguageName) { Patterns= new List<string>() { $"*.{FileExtension}" } } },
-                 Title="Save Script",
+                 Title=Loc.Text("Files.NewScript"),
                   SuggestedFileName = $"NewScript.{FileExtension}"
             
             });
@@ -184,7 +211,7 @@ namespace Gambler.Bot.ViewModels.Strategies
             var result = await OpenFileInteraction.Handle(new FilePickerOpenOptions
             {   
                 FileTypeFilter = new List<FilePickerFileType> { new FilePickerFileType(LanguageName) { Patterns = new List<string>() { $"*.{FileExtension}" } } },
-                Title = "Save Script",
+                Title = Loc.Text("Files.OpenScript"),
             });
 
             if (File.Exists(result))
@@ -203,6 +230,8 @@ namespace Gambler.Bot.ViewModels.Strategies
             {
                 saving = true;
                 File.WriteAllText(Strat.FileName, Content);
+                savedContent = Content;
+                this.RaisePropertyChanged(nameof(HasChanges));
             }
             catch (Exception e)
             {
@@ -222,26 +251,17 @@ namespace Gambler.Bot.ViewModels.Strategies
                 DefaultExtension = FileExtension,
                 ShowOverwritePrompt = true,
                 FileTypeChoices = new List<FilePickerFileType> { new FilePickerFileType(LanguageName) { Patterns = new List<string>() { $"*.{FileExtension}" } } },
-                Title = "Save Script",
+                Title = Loc.Text("Files.SaveScript"),
                 SuggestedFileName = $"NewScript.{FileExtension}"
 
             });
             if (result == null)
                 return;
             Strat.FileName= result;
-            try
-            {
-                saving = true;
-                File.WriteAllText(Strat.FileName, Content);
-            }
-            catch (Exception e)
-            {
-                _logger?.LogError(e.ToString());
-            }
-            finally
-            {
-                saving = false;
-            }
+            Save();
+            this.RaisePropertyChanged(nameof(fileName));
+            this.RaisePropertyChanged(nameof(ShortFileName));
+            CreateWatcher();
         }
 
         public void Dispose()

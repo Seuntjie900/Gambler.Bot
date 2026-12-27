@@ -21,9 +21,9 @@ namespace Gambler.Bot.Classes.Strategies
     /// <param name="save">Gives the list as text.</param>
     public sealed class ListFile(Action<string> load, Func<string> save, ILogger logger)
     {
-        static readonly List<FilePickerFileType> Types = new()
+        static List<FilePickerFileType> Types => new()
         {
-            new FilePickerFileType("Text") { Patterns = new[] { "*.txt", "*.csv" } },
+            new FilePickerFileType(Loc.Text("Files.Text")) { Patterns = new[] { "*.txt", "*.csv" } },
             FilePickerFileTypes.All,
         };
 
@@ -34,14 +34,14 @@ namespace Gambler.Bot.Classes.Strategies
         {
             try
             {
-                string? file = await OpenFileInteraction.Handle(new FilePickerOpenOptions { Title = "Open bet list", FileTypeFilter = Types });
+                string? file = await OpenFileInteraction.Handle(new FilePickerOpenOptions { Title = Loc.Text("Files.OpenList"), FileTypeFilter = Types });
                 if (file != null)
                     load(await File.ReadAllTextAsync(file));
             }
             catch (Exception e)
             {
                 logger?.LogError(e, "Opening a bet list failed");
-                await MessageBox.Show($"The list was not loaded. {e.Message}", "Could not open the list", MessageBoxButtons.OK, MessageBoxImage.Error);
+                await MessageBox.Show(Loc.Text("Files.ListNotLoaded", e.Message), Loc.Text("Files.ListNotLoaded.Title"), MessageBoxButtons.OK, MessageBoxImage.Error);
             }
         }
 
@@ -51,7 +51,7 @@ namespace Gambler.Bot.Classes.Strategies
             {
                 string? file = await SaveFileInteraction.Handle(new FilePickerSaveOptions
                 {
-                    Title = "Save bet list",
+                    Title = Loc.Text("Files.SaveList"),
                     DefaultExtension = ".txt",
                     ShowOverwritePrompt = true,
                     FileTypeChoices = Types,
@@ -63,7 +63,7 @@ namespace Gambler.Bot.Classes.Strategies
             catch (Exception e)
             {
                 logger?.LogError(e, "Saving a bet list failed");
-                await MessageBox.Show($"The list was not saved. {e.Message}", "Could not save the list", MessageBoxButtons.OK, MessageBoxImage.Error);
+                await MessageBox.Show(Loc.Text("Files.ListNotSaved", e.Message), Loc.Text("Files.ListNotSaved.Title"), MessageBoxButtons.OK, MessageBoxImage.Error);
             }
         }
     }

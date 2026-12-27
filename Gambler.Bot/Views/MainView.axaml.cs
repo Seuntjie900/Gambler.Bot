@@ -97,7 +97,7 @@ public partial class MainView : ReactiveUserControl<MainViewModel>
     }
 
     // called from a background thread too
-    private void StopNow() => emergencyInstance?.BotInstance?.StopStrategy("Emergency stop keys pressed");
+    private void StopNow() => emergencyInstance?.BotInstance?.StopStrategy(Loc.Text("Stop.EmergencyKeys"));
 
     /// <summary>Brings back a window that is hidden in the tray: a dialog cannot be shown on top of a hidden one.</summary>
     internal static void EnsureVisible(Window window)

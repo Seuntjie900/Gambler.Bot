@@ -1,3 +1,4 @@
+using Gambler.Bot.Classes;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -30,7 +31,7 @@ namespace Gambler.Bot.Views.AppSettings
         {
             var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                FileTypeFilter = new[] { new FilePickerFileType("Sound") { Patterns = new[] { "*.wav", "*.mp3", "*.wma", "*.m4a", "*.ogg", "*.flac" } }, FilePickerFileTypes.All },
+                FileTypeFilter = new[] { new FilePickerFileType(Loc.Text("AppSettings.SoundFiles")) { Patterns = new[] { "*.wav", "*.mp3", "*.wma", "*.m4a", "*.ogg", "*.flac" } }, FilePickerFileTypes.All },
             });
             return files.FirstOrDefault()?.TryGetLocalPath();
         }

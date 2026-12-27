@@ -8,54 +8,36 @@
              x:DataType="vm:RollVerifierViewModel"
              >
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-        <Grid Grid.Row="0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="0.7*"/>
-                <ColumnDefinition/>
-                <ColumnDefinition/>
-                <ColumnDefinition/>
-                <ColumnDefinition/>
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="auto"/>
-            </Grid.RowDefinitions>
-            <TextBlock Text="{DynamicResource Localization.Common.RollVerify.ServerSeed}" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="5"/>
-            <TextBox Text="{Binding ServerSeed}" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="4"/>
-            <TextBlock Text="{DynamicResource Localization.Common.RollVerify.ServerSeedHash}" Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="5"/>
-            <TextBox Text="{Binding ServerSeedHash}" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4"/>
-            <TextBlock Text="{DynamicResource Localization.Common.RollVerify.ClientSeed}" Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="5" />
-            <TextBox Text="{Binding ClientSeed}" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="4" />
-            <TextBlock Text="{DynamicResource Localization.Common.RollVerify.StartFrom}" Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="5"/>
-            <NumericUpDown FormatString="n0" Minimum="0" Maximum="999999999" Value="{Binding StartingNonce}" IsEnabled="{Binding Site.NonceBased}" Grid.Row="3" Grid.Column="1"/>
-            <TextBlock Text="{DynamicResource Localization.Common.RollVerify.NumberOfBets}" Grid.Row="3" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="5"/>
-            <NumericUpDown FormatString="n0" Minimum="1" Maximum="1000000000" Value="{Binding NumberOfBets}" Grid.Row="3" Grid.Column="3"/>
-            <TextBlock Text="{DynamicResource Localization.Common.RollVerify.Game}" Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="5"/>
-            <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Games}" SelectedItem="{Binding Game}"/>
-            <StackPanel Grid.Row="4" Grid.Column="3" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Arc Classes="spinner" Width="24" Height="24" IsVisible="{Binding IsWorking}"/>
-                <Button  Content="{DynamicResource Localization.Common.RollVerify.GenerateRolls}" Command="{Binding Generate}"/>
-                <Button Grid.Row="4" Grid.Column="4" Content="{DynamicResource Localization.InstanceView.Menu.Save}" Command="{Binding Save}" IsEnabled="{Binding CanSave}"/>
-            </StackPanel>
-            <TextBlock Grid.Row="5" Grid.ColumnSpan="5" HorizontalAlignment="Center" IsVisible="{Binding HasError}" Text="{Binding Error}" Classes="theme-text-body danger"/>
-        </Grid>
+    <Grid RowDefinitions="Auto,*" RowSpacing="8" Margin="8">
+        <Border Classes="card" Padding="8">
+            <Grid Classes="form fields" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Text="{DynamicResource Localization.Common.RollVerify.ServerSeed}"/>
+                <TextBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding ServerSeed}"/>
+                <TextBlock Grid.Row="1" Text="{DynamicResource Localization.Common.RollVerify.ServerSeedHash}"/>
+                <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding ServerSeedHash}"/>
+                <TextBlock Grid.Row="2" Text="{DynamicResource Localization.Common.RollVerify.ClientSeed}"/>
+                <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding ClientSeed}"/>
+                <TextBlock Grid.Row="3" Text="{DynamicResource Localization.Common.RollVerify.StartFrom}"/>
+                <NumericUpDown Grid.Row="3" Grid.Column="1" FormatString="n0" Minimum="0" Maximum="999999999" Value="{Binding StartingNonce}" IsEnabled="{Binding Site.NonceBased}"/>
+                <TextBlock Grid.Row="3" Grid.Column="2" Margin="6,0,0,0" Text="{DynamicResource Localization.Common.RollVerify.NoBets}"/>
+                <NumericUpDown Grid.Row="3" Grid.Column="3" FormatString="n0" Minimum="1" Maximum="1000000000" Value="{Binding NumberOfBets}"/>
+                <TextBlock Grid.Row="4" Text="{DynamicResource Localization.Common.RollVerify.Game}"/>
+                <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Games}" SelectedItem="{Binding Game}"/>
+                <StackPanel Grid.Row="4" Grid.Column="2" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                    <Arc Classes="spinner" Width="20" Height="20" IsVisible="{Binding IsWorking}"/>
+                    <Button Content="{DynamicResource Localization.InstanceView.Menu.Save}" Command="{Binding Save}" IsEnabled="{Binding CanSave}"/>
+                    <Button Classes="accent" Content="{DynamicResource Localization.Common.RollVerify.GenerateRolls}" Command="{Binding Generate}"/>
+                </StackPanel>
+                <TextBlock Grid.Row="5" Grid.ColumnSpan="4" Classes="error" IsVisible="{Binding HasError}" Text="{Binding Error}"/>
+            </Grid>
+        </Border>
 
-        <DataGrid Grid.Row="1" IsVisible="{Binding CanSave}" ItemsSource="{Binding Rolls}" IsReadOnly="True" VerticalAlignment="Stretch" MinHeight="100" >
+        <DataGrid Grid.Row="1" IsVisible="{Binding CanSave}" ItemsSource="{Binding Rolls}" IsReadOnly="True" MinHeight="100">
             <DataGrid.Columns>
-                <DataGridTextColumn Binding="{Binding Nonce}" Header="{DynamicResource Localization.Common.RollVerify.Nonce}" />
-                <DataGridTextColumn Binding="{Binding Result}" Header="{DynamicResource Localization.Common.RollVerify.Roll}"/>
+                <DataGridTextColumn Binding="{Binding Nonce}" Header="{DynamicResource Localization.Common.RollVerify.Nonce}" MinWidth="100"/>
+                <DataGridTextColumn Binding="{Binding Result}" Header="{DynamicResource Localization.Common.RollVerify.Roll}" MinWidth="100"/>
             </DataGrid.Columns>
         </DataGrid>
-
     </Grid>
 
 </UserControl>

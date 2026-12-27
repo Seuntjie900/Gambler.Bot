@@ -24,16 +24,15 @@
             <TabItem Header="{DynamicResource Localization.AppSettings.Errors}">
                 <local:ErrorsView DataContext="{Binding Errors}"/>
             </TabItem>
-            <TabItem Header="Emails">
+            <TabItem Header="{DynamicResource Localization.AppSettings.Emails}">
                 <local:EmailSettingsView DataContext="{Binding Emails}"/>
             </TabItem>
         </TabControl>
-        <Border Padding="5" HorizontalAlignment="Right" VerticalAlignment="Bottom" Grid.Row="1" >
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="{Binding Error}" Foreground="Red" TextWrapping="Wrap" MaxWidth="450" VerticalAlignment="Center" Margin="5"/>
-                <Button Content="{DynamicResource Localization.Common.Canel}" Margin="2" Command="{Binding Cancel}" />
-                <Button Content="{DynamicResource Localization.InstanceView.Menu.Save}" Margin="2" Command="{Binding Save}"/>
-
+        <Border Padding="8" HorizontalAlignment="Right" VerticalAlignment="Bottom" Grid.Row="1" >
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="{Binding Error}" Classes="error" TextWrapping="Wrap" MaxWidth="450" VerticalAlignment="Center" Margin="5"/>
+                <Button Content="{DynamicResource Localization.Common.Canel}" Command="{Binding Cancel}"/>
+                <Button Content="{DynamicResource Localization.InstanceView.Menu.Save}" Classes="accent" Command="{Binding Save}"/>
             </StackPanel>
         </Border>
     </Grid>

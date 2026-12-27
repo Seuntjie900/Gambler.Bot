@@ -21,10 +21,27 @@
     <EmbeddedResource Include="..\..\Gambler.Bot\Assets\Images\logo3.png" LogicalName="splash.png" />
   </ItemGroup>
   <ItemGroup>
-    <AvaloniaUILicenseKey Include="$(AvaAcc)" />
-  </ItemGroup>
-  <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />
+  </ItemGroup>
+  <!--
+    VLC plays the alert sounds. Linux has no package for it: there it comes from the system.
+    Only the plugins that read and play sound files are included on Windows; all of them take over 100 MB.
+  -->
+  <PropertyGroup>
+    <TargetsWindows Condition="$(RuntimeIdentifier.StartsWith('win')) Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))">true</TargetsWindows>
+    <TargetsMac Condition="$(RuntimeIdentifier.StartsWith('osx')) Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('OSX')))">true</TargetsMac>
+    <VlcWindowsX64Enabled>true</VlcWindowsX64Enabled>
+    <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+    <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetsWindows)' == 'true'">
+    <PackageReference Include="VideoLAN.LibVLC.Windows" />
+    <VlcWindowsX64IncludeFiles Include="libvlc.dll;libvlccore.dll" />
+    <VlcWindowsX64IncludeFiles Include="plugins\access\%2A;plugins\audio_filter\%2A;plugins\audio_mixer\%2A;plugins\audio_output\%2A" />
+    <VlcWindowsX64IncludeFiles Include="plugins\codec\%2A;plugins\demux\%2A;plugins\meta_engine\%2A;plugins\packetizer\%2A;plugins\stream_filter\%2A" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetsMac)' == 'true'">
+    <PackageReference Include="VideoLAN.LibVLC.Mac" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Gambler.Bot\Gambler.Bot.csproj" />

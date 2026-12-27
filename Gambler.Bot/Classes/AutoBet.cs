@@ -1,4 +1,5 @@
-﻿using Gambler.Bot.Common.Enums;
+﻿using Gambler.Bot.Classes;
+using Gambler.Bot.Common.Enums;
 using Gambler.Bot.Common.Events;
 using Gambler.Bot.Common.Games;
 using Gambler.Bot.Common.Games.Dice;
@@ -502,7 +503,7 @@ namespace Gambler.Bot.Classes
                     switch (CreateErrorPolicy().ResolveSiteActionError(Strategy, new BetFailure(ea.Type, ea.Message)))
                     {
                         case ErrorActions.Stop:
-                            StopStrategy($"{ea.Type} error occurred - Set to stop.");
+                            StopStrategy(Loc.Text("Stop.Error", ea.Type));
                             break;
                         case ErrorActions.Reset:
                             ActiveSession?.RequestReset();
@@ -705,7 +706,7 @@ namespace Gambler.Bot.Classes
 
         private void Autobet_OnScriptError(object sender, PrintEventArgs e)
         {
-            StopStrategy("Error received from programmer mode, check console for more details.");
+            StopStrategy(Loc.Text("Stop.ProgrammerError"));
         }
 
         private void Autobet_OnWithdraw(object sender, WithdrawEventArgs e)
@@ -722,7 +723,7 @@ namespace Gambler.Bot.Classes
 
         private void Autobet_OnStop(object sender, EventArgs e)
         {
-            StopStrategy("Programmer mode stop signal received.");
+            StopStrategy(Loc.Text("Stop.ProgrammerStop"));
         }
 
         private void Autobet_OnResetStats(object sender, EventArgs e)
@@ -815,6 +816,7 @@ namespace Gambler.Bot.Classes
                     prog.LoadScript();
                 }
                 Stats.StartTime = DateTime.Now;
+                Stats.IsRunning = true;
                 OnStarted?.Invoke(this, EventArgs.Empty);
 
                 SessionResult result = await session.RunAsync(0, CancellationToken.None, resumeFrom);
@@ -857,7 +859,7 @@ namespace Gambler.Bot.Classes
         /// </summary>
         bool CountMostRecentBet() => CountBet(MostRecentBet);
 
-        bool CountBet(Bet bet)
+        bool CountBet(Bet bet, bool trackBettingSpeed = true)
         {
             if (bet == null || Stats == null)
                 return false;
@@ -865,7 +867,9 @@ namespace Gambler.Bot.Classes
                 return false;
             LastCountedBetGuid = bet.Guid;
             lock (StoreGate)
-                Stats.UpdateStats(bet, bet.IsWin, oppositeWin: BettingPipeline.OppositeWins(bet, CurrentSite?.SiteDetails));
+                Stats.UpdateStats(bet, bet.IsWin, trackBettingSpeed,
+                    BettingPipeline.OppositeWins(bet, CurrentSite?.SiteDetails),
+                    BettingPipeline.ChanceToWin(bet, CurrentSite?.SiteDetails));
             OnSessionStatsUpdated?.Invoke(this, EventArgs.Empty);
             return true;
         }
@@ -906,6 +910,7 @@ namespace Gambler.Bot.Classes
                 if (Stats != null)
                 {
                     Stats.EndTime = DateTime.Now;
+                    Stats.IsRunning = false;
                     //only account for the run once, so repeated stops (double clicks) don't double count
                     if (wasrunning)
                     {
@@ -933,7 +938,7 @@ namespace Gambler.Bot.Classes
             TotalRuntime += Stats.RunningTime;
             SaveStats();
 
-            Stats = new SessionStats();
+            Stats = new SessionStats { IsRunning = Running };
         }
 
         /// <summary>Places a single bet by hand. Ignored while the bot is betting.</summary>
@@ -960,6 +965,8 @@ namespace Gambler.Bot.Classes
                 _Logger?.LogWarning("The site did not accept the bet.");
                 return null;
             }
+            // part of the session like any other bet, but the time between them says nothing about the bot's speed
+            CountBet(result, trackBettingSpeed: false);
             RecordBet(result);
             return result;
         }
@@ -1132,7 +1139,7 @@ namespace Gambler.Bot.Classes
                 }
                 catch (Exception exc)
                 {
-                    OnSiteNotify?.Invoke(this, new GenericEventArgs { Message="Failed to open KeePass Database." });
+                    OnSiteNotify?.Invoke(this, new GenericEventArgs { Message=Loc.Text("Storage.KeePassFailed") });
                 }
             }
             OpenSavedStorage();
@@ -1157,7 +1164,7 @@ namespace Gambler.Bot.Classes
             {
                 string file = PersonalSettings.DefaultSqlitePath();
                 _Logger?.LogWarning("Bet storage type {DBProvider} is not supported; using SQLite", saved.Provider);
-                OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = $"Bet storage in {saved.Provider} is not supported. Bets are saved in {file} instead." });
+                OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = Loc.Text("Storage.NotSupported", saved.Provider, file) });
                 OpenStorage(StorageSettings.From("SQLite", $"Data Source={file};"));
                 return;
             }
@@ -1177,7 +1184,7 @@ namespace Gambler.Bot.Classes
                 {
                     StoragePassword = null;
                     StorageLocked = true;
-                    OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = "Bet storage needs its encryption password. Bets are not saved until it is entered." });
+                    OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = Loc.Text("Storage.NeedsPassword") });
                     OpenStorage(StorageSettings.From("None", null));
                     return;
                 }
@@ -1210,7 +1217,7 @@ namespace Gambler.Bot.Classes
                 catch (Exception e)
                 {
                     _Logger?.LogError(e, "Could not open bet storage; bets will not be saved.");
-                    OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = "Could not open bet storage; bets will not be saved: " + e.Message });
+                    OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = Loc.Text("Storage.OpenFailed", e.Message) });
                 }
             }
 

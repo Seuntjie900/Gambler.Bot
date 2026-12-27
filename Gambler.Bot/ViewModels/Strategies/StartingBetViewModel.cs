@@ -55,6 +55,8 @@ namespace Gambler.Bot.ViewModels.Strategies
         /// <summary>False if the strategy gets its amounts elsewhere, so the panel should not ask for one.</summary>
         protected virtual bool HasStartAmount => true;
 
+        const decimal DefaultChance = 49.5m;
+
         public virtual void SetStrategy(BaseStrategy Strategy)
         {
             ArgumentNullException.ThrowIfNull(Strategy);
@@ -80,6 +82,9 @@ namespace Gambler.Bot.ViewModels.Strategies
                 old.PropertyChanged -= Panel_PropertyChanged;
             if (Strategy != null)
             {
+                // settings saved before there was a default: nothing can be bet at no chance
+                if (StartChance <= 0)
+                    StartChance = DefaultChance;
                 if (panel is DicePlaceBetViewModel dice)
                 {
                     dice.ShowAmount = HasStartAmount;

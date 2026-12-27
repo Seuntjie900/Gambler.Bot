@@ -18,10 +18,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <AvaloniaUILicenseKey Include="$(AvaAcc)" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Avalonia.Android" />
     <PackageReference Include="VideoLAN.LibVLC.Android" />
     <!-- Has to match the AndroidX.Core version: Core now contains classes older Ktx versions also ship -->

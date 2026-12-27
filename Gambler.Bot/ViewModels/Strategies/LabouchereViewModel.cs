@@ -39,7 +39,7 @@ namespace Gambler.Bot.ViewModels.Strategies
         public int SelectedIndex
         {
             get { return _selectedIndex; }
-            set { _selectedIndex = value; }
+            set { _selectedIndex = value; this.RaisePropertyChanged(); }
         }
 
 
@@ -54,9 +54,9 @@ namespace Gambler.Bot.ViewModels.Strategies
             },
                 () => BetListFile.FormatAmounts(BetList.Select(x => x.Item)),
                 logger);
-            MoveUpCommand = ReactiveCommand.Create(MoveUp);
-            MoveDownCommand = ReactiveCommand.Create(MoveDown);
-            RemoveCommand = ReactiveCommand.Create(Remove);
+            MoveUpCommand = ReactiveCommand.Create<LabListItem>(item => Move(item, -1));
+            MoveDownCommand = ReactiveCommand.Create<LabListItem>(item => Move(item, 1));
+            RemoveCommand = ReactiveCommand.Create<LabListItem>(Remove);
             AddCommand = ReactiveCommand.Create(Add);
             OpenCommand = ReactiveCommand.CreateFromTask(ListFile.OpenAsync);
             SaveCommand = ReactiveCommand.CreateFromTask(ListFile.SaveAsync);
@@ -73,45 +73,32 @@ namespace Gambler.Bot.ViewModels.Strategies
         }
 
         public ICommand MoveUpCommand { get; set; }
-        void MoveUp()
-        {
-            if (SelectedIndex >0)
-            {
-                int tmpindex = SelectedIndex;
-                LabListItem tmp = BetList[tmpindex - 1];
-                BetList[tmpindex - 1] = BetList[tmpindex];
-                BetList[tmpindex] = tmp;
-                SelectedIndex = tmpindex;
-            }
-        }
-
         public ICommand MoveDownCommand { get; set; }
-        void MoveDown()
+
+        /// <summary>Moves the row of the button that was clicked, and selects it.</summary>
+        void Move(LabListItem row, int by)
         {
-            if (SelectedIndex<BetList.Count-1)
-            {
-                int tmpindex = SelectedIndex;
-                LabListItem tmp = BetList[tmpindex];
-                BetList[tmpindex] = BetList[tmpindex + 1];
-                BetList[tmpindex + 1] = tmp;
-                SelectedIndex = tmpindex;
-            }
+            int from = BetList.IndexOf(row), to = from + by;
+            if (from < 0 || to < 0 || to >= BetList.Count)
+                return;
+            BetList.Move(from, to);
+            SelectedIndex = to;
         }
 
         public ICommand RemoveCommand { get; set; }
-        void Remove()
-        {
-            BetList.RemoveAt(SelectedIndex);
-        }
+        void Remove(LabListItem row) => BetList.Remove(row);
 
         public ICommand AddCommand { get; set; }
         void Add()
         {
+            // the same amount as the one it comes after, to change from there
+            LabListItem previous = SelectedIndex >= 0 && SelectedIndex < BetList.Count ? BetList[SelectedIndex] : BetList.LastOrDefault();
+            var added = new LabListItem(_logger) { Item = previous?.Item ?? 0.00000100m };
             int insertindex = SelectedIndex + 1;
             if (insertindex >= BetList.Count)
-                BetList.Add(new LabListItem(_logger) { Item = 0 });
+                BetList.Add(added);
             else
-                BetList.Insert(SelectedIndex+1, new LabListItem(_logger) { Item = 0 });
+                BetList.Insert(insertindex, added);
         }
 
         public ListFile ListFile { get; }

@@ -480,6 +480,21 @@ public class AutomaticActionTests
     }
 
     [Fact]
+    public async Task ResetSeedEachTimeTheProfitGrowsByTheAmount()
+    {
+        var executor = new FakeExecutor();
+        var bet = DiceBet(true);
+        var context = Context(executor, new StubStrategy(), new InternalBetSettings { EnableResetSeedProfit = true, ResetSeedProfit = bet.Profit * 1.5m });
+
+        await BettingPipeline.RunAutomaticActionsAsync(context, context.Counted(bet), new BetDecision());
+        Assert.Empty(executor.Calls);
+        await BettingPipeline.RunAutomaticActionsAsync(context, context.Counted(DiceBet(true)), new BetDecision());
+        Assert.Equal("ResetSeed", Assert.Single(executor.Calls));
+        await BettingPipeline.RunAutomaticActionsAsync(context, context.Counted(DiceBet(true)), new BetDecision());
+        Assert.Single(executor.Calls);
+    }
+
+    [Fact]
     public async Task NothingEnabled_NothingHappens()
     {
         var executor = new FakeExecutor();

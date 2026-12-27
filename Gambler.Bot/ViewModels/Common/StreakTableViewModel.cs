@@ -215,12 +215,12 @@ namespace Gambler.Bot.ViewModels.Common
             CanStart?.Invoke(this, args);
             if (!args.CanSimulate)
             {
-                Error = "Cannot calculate the streak table. Select a site and strategy, and make sure the bot is not betting.";
+                Error = Loc.Text("Common.StreakTable.Unavailable");
                 return;
             }
             if (Game != GameType.Dice && Game != GameType.Twist && Game != GameType.Limbo)
             {
-                Error = $"The streak table supports Dice, Twist and Limbo, not {Game}.";
+                Error = Loc.Text("Common.StreakTable.WrongGame", Game);
                 return;
             }
 
@@ -235,7 +235,7 @@ namespace Gambler.Bot.ViewModels.Common
             catch (Exception e)
             {
                 _logger?.LogError(e, "Streak table calculation failed");
-                Error = "Calculation failed: " + e.Message;
+                Error = Loc.Text("Common.StreakTable.Failed", e.Message);
             }
             finally
             {
@@ -315,7 +315,7 @@ namespace Gambler.Bot.ViewModels.Common
             Amount = r.Amount;
             Chance = r.Chance;
             Payout = r.Payout;
-            Direction = r.High.HasValue ? (r.High.Value ? "High" : "Low") : null;
+            Direction = r.High.HasValue ? (Loc.Text(r.High.Value ? "Common.StreakTable.High" : "Common.StreakTable.Low")) : null;
             Profit = r.Profit;
             CumulativeProfit = r.CumulativeProfit;
             Balance = r.Balance;
@@ -325,7 +325,7 @@ namespace Gambler.Bot.ViewModels.Common
         internal void SetNotPlaced(string reason = null)
         {
             ClearResult();
-            Note = string.IsNullOrWhiteSpace(reason) ? "Not placed" : $"Not placed: {reason}";
+            Note = string.IsNullOrWhiteSpace(reason) ? Loc.Text("Common.StreakTable.NotPlaced") : Loc.Text("Common.StreakTable.NotPlacedBecause", reason);
         }
 
         internal void ClearResult()

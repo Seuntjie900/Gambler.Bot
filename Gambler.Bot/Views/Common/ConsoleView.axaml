@@ -4,12 +4,33 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
+             xmlns:actipro="http://schemas.actiprosoftware.com/avaloniaui"
+             xmlns:img="https://github.com/projektanker/icons.avalonia"
              x:DataType="vm:ConsoleViewModel"
              x:Class="Gambler.Bot.Views.Common.ConsoleView">
-    <Grid RowDefinitions="*,auto">
-        <TextBox CaretIndex="{Binding SelectedIndex}" Text="{Binding HistoryString}" TextWrapping="Wrap" IsReadOnly="True" Grid.Row="0"  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 ScrollViewer.VerticalScrollBarVisibility="Auto"/>
-        <TextBox x:Name="txtCommand" IsEnabled="{Binding IsEnabled}" Text="{Binding Command}" Grid.Row="1" MinHeight="50" MaxHeight="250" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 ScrollViewer.VerticalScrollBarVisibility="Auto" AcceptsTab="True" AcceptsReturn="True" />
-    </Grid>
+    <Border Classes="card" Padding="0" Margin="4" ClipToBounds="True">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="2" Margin="8,3,3,3">
+                <TextBlock Classes="hint" Margin="0" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Console.Hint}"/>
+                <Button Grid.Column="1" Classes="theme-subtle" img:Attached.Icon="mdi-content-copy" Click="Copy_Click" IsEnabled="{Binding !IsEmpty}" ToolTip.Tip="{DynamicResource Localization.Common.Console.Copy}"/>
+                <Button Grid.Column="2" Classes="theme-subtle" img:Attached.Icon="mdi-delete-outline" Click="Clear_Click" IsEnabled="{Binding !IsEmpty}" ToolTip.Tip="{DynamicResource Localization.Common.Console.Clear}"/>
+            </Grid>
+            <Border Grid.Row="1" BorderThickness="0,1" BorderBrush="{actipro:ThemeResource Container3BorderBrush}" Background="{actipro:ThemeResource Container1BackgroundBrush}">
+                <Panel>
+                    <TextBlock Classes="hint" Margin="16" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsEmpty}" Text="{DynamicResource Localization.Common.Console.Empty}"/>
+                    <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" ScrollChanged="Scroller_ScrollChanged">
+                        <SelectableTextBlock Margin="8,4" Text="{Binding HistoryString}" TextWrapping="Wrap" FontFamily="{DynamicResource CodeFontFamily}" FontSize="13"/>
+                    </ScrollViewer>
+                </Panel>
+            </Border>
+            <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4" Margin="6" IsVisible="{Binding IsEnabled}">
+                <img:Icon Value="mdi-chevron-right" VerticalAlignment="Center"/>
+                <TextBox Grid.Column="1" x:Name="txtCommand" Text="{Binding Command}" MaxHeight="150" AcceptsTab="True" AcceptsReturn="True"
+                         FontFamily="{DynamicResource CodeFontFamily}" FontSize="13" VerticalContentAlignment="Center"
+                         PlaceholderText="{DynamicResource Localization.Common.Console.Placeholder}" ToolTip.Tip="{DynamicResource Localization.Common.Console.Keys}"/>
+                <Button Grid.Column="2" Classes="theme-solid accent" VerticalAlignment="Bottom" img:Attached.Icon="mdi-play" Click="Run_Click" IsEnabled="{Binding Command, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="{DynamicResource Localization.Common.Console.Run}"/>
+            </Grid>
+            <TextBlock Grid.Row="2" Classes="hint" Margin="8,6" IsVisible="{Binding !IsEnabled}" Text="{DynamicResource Localization.Common.Console.NoScript}"/>
+        </Grid>
+    </Border>
 </UserControl>

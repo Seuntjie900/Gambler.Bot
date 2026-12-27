@@ -10,10 +10,10 @@
              x:DataType="vm:BetHistoryViewModel"
              >
     <UserControl.Resources>
+        <converters:BoolToColourConverter x:Key="RowConverter"/>
         <converters:BetVerificationConverter x:Key="Verification"/>
     </UserControl.Resources>
-    <Grid RowDefinitions="auto,auto,*">
-
+    <Grid RowDefinitions="auto,auto,*" Margin="5">
 
         <StackPanel Orientation="Horizontal" Grid.Row="0">
 
@@ -74,13 +74,19 @@
             <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Bets}"/>
             <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}" Width="80" Margin="6,0" VerticalAlignment="Center"/>
         </WrapPanel>
-        <DataGrid IsReadOnly="True"
-                  CanUserSortColumns="True"
-                  CanUserReorderColumns="True" CanUserResizeColumns="True"
-                  Grid.Row="2" ItemsSource="{Binding Bets}" AutoGenerateColumns="True"
-
-                  >
-            <!-- the columns of the game's own bets come after this one -->
+        <DataGrid x:Name="BetGrid" Grid.Row="2" IsReadOnly="True" ItemsSource="{Binding Bets}" AutoGenerateColumns="False"
+                  CanUserSortColumns="True" CanUserReorderColumns="True" CanUserResizeColumns="True">
+            <DataGrid.Styles>
+                <Style Selector="DataGridRow">
+                    <Setter Property="Background">
+                        <MultiBinding Converter="{StaticResource RowConverter}">
+                            <Binding/>
+                            <Binding Path="ActualThemeVariant" RelativeSource="{RelativeSource Self}"/>
+                        </MultiBinding>
+                    </Setter>
+                </Style>
+            </DataGrid.Styles>
+            <!-- the columns of the game's own bets come after this one, from the code -->
             <DataGrid.Columns>
                 <DataGridTemplateColumn Header="{DynamicResource Localization.BetHistory.Verification}">
                     <DataGridTemplateColumn.CellTemplate>

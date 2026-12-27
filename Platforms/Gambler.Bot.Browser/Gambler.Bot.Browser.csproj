@@ -10,10 +10,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <AvaloniaUILicenseKey Include="$(AvaAcc)" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Avalonia.Browser" />
   </ItemGroup>
 

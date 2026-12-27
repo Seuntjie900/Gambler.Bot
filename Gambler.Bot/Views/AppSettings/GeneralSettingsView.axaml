@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Gambler.Bot.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="450" d:DesignHeight="450"
@@ -15,7 +16,7 @@
 
         <WrapPanel Orientation="Horizontal">
 
-            <Expander IsExpanded="True" Width="250" Margin="5" Header="{Binding}">
+            <Expander IsExpanded="True" Width="300" Margin="5" Header="{Binding}">
                 <Expander.HeaderTemplate>
                     <DataTemplate x:DataType="vm:GeneralSettingsViewModel">
                         <Grid>
@@ -23,18 +24,22 @@
                         </Grid>
                     </DataTemplate>
                 </Expander.HeaderTemplate>
-                <StackPanel >
+                <StackPanel Spacing="4">
                     <Grid ColumnDefinitions="*,auto">
-                        <TextBlock Text="Colour scheme" Grid.Column="0"/>
+                        <TextBlock Text="{DynamicResource Localization.AppSettings.ColourScheme}" Grid.Column="0" VerticalAlignment="Center"/>
                         <actipro:ToggleThemeButton Command="{Binding ThemeToggled}" HorizontalAlignment="Right" Grid.Column="1" />
 
                     </Grid>
-                    <ComboBox SelectedItem="{Binding SelectedRamp}" ItemsSource="{Binding Ramps}" DisplayMemberBinding="{Binding Name}" />
-                    <TextBlock Text="Should I offer multiple layouts here?" IsVisible="False"/>
-                    <ComboBox IsVisible="False"/>
+                    <ComboBox HorizontalAlignment="Stretch" SelectedItem="{Binding SelectedRamp}" ItemsSource="{Binding Ramps}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <controls:LocalizedText From="Colour" Value="{ReflectionBinding Name}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                 </StackPanel>
             </Expander>
-            <Expander IsExpanded="True"  Width="250"  Margin="5" Header="{Binding}">
+            <Expander IsExpanded="True"  Width="300"  Margin="5" Header="{Binding}">
                 <Expander.HeaderTemplate>
                     <DataTemplate x:DataType="vm:GeneralSettingsViewModel">
                         <Grid>
@@ -42,13 +47,13 @@
                         </Grid>
                     </DataTemplate>
                 </Expander.HeaderTemplate>
-                <StackPanel >
-                    <ComboBox SelectedValue="{Binding UiSettings.UpdateMode}" ItemsSource="{Binding UpdateModes}">
+                <StackPanel Spacing="4">
+                    <ComboBox HorizontalAlignment="Stretch" SelectedValue="{Binding UiSettings.UpdateMode}" ItemsSource="{Binding UpdateModes}" controls:LocalizedText.ItemsFrom="Choice">
 
                     </ComboBox>
                 </StackPanel>
             </Expander>
-            <Expander IsExpanded="True"  Width="250" Margin="5" Header="{Binding}">
+            <Expander IsExpanded="True"  Width="300" Margin="5" Header="{Binding}">
                 <Expander.HeaderTemplate>
                     <DataTemplate x:DataType="vm:GeneralSettingsViewModel">
                         <Grid>
@@ -56,46 +61,19 @@
                         </Grid>
                     </DataTemplate>
                 </Expander.HeaderTemplate>
-                <StackPanel >
-                    <TextBlock Text="Number of bets in live bets grid" />
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{DynamicResource Localization.AppSettings.GridBets}" TextWrapping="Wrap"/>
                     <NumericUpDown Value="{Binding UiSettings.LiveBets}" />
-                    <TextBlock Text="Number of bets in live bets chart" />
+                    <TextBlock Text="{DynamicResource Localization.AppSettings.LiveChartBets}" TextWrapping="Wrap"/>
                     <NumericUpDown Value="{Binding UiSettings.ChartBets}"/>
- 					<TextBlock Text="Number of lines to display in the console" />
+ 					<TextBlock Text="{DynamicResource Localization.AppSettings.ConsoleLines}" TextWrapping="Wrap"/>
  					<NumericUpDown Value="{Binding UiSettings.ConsoleLines}"/>
- 					<TextBlock Text="Async UI updates (don't block betting while the UI updates)" />
- 					<CheckBox IsChecked="{Binding UiSettings.AsyncUIUpdates}"/>
+                    <CheckBox IsChecked="{Binding UiSettings.AsyncUIUpdates}">
+                        <TextBlock Text="{DynamicResource Localization.AppSettings.AsyncUpdates}" TextWrapping="Wrap"/>
+                    </CheckBox>
                 </StackPanel>
             </Expander>
-            <Expander IsExpanded="True"  Width="250" Margin="5" Header="{Binding}">
-                <Expander.HeaderTemplate>
-                    <DataTemplate x:DataType="vm:GeneralSettingsViewModel">
-                        <Grid>
-                            <TextBlock Text="{DynamicResource Localization.AppSettings.Donate}" HorizontalAlignment="Center"/>
-                        </Grid>
-                    </DataTemplate>
-                </Expander.HeaderTemplate>
-                <StackPanel >
-                    <ComboBox SelectedItem="{Binding UiSettings.DonateMode}" ItemsSource="{Binding UpdateModes}" >
-                    </ComboBox>
-                    <NumericUpDown IsVisible="{Binding ShowDonatePercentage}"/>
-                </StackPanel>
-            </Expander>
-            <Expander IsExpanded="True"  Width="250" Margin="5" Header="{Binding}">
-                <Expander.HeaderTemplate>
-                    <DataTemplate x:DataType="vm:GeneralSettingsViewModel">
-                        <Grid>
-                            <TextBlock Text="{DynamicResource Localization.AppSettings.AutoLogin}" HorizontalAlignment="Center"/>
-                        </Grid>
-                    </DataTemplate>
-                </Expander.HeaderTemplate>
-                <StackPanel >
-                    <TextBlock Text="Specify login details here as required? Maybe this shouldn't be a setting but a cmd param?" />
-                    <TextBlock Text="Or doesn it just pull the current site? although these settings are not site specific?" />
-                    <TextBlock Text="Or specify a list of sites to log into and their details (when tabs can be used)" />
-                </StackPanel>
-            </Expander>
-            <Expander IsExpanded="True"  Width="250" Margin="5" Header="{Binding}">
+            <Expander IsExpanded="True"  Width="300" Margin="5" Header="{Binding}">
                 <Expander.HeaderTemplate>
                     <DataTemplate x:DataType="vm:GeneralSettingsViewModel">
                         <Grid>
@@ -112,7 +90,7 @@
                     </CheckBox>
                 </StackPanel>
             </Expander>
-            <Expander IsExpanded="True"  Width="250" Margin="5" Header="{Binding}">
+            <Expander IsExpanded="True"  Width="300" Margin="5" Header="{Binding}">
                 <Expander.HeaderTemplate>
                     <DataTemplate x:DataType="vm:GeneralSettingsViewModel">
                         <Grid>

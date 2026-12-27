@@ -1,4 +1,5 @@
-﻿using Avalonia.Threading;
+﻿using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Gambler.Bot.Classes;
 using Gambler.Bot.Common.Events;
 using Gambler.Bot.Common.Games;
@@ -7,6 +8,8 @@ using ReactiveUI;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
+using System.Threading.Tasks;
 using System.Windows.Input;
 
 namespace Gambler.Bot.ViewModels.Common
@@ -55,7 +58,7 @@ namespace Gambler.Bot.ViewModels.Common
         public decimal StartingBalance
         {
             get { return startingBalance; }
-            set { startingBalance = value; }
+            set { startingBalance = value; this.RaisePropertyChanged(); }
         }
 
         private long numberOfBets=1000000;
@@ -63,7 +66,7 @@ namespace Gambler.Bot.ViewModels.Common
         public long NumberOfBets
         {
             get { return numberOfBets; }
-            set { numberOfBets = value; }
+            set { numberOfBets = value; this.RaisePropertyChanged(); }
         }
 
         private decimal progress;
@@ -74,10 +77,45 @@ namespace Gambler.Bot.ViewModels.Common
             set { progress = value; this.RaisePropertyChanged(); }
         }
 
-        public decimal Balance { get => CurrentSimulation?.Balance ?? 0; }
+        public decimal Balance { get => CurrentSimulation?.Balance ?? StartingBalance; }
         public TimeSpan TimeRunning { get; set; }
         public TimeSpan ProjectedTime { get; set; }
         public TimeSpan ProjectedRemaining { get; set; }
+
+        public string TimeRunningText => TimeText(TimeRunning);
+        // guesses, so only while it runs
+        public string ProjectedText => Running ? TimeText(ProjectedTime) : "-";
+        public string RemainingText => Running ? TimeText(ProjectedRemaining) : "-";
+
+        // made when the simulation places its first bet
+        public string? ServerSeed => CurrentSimulation?.serverseed;
+        public string? ServerSeedHash => CurrentSimulation?.serverseedhash;
+        public string? ClientSeed => CurrentSimulation?.clientseed;
+
+        string TimeText(TimeSpan time) => CurrentSimulation == null ? "-" : time.Days > 0 ? time.ToString(@"d\d\ hh\:mm\:ss") : time.ToString(@"hh\:mm\:ss");
+
+        /// <summary>What the simulation is doing, or how it ended.</summary>
+        public string Status
+        {
+            get
+            {
+                var sim = CurrentSimulation;
+                if (sim == null)
+                    return Loc.Text("Common.Simulation.Ready");
+                string placed = sim.TotalBetsPlaced.ToString("n0"), of = sim.Bets.ToString("n0");
+                if (Running)
+                    return Loc.Text("Common.Simulation.Running", placed, of);
+                if (sim.Error == null && sim.TotalBetsPlaced >= sim.Bets)
+                    return Loc.Text("Common.Simulation.Finished", placed);
+                // the error itself is shown above
+                string reason = sim.Error != null ? null : stopClicked ? Loc.Text("Stop.Button") : Loc.Message(sim.EndReason);
+                return Loc.Text("Common.Simulation.Ended", placed, of) + (string.IsNullOrWhiteSpace(reason) ? "" : ": " + reason);
+            }
+        }
+
+        bool stopClicked;
+        /// <summary>Whether the last simulation wrote its bets to a file, so there is something to save.</summary>
+        bool logged;
 
         public Gambler.Bot.Common.Games.Games Game { get; set; }
 
@@ -85,8 +123,9 @@ namespace Gambler.Bot.ViewModels.Common
         {
            StartCommand = ReactiveCommand.Create(Start);
             StopCommand = ReactiveCommand.Create(Stop);
-            SaveCommand = ReactiveCommand.Create(Save);
+            SaveCommand = ReactiveCommand.CreateFromTask(SaveBets);
             Stats = ViewModelFactory.Current.Create<SessionStatsViewModel>();
+            Stats.CanReset = false; // they belong to the simulation, which starts with new ones
             Chart = ViewModelFactory.Current.Create<ProfitChartViewModel>();
             Chart.Enabled = false;
             Chart.MaxItems = 10000;
@@ -122,8 +161,9 @@ namespace Gambler.Bot.ViewModels.Common
         }
 
         public ICommand StopCommand { get; }
-        void Stop()
+        public void Stop()
         {
+            stopClicked = Running;
             CurrentSimulation?.StopSim();
         }
 
@@ -143,18 +183,20 @@ namespace Gambler.Bot.ViewModels.Common
             CanStart?.Invoke(this, args);
             if (!args.CanSimulate)
             {
-                Error = "Cannot start simulation. The bot might be betting or running a simulation in the programmer mode.";
+                Error = Loc.Text("Common.Simulation.Busy");
                 return;
             }
             if (Running )
             {
-                Error = "Simulation already running";
+                Error = Loc.Text("Common.Simulation.AlreadyRunning");
                 
                 return;
             }
             Error = "";
             try
             {
+                stopClicked = false;
+                logged = Log;
                 CurrentSimulation = bot.InitializeSim(startingBalance, NumberOfBets, "tmp.csv", Log);
 
                 CanSave = false;
@@ -170,13 +212,16 @@ namespace Gambler.Bot.ViewModels.Common
                 Chart.Reset();
                 CurrentSimulation.Start(Game);
                 Stats.Stats = CurrentSimulation.Stats;
+                Progress = 0;
+                TimeRunning = ProjectedTime = ProjectedRemaining = TimeSpan.Zero;
+                ProgressChanged();
             }
             catch (Exception e)
             {
                 Running = false;
                 SimTimer.Stop();
                 SimTimer.Reset();
-                Error = "Failed to start simulation: " + e.Message;
+                Error = Loc.Text("Common.Simulation.StartFailed", e.Message);
             }
         }
 
@@ -186,7 +231,7 @@ namespace Gambler.Bot.ViewModels.Common
                 Dispatcher.UIThread.Post(() => CurrentSimulation_OnSimulationError(sender, e));
             else
             {
-                Error = "Simulation stopped with an error: " + e.Message;
+                Error = Loc.Text("Common.Simulation.Failed", e.Message);
             }
         }
         /// <summary>Profits not on the chart yet. They go there in batches, as each trip to the UI thread is slow.</summary>
@@ -253,19 +298,19 @@ namespace Gambler.Bot.ViewModels.Common
                     }
                 }
 
-                this.RaisePropertyChanged(nameof(Progress));
-                this.RaisePropertyChanged(nameof(TimeRunning));
-                this.RaisePropertyChanged(nameof(ProjectedTime));
-                this.RaisePropertyChanged(nameof(ProjectedRemaining));
-                this.RaisePropertyChanged(nameof(CurrentSimulation));
-
                 Running = false;
                 SimTimer.Reset();
-                CanSave = true;
+                CanSave = logged;
+                ProgressChanged();
             }
         }
 
-        
+        /// <summary>Shows how far the simulation is.</summary>
+        void ProgressChanged()
+        {
+            foreach (string name in new[] { nameof(Progress), nameof(Balance), nameof(Status), nameof(TimeRunningText), nameof(ProjectedText), nameof(RemainingText), nameof(ServerSeed), nameof(ServerSeedHash), nameof(ClientSeed) })
+                this.RaisePropertyChanged(name);
+        }
 
         void UpdateStats()
         {
@@ -286,12 +331,7 @@ namespace Gambler.Bot.ViewModels.Common
                     ProjectedTime = TimeSpan.FromMilliseconds((double)totaltime);
                     ProjectedRemaining = TimeSpan.FromMilliseconds((double)totaltime - ElapsedMilliseconds);
 
-                    this.RaisePropertyChanged(nameof(Balance));
-                    this.RaisePropertyChanged(nameof(Progress));
-                    this.RaisePropertyChanged(nameof(TimeRunning));
-                    this.RaisePropertyChanged(nameof(ProjectedTime));
-                    this.RaisePropertyChanged(nameof(ProjectedRemaining));
-                    this.RaisePropertyChanged(nameof(CurrentSimulation));
+                    ProgressChanged();
                     Stats.StatsUpdated(CurrentSimulation.Stats);
                 }
             }
@@ -304,13 +344,34 @@ namespace Gambler.Bot.ViewModels.Common
         }
 
         public ICommand SaveCommand { get; }
-        public void Save()
+        public Interaction<FilePickerSaveOptions, string?> SaveFileInteraction { get; } = new();
+
+        async Task SaveBets()
         {
-           /* SaveFileDialog dg = new SaveFileDialog();
-            if (dg.ShowDialog() ?? false)
+            var simulated = CurrentSimulation;
+            string? path = await SaveFileInteraction.Handle(new FilePickerSaveOptions
             {
-                CurrentSimulation.MoveLog(dg.FileName);
-            }*/
+                DefaultExtension = ".csv",
+                ShowOverwritePrompt = true,
+                FileTypeChoices = new List<FilePickerFileType> { new FilePickerFileType(Loc.Text("Common.RollVerify.Csv")) { Patterns = new List<string> { "*.csv" } } },
+                Title = Loc.Text("Common.Simulation.SaveBets"),
+                SuggestedFileName = $"Simulation-{Bot?.SiteName}-{DateTime.Now:yyMMdd-HHmm}.csv"
+            });
+            if (path == null)
+                return;
+            try
+            {
+                // a copy, so the bets can be saved again
+                using Stream from = simulated.GetStream();
+                using Stream to = File.Create(path);
+                await from.CopyToAsync(to);
+                Error = "";
+            }
+            catch (Exception e)
+            {
+                _logger?.LogError(e, "Could not save the simulated bets");
+                Error = Loc.Text("Common.Simulation.SaveFailed", e.Message);
+            }
         }
 
         public void Save(string path)
