@@ -93,13 +93,9 @@
                         </MenuItem.ItemTemplate>
                     </MenuItem>
                     <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.ResetToDefault}" Command="{Binding ResetCommand}"/>
-                    <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.SourceCode}">
-                        <MenuItem Header="Gambler.Bot" Command="{Binding OpenLink}" CommandParameter="https://github.com/Seuntjie900/Gambler.Bot"/>
-                        <MenuItem Header="Gambler.Bot.Strategies" Command="{Binding OpenLink}" CommandParameter="https://github.com/Seuntjie900/Gambler.Bot.Strategies"/>
-                        <MenuItem Header="Gambler.Bot.Core"  Command="{Binding OpenLink}" CommandParameter="https://github.com/Seuntjie900/Gambler.Bot.Core"/>
-                    </MenuItem>
+                    <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.SourceCode}" Command="{Binding OpenLink}" CommandParameter="https://github.com/Seuntjie900/Gambler.Bot"/>
                     <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.Tutorials}">
-                        <MenuItem Header="YouTube"  Command="{Binding OpenLink}" CommandParameter="https://youtube.com/@GamblerdotBot"/>
+                        <MenuItem Header="YouTube"  Command="{Binding OpenLink}" CommandParameter="https://www.youtube.com/@seuntjie900" IsEnabled="False"/>
                         <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.WrittenTutorials}"  Command="{Binding OpenLink}" CommandParameter="https://gambler.bot/tutorials"/>
                     </MenuItem>
                     <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.FAQ}" Command="{Binding OpenLink}" CommandParameter="https://gambler.bot/FAQ"/>
