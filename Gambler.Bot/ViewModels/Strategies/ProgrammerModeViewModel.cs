@@ -134,6 +134,7 @@ namespace Gambler.Bot.ViewModels.Strategies
             OpenCommand = ReactiveCommand.Create(Open);
             SaveCommand = ReactiveCommand.Create(Save);
             SaveAsCommand = ReactiveCommand.Create(SaveAs);
+            LibraryCommand = ReactiveCommand.CreateFromTask(() => OpenLibrary?.Invoke() ?? Task.CompletedTask);
 
             SetLanguage();
             CreateWatcher();
@@ -238,6 +239,11 @@ namespace Gambler.Bot.ViewModels.Strategies
         {
             return false;
         }
+
+        /// <summary>Opens the script library on the scripts in this language.</summary>
+        public Func<Task>? OpenLibrary { get; set; }
+
+        public ICommand LibraryCommand { get; }
 
         public ICommand NewCommand { get; set; }
         async Task New()

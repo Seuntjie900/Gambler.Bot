@@ -34,6 +34,45 @@
         <Setter Property="Padding" Value="6,2,8,2"/>
     </Style>
 
+    <!-- A list of cards to choose from: the card shows what is chosen, not the row behind it -->
+    <Style Selector="ListBox.cards">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+    </Style>
+    <Style Selector="ListBox.cards.busy">
+        <Setter Property="Opacity" Value="0.4"/>
+    </Style>
+    <Style Selector="ListBox.cards > ListBoxItem">
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Margin" Value="0,0,0,8"/>
+    </Style>
+    <Style Selector="ListBox.cards > ListBoxItem /template/ ContentPresenter, ListBox.cards > ListBoxItem:selected /template/ ContentPresenter, ListBox.cards > ListBoxItem:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="ListBox.cards > ListBoxItem Border.card">
+        <Setter Property="Padding" Value="12,10"/>
+    </Style>
+    <Style Selector="ListBox.cards > ListBoxItem:pointerover Border.card">
+        <Setter Property="BorderBrush" Value="{actipro:ThemeResource ControlBackgroundBrushSolidAccent}"/>
+    </Style>
+    <Style Selector="ListBox.cards > ListBoxItem:selected Border.card">
+        <Setter Property="Background" Value="{actipro:ThemeResource Container3BackgroundBrush}"/>
+        <Setter Property="BorderBrush" Value="{actipro:ThemeResource ControlBackgroundBrushSolidAccent}"/>
+    </Style>
+    <!-- chips stay visible on the darker card -->
+    <Style Selector="ListBox.cards > ListBoxItem:selected Border.chip">
+        <Setter Property="Background" Value="{actipro:ThemeResource Container4BackgroundBrush}"/>
+    </Style>
+    <!-- a chip without an icon -->
+    <Style Selector="Border.chip.text">
+        <Setter Property="Padding" Value="8,2"/>
+    </Style>
+    <Style Selector="Border.chip.text > TextBlock">
+        <Setter Property="FontSize" Value="12"/>
+    </Style>
+
     <!-- Labels with a value beside them -->
     <Style Selector="Grid.stats">
         <Setter Property="ColumnSpacing" Value="8"/>

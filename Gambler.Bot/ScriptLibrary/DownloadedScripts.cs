@@ -30,6 +30,7 @@ namespace Gambler.Bot.ScriptLibrary
         {
             ("Lua", "ProgrammerLUA", "lua"),
             ("JavaScript", "ProgrammerJS", "js"),
+            ("C#", "ProgrammerCS", "cs"),
             ("CSharp", "ProgrammerCS", "cs"),
             ("Python", "ProgrammerPython", "py"),
         };
@@ -49,6 +50,9 @@ namespace Gambler.Bot.ScriptLibrary
         /// <summary>The strategy that runs scripts in this language, or null if this version of the bot has none.</summary>
         public static string? StrategyFor(string? language) => Languages.FirstOrDefault(l => string.Equals(l.Language, language, StringComparison.OrdinalIgnoreCase)).Strategy;
 
+        /// <summary>The extension of files in this language, without the dot, or null if this version of the bot cannot run them.</summary>
+        public static string? ExtensionFor(string? language) => Languages.FirstOrDefault(l => string.Equals(l.Language, language, StringComparison.OrdinalIgnoreCase)).Extension;
+
         /// <summary>
         /// Saves the script in a new file, exactly as the library has it, and gives its path. Never replaces a file; if
         /// this version was saved before and not changed since, that file is used again.
@@ -56,7 +60,7 @@ namespace Gambler.Bot.ScriptLibrary
         public string Save(LibraryScript script)
         {
             ArgumentNullException.ThrowIfNull(script);
-            string extension = Languages.FirstOrDefault(l => string.Equals(l.Language, script.Language, StringComparison.OrdinalIgnoreCase)).Extension
+            string extension = ExtensionFor(script.Language)
                 ?? throw new NotSupportedException($"This version of the bot cannot run scripts in {script.Language}.");
             byte[] content = new UTF8Encoding(false).GetBytes(script.Body);
             string hash = Hash(content);

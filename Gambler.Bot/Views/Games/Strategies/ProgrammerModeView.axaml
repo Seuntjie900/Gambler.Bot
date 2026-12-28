@@ -33,6 +33,8 @@
                             AutomationProperties.Name="{DynamicResource Localization.Strategy.Programmer.Help}"/>
                     <Button Classes="theme-subtle" img:Attached.Icon="mdi-file-plus-outline" Command="{Binding NewCommand}" ToolTip.Tip="{DynamicResource Localization.Strategy.Programmer.New}"/>
                     <Button Classes="theme-subtle" img:Attached.Icon="mdi-folder-open-outline" Command="{Binding OpenCommand}" ToolTip.Tip="{DynamicResource Localization.Strategy.Labouchere.Open}"/>
+                    <Button Classes="theme-subtle" img:Attached.Icon="mdi-bookshelf" Command="{Binding LibraryCommand}" ToolTip.Tip="{DynamicResource Localization.Common.ScriptLibrary.Title}"
+                            AutomationProperties.Name="{DynamicResource Localization.Common.ScriptLibrary.Title}"/>
                     <Button Classes="theme-subtle" img:Attached.Icon="mdi-content-save-outline" Command="{Binding SaveCommand}" ToolTip.Tip="{DynamicResource Localization.Strategy.Programmer.SaveTip}"/>
                     <Button Classes="theme-subtle" img:Attached.Icon="mdi-content-save-edit-outline" Command="{Binding SaveAsCommand}" ToolTip.Tip="{DynamicResource Localization.Strategy.Programmer.SaveAs}"/>
                 </StackPanel>

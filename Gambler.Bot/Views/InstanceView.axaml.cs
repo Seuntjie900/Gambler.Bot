@@ -292,6 +292,8 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         interaction.SetOutput(null);
         if (libraryWindow != null)
         {
+            if (interaction.Input.StartExtension is string extension && libraryWindow.DataContext is ScriptLibraryViewModel open)
+                open.ShowLanguage(extension);
             interaction.Input.Dispose();
             libraryWindow.Activate();
             return;
@@ -310,8 +312,9 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
             libraryWindow = null;
             library.Dispose();
         };
+        // below the priority of drawing, so the window is on the screen before the list is loaded
+        libraryWindow.Opened += (_, _) => Dispatcher.UIThread.Post(() => _ = library.Load(), DispatcherPriority.Background);
         libraryWindow.Show();
-        _ = library.Load();
     }
 
     private void DoShowStreakTable(IInteractionContext<StreakTableViewModel, Unit?> interaction)

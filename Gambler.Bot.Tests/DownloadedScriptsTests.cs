@@ -19,6 +19,7 @@ public sealed class DownloadedScriptsTests : IDisposable
     [Theory]
     [InlineData("Lua", ".lua")]
     [InlineData("JavaScript", ".js")]
+    [InlineData("C#", ".cs")]
     [InlineData("CSharp", ".cs")]
     [InlineData("Python", ".py")]
     public void Save_KeepsEveryByte_InEveryLanguage(string language, string extension)
@@ -33,7 +34,7 @@ public sealed class DownloadedScriptsTests : IDisposable
     public void EveryLanguage_HasAStrategyThatExists()
     {
         var names = typeof(BaseStrategy).Assembly.GetTypes().Where(t => typeof(IProgrammerMode).IsAssignableFrom(t) && !t.IsAbstract).Select(t => t.Name).ToList();
-        foreach (string language in new[] { "Lua", "JavaScript", "CSharp", "Python" })
+        foreach (string language in new[] { "Lua", "JavaScript", "C#", "CSharp", "Python" })
             Assert.Contains(DownloadedScripts.StrategyFor(language), names);
         Assert.Null(DownloadedScripts.StrategyFor("Cobol"));
         Assert.Throws<NotSupportedException>(() => Open().Save(Script(language: "Cobol")));

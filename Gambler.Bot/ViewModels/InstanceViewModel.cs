@@ -108,7 +108,7 @@ namespace Gambler.Bot.ViewModels
             ChangeSiteCommand = ReactiveCommand.Create(ChangeSite);
             SimulateCommand = ReactiveCommand.Create(Simulate);
             StreakTableCommand = ReactiveCommand.Create(StreakTable);
-            ScriptLibraryCommand = ReactiveCommand.CreateFromTask(ScriptLibrary);
+            ScriptLibraryCommand = ReactiveCommand.CreateFromTask(() => ScriptLibrary());
             HistoricChartsCommand = ReactiveCommand.CreateFromTask(HistoricCharts);
 
             ExitCommand = ReactiveCommand.Create(Exit);
@@ -571,6 +571,8 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
                 : StrategyEditors.EditorFor(BotInstance.Strategy.GetType()) is Type editor ? ViewModelFactory.Current.Create(editor) as IStrategy : null;
             if (tmpStrat is ChainReactionViewModel chainReaction)
                 chainReaction.IsBetting = () => botIns.Running;
+            if (tmpStrat is ProgrammerModeViewModel programmer)
+                programmer.OpenLibrary = () => ScriptLibrary(programmer.FileExtension);
             if (tmpStrat != null)
             {
                 tmpStrat.SetStrategy(BotInstance.Strategy);
@@ -1063,9 +1065,11 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             await ShowStreakTable.Handle(streakTable);
         }
 
-        async Task ScriptLibrary()
+        /// <param name="extension">Of the files of the language to list, or null for every language.</param>
+        async Task ScriptLibrary(string? extension = null)
         {
             var library = ViewModelFactory.Current.Create<ScriptLibraryViewModel>();
+            library.StartExtension = extension;
             library.OpenScript = OpenLibraryScript;
             await ShowScriptLibrary.Handle(library);
         }
