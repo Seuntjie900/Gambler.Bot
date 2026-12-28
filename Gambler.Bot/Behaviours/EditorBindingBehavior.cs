@@ -95,6 +95,9 @@ namespace Gambler.Bot.Behaviours
             // typing comes back here with the text the editor already has: replacing it would spoil undo
             if (_textEditor != null && _textEditor.Document != null && text != null && _textEditor.Document.Text != text)
             {
+                // the text just typed comes back here: putting it in again would replace the whole document
+                if (_textEditor.Document.Text == text)
+                    return;
                 var caretOffset = _textEditor.CaretOffset;
                 _textEditor.Document.Text = text;
                 _textEditor.CaretOffset = Math.Min(caretOffset, text.Length);

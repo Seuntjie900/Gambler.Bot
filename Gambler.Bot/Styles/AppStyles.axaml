@@ -143,7 +143,7 @@
     </Style>
 
     <!-- The buttons that run the bot -->
-    <Style Selector="UniformGrid.actions > Button">
+    <Style Selector="UniformGrid.actions > :is(Button)">
         <Setter Property="Margin" Value="2"/>
         <Setter Property="MinHeight" Value="30"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>

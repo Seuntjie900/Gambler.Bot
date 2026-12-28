@@ -24,6 +24,8 @@ namespace Gambler.Bot.ViewModels.AppSettings
 
         public EmailSettingsViewModel Emails { get; set; }
 
+        public NotificationServicesViewModel Services { get; set; }
+
         private PersonalSettings _settings;
         public PersonalSettings Settings { get => _settings; }
         public bool Cancelled { get; set; } = false;
@@ -43,6 +45,7 @@ namespace Gambler.Bot.ViewModels.AppSettings
             General.Settings = _settings;
             Storage.Load(_settings, storagePassword);
             Emails.Settings = _settings;
+            Services.Load(_settings);
             Triggers.SetTriggers(_settings?.Notifications);
             Errors.Clear();
             foreach (var error in _settings?.ErrorSettings)
@@ -60,15 +63,17 @@ namespace Gambler.Bot.ViewModels.AppSettings
             Triggers = ViewModelFactory.Current.Create<TriggersViewModel>();
             Triggers.Notifications = true;
             Emails = ViewModelFactory.Current.Create<EmailSettingsViewModel>();
+            Services = ViewModelFactory.Current.Create<NotificationServicesViewModel>();
         }
 
         public async Task Save()
         {
-            Error = Storage.Verify();
+            Error = Storage.Verify() ?? Services.Verify();
             if (Error != null)
                 return;
             Storage.ApplyChanges();
             Emails.Save();
+            Services.Save();
             UISettings.Settings = General.UiSettings;
             SettingsSaved?.Invoke(this, new EventArgs());
             await CloseWindow.Handle(null);

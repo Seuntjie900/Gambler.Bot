@@ -22,7 +22,7 @@ namespace Gambler.Bot.Engine
     /// <item><see cref="RunNotificationTriggersAsync"/>, then <see cref="RunBetTriggersAsync"/></item>
     /// <item><see cref="CheckPostStatsConditions"/>: reset/stop conditions on the updated stats</item>
     /// <item><see cref="RunAutomaticActionsAsync"/>: automatic withdraw, bank, tip and seed reset</item>
-    /// <item><see cref="CheckFinalStop"/>: stop on win, site busy</item>
+    /// <item><see cref="CheckFinalStop"/>: stop on win, stop on loss, site busy</item>
     /// <item><see cref="ChooseNextBet"/>: a reset bet or the strategy's next bet</item>
     /// <item><see cref="ApplyHighLowSwitch"/>, then <see cref="ApplyBetLimits"/></item>
     /// </list>
@@ -33,6 +33,7 @@ namespace Gambler.Bot.Engine
         public const string StrategyReturnedNoBet = "Strategy failed to generate next bet.";
         public const string SiteBusy = "A site action or error is still in progress.";
         public const string StopOnWinReason = "Stop On Win enabled - Bet won";
+        public const string StopOnLossReason = "Stop On Loss enabled - Bet lost";
         public const string DefaultStopReason = "Stop condition met";
 
         /// <summary>The first bet of a session: the strategy's starting bet, with bet limits applied.</summary>
@@ -200,11 +201,13 @@ namespace Gambler.Bot.Engine
                 await ResetSeedAsync(decision, executor);
         }
 
-        /// <summary>Stops that do not come from conditions: stop on win, and the site still being busy.</summary>
+        /// <summary>Stops that do not come from conditions: stop on win or loss, and the site still being busy.</summary>
         public static void CheckFinalStop(BettingContext context, Bet bet, BetProcessingState state)
         {
             if (context.StopOnWin && bet.IsWin)
                 state.Stop(StopOnWinReason);
+            if (context.StopOnLoss && !bet.IsWin)
+                state.Stop(StopOnLossReason);
             if (context.Executor.IsBusy)
                 state.Stop(SiteBusy);
         }

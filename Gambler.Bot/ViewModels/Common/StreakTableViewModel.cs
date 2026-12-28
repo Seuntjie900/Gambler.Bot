@@ -6,6 +6,7 @@ using Gambler.Bot.Common.Games.Limbo;
 using Gambler.Bot.Common.Games.Twist;
 using Gambler.Bot.Common.Helpers;
 using Gambler.Bot.Strategies.Helpers;
+using Gambler.Bot.Strategies.Strategies;
 using Gambler.Bot.Strategies.Strategies.Abstractions;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
@@ -36,6 +37,8 @@ namespace Gambler.Bot.ViewModels.Common
             AllLossesCommand = ReactiveCommand.Create(() => SetAll(false));
             AllWinsCommand = ReactiveCommand.Create(() => SetAll(true));
             InvertCommand = ReactiveCommand.Create(Invert);
+            Calculator = new LossStreakCalculatorViewModel(logger);
+            SendToMartingaleCommand = ReactiveCommand.Create(SendToMartingale);
             ResizeRows();
         }
 
@@ -55,7 +58,7 @@ namespace Gambler.Bot.ViewModels.Common
         public GameType Game
         {
             get => game;
-            set { game = value; this.RaisePropertyChanged(); ClearResults(); }
+            set { game = value; this.RaisePropertyChanged(); ClearResults(); UseSiteEdge(); }
         }
 
         public ObservableCollection<StreakTableRow> Rows { get; } = new ObservableCollection<StreakTableRow>();
@@ -136,6 +139,48 @@ namespace Gambler.Bot.ViewModels.Common
 
         private int losses;
         public int Losses { get => losses; set { losses = value; this.RaisePropertyChanged(); } }
+
+        /// <summary>The loss streak calculator on the second tab. It shares the selected game.</summary>
+        public LossStreakCalculatorViewModel Calculator { get; }
+
+        public ICommand SendToMartingaleCommand { get; }
+
+        /// <summary>Gives the calculator the edge of the selected game, if the current site has the game.</summary>
+        void UseSiteEdge()
+        {
+            var games = Bot?.GetCurrentSite()?.SiteDetails?.GameSettings;
+            if (games != null && games.TryGetValue(Game.ToString(), out IGameConfig config) && config != null)
+                Calculator.Edge = config.Edge;
+        }
+
+        /// <summary>
+        /// Puts the calculator's values in the selected Martingale strategy. It does not switch to Martingale
+        /// itself: that would drop changes not yet saved in the editor of the strategy in use.
+        /// </summary>
+        void SendToMartingale()
+        {
+            if (!Calculator.IsValid)
+                return;
+            var args = new CanSimulateEventArgs { CanSimulate = true };
+            CanStart?.Invoke(this, args);
+            if (!args.CanSimulate || Bot?.Strategy is not Martingale martingale)
+            {
+                Calculator.ShowMessage("SendNeedsMartingale");
+                return;
+            }
+            // the other games do not take a chance as entered
+            if (Game != Bot.CurrentGame || Game is not (GameType.Dice or GameType.Twist or GameType.Limbo or GameType.Crash))
+            {
+                Calculator.ShowMessage("SendWrongGame");
+                return;
+            }
+            martingale.MinBet = Calculator.BaseBet.Value;
+            martingale.BaseChance = Calculator.Chance.Value;
+            martingale.BaseMultiplier = 1m + Calculator.IncreaseOnLoss.Value / 100m;
+            // set again so the main window shows the new values
+            Bot.Strategy = martingale;
+            Calculator.ShowMessage("Sent");
+        }
 
         public ICommand CalculateCommand { get; }
         public ICommand AllLossesCommand { get; }

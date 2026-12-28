@@ -318,6 +318,8 @@ Each of these does nothing if the site does not support it. You can check with t
 | `Invest(amount)` | Invests in the site's bankroll | `SiteDetails.caninvest` |
 | `ResetSeed()` | Changes to a new seed | `SiteDetails.canresetseed` |
 
+**In a script from the script library, `Withdraw` and `Tip` are blocked** until you tick **Allow withdrawals and tips** above the script. This is remembered for that script. It is not a sandbox: other people's scripts can still do what any program on your computer can, so read them before you run them.
+
 **These functions use real money.** Check the address or user name carefully. They start the action and your script continues straight away, so `Balance` does not change until later.
 
 ### Messages, sounds and questions
@@ -509,7 +511,7 @@ In Python the console can't reach your script's variables or the bot's functions
 | Your changes have no effect | Stop the bot and press **Start** again |
 | The bet differs from what you set | Check your minimum and maximum bet and high/low switching settings. They are applied after your script |
 | A variable keeps its value after a reset | Set it back in `Reset()` |
-| A withdrawal or tip does nothing | Check that the site supports it, using `SiteDetails` |
+| A withdrawal or tip does nothing | Check that the site supports it, using `SiteDetails`. For a script from the script library, also allow it above the script |
 
 ## Language notes
 
@@ -539,7 +541,6 @@ These are problems in the current version (5.1), with a way around them where th
 |---|---|---|
 | C# | A default script created by an older version still uses `SiteDetails.Wagered` and doesn't compile | Create a script with **New**, or use the [C# example](#c) |
 | All | `ResetBuiltIn()` exists but does nothing | Don't use it |
-| All | `Stats.Luck` is always 0 | None |
 
 ## Scripts from version 3 (legacy Lua)
 
@@ -609,7 +610,8 @@ The type of `Stats`.
 | `ProfitSinceLastReset` | decimal | Profit since the last reset |
 | `ProfitSinceSeedReset` | decimal | Profit since the seed was last reset for reaching a profit or loss. 0 while no such rule is on |
 | `PorfitSinceLimitAction` | decimal | Profit since the last limit action (the name is misspelled in the bot) |
-| `Luck` | decimal | Not calculated at the moment |
+| `Luck` | decimal | The average result of your bets as a percentage of what was to be expected: 100 is as expected, more is lucky |
+| `HasLuck` | bool | Whether `Luck` means anything yet: true once a bet with a known chance has been counted |
 
 **Streaks**
 
@@ -620,8 +622,8 @@ The type of `Stats`.
 | `CurrentProfit` | decimal | Profit of the current streak |
 | `StreakProfitSinceLastReset` | decimal | Profit of the current winning streak |
 | `StreakLossSinceLastReset` | decimal | Loss of the current losing streak, as a negative number |
-| `BestStreak`, `BestStreak2`, `BestStreak3` | long | The three longest winning streaks that have ended |
-| `WorstStreak`, `WorstStreak2`, `WorstStreak3` | long | The three longest losing streaks that have ended |
+| `BestStreak`, `BestStreak2`, `BestStreak3` | long | The three longest winning streaks, including the current one |
+| `WorstStreak`, `WorstStreak2`, `WorstStreak3` | long | The three longest losing streaks, including the current one |
 | `AvgWin`, `AvgLoss`, `AvgStreak` | decimal | Average length of winning streaks, losing streaks and all streaks |
 | `NumWinStreaks`, `NumLossStreaks`, `NumStreaks` | long | Number of streaks that have ended |
 | `laststreakwin`, `laststreaklose`, `winsAtLastReset` | long | Used by the bot's own reset settings |

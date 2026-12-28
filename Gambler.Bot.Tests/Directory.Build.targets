@@ -1,0 +1,15 @@
+<Project>
+  <!--
+    More app source files under test, next to the ones linked in Gambler.Bot.Tests.csproj.
+    Importing a Directory.Build.targets here stops the search for one further up; there is none.
+  -->
+  <ItemGroup>
+    <Compile Include="..\Gambler.Bot\Interfaces\INotificationProvider.cs" Link="Linked\INotificationProvider.cs" />
+    <Compile Include="..\Gambler.Bot\Notifications\HttpNotificationProviders.cs" Link="Linked\HttpNotificationProviders.cs" />
+    <Compile Include="..\Gambler.Bot\Notifications\NotificationDispatcher.cs" Link="Linked\NotificationDispatcher.cs" />
+    <Compile Include="..\Gambler.Bot\Notifications\NotificationServices.cs" Link="Linked\NotificationServices.cs" />
+    <Compile Include="..\Gambler.Bot\Notifications\SecretProtector.cs" Link="Linked\SecretProtector.cs" />
+    <Compile Include="..\Gambler.Bot\ScriptLibrary\DownloadedScripts.cs" Link="Linked\DownloadedScripts.cs" />
+    <Compile Include="..\Gambler.Bot\ScriptLibrary\ScriptLibraryClient.cs" Link="Linked\ScriptLibraryClient.cs" />
+  </ItemGroup>
+</Project>

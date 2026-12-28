@@ -15,7 +15,7 @@ namespace Gambler.Bot.Classes
         };
         public static readonly IReadOnlyList<TriggerAction> NotificationActions = new[]
         {
-            TriggerAction.Popup, TriggerAction.Email, TriggerAction.Alarm, TriggerAction.Chime,
+            TriggerAction.Popup, TriggerAction.Email, TriggerAction.Alarm, TriggerAction.Chime, TriggerAction.Notify,
         };
 
         public static bool HasAmount(TriggerAction action) =>

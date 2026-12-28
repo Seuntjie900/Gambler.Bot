@@ -37,6 +37,7 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
             {
                 ViewModel!.ShowSimulation.RegisterHandler(DoShowSimulation);
                 ViewModel!.ShowStreakTable.RegisterHandler(DoShowStreakTable);
+                ViewModel!.ShowScriptLibrary.RegisterHandler(DoShowScriptLibrary);
                 ViewModel!.ShowHistoricCharts.RegisterHandler(DoShowHistoricCharts);
                 ViewModel!.ShowRollVerifier.RegisterHandler(ShowRollVerifier);
                 ViewModel!.ShowSettings.RegisterHandler(ShowSettings);
@@ -282,6 +283,35 @@ public partial class InstanceView : ReactiveUserControl<InstanceViewModel>
         window.Title = $"{Loc.Text("InstanceView.Menu.HistoricCharts")} - {ViewModel?.BotInstance?.SiteName}";
         window.Show();
         interaction.SetOutput(null);
+    }
+
+    private Window? libraryWindow;
+
+    private void DoShowScriptLibrary(IInteractionContext<ScriptLibraryViewModel, Unit?> interaction)
+    {
+        interaction.SetOutput(null);
+        if (libraryWindow != null)
+        {
+            interaction.Input.Dispose();
+            libraryWindow.Activate();
+            return;
+        }
+        ScriptLibraryViewModel library = interaction.Input;
+        libraryWindow = new Window
+        {
+            Content = new ScriptLibraryView { DataContext = library },
+            DataContext = library,
+            Width = 1100,
+            Height = 700,
+        };
+        libraryWindow.Bind(Window.TitleProperty, this.GetResourceObservable("Localization.Common.ScriptLibrary.Title"));
+        libraryWindow.Closed += (_, _) =>
+        {
+            libraryWindow = null;
+            library.Dispose();
+        };
+        libraryWindow.Show();
+        _ = library.Load();
     }
 
     private void DoShowStreakTable(IInteractionContext<StreakTableViewModel, Unit?> interaction)

@@ -1,9 +1,12 @@
 using System;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.Xaml.Interactivity;
 using ReactiveUI.Avalonia;
 using AvaloniaEdit;
 using AvaloniaEdit.TextMate;
+using Gambler.Bot.Behaviours;
 using Gambler.Bot.Classes;
 using Gambler.Bot.ViewModels.Common;
 using Gambler.Bot.ViewModels.Strategies;
@@ -31,6 +34,17 @@ namespace Gambler.Bot.Views.Games.Strategies
             });
 
         }
+
+        ScriptHelpBehavior ScriptHelp => Interaction.GetBehaviors(Editor).OfType<ScriptHelpBehavior>().First();
+
+        void Comment_Click(object? sender, RoutedEventArgs e) => ScriptHelp.ToggleComment();
+
+        void Help_Click(object? sender, RoutedEventArgs e) => ScriptHelp.ShowHelp();
+
+        void Problem_Click(object? sender, RoutedEventArgs e) => ScriptHelp.GoToProblem();
+
+        // the search panel is the editor's own, also opened with Ctrl+F
+        void Find_Click(object? sender, RoutedEventArgs e) => Editor.SearchPanel?.Open();
 
         async Task SaveFile(IInteractionContext<FilePickerSaveOptions, string?> interaction)
         {

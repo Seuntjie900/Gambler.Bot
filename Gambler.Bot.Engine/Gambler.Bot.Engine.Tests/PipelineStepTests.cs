@@ -261,6 +261,35 @@ public class ConditionStepTests
     }
 
     [Fact]
+    public void FinalStop_StopOnLoss_OnlyOnALoss()
+    {
+        var context = Context(new FakeExecutor(), new StubStrategy());
+        context.StopOnLoss = true;
+
+        var afterWin = new BetProcessingState();
+        BettingPipeline.CheckFinalStop(context, DiceBet(true), afterWin);
+        var afterLoss = new BetProcessingState();
+        BettingPipeline.CheckFinalStop(context, DiceBet(false), afterLoss);
+
+        Assert.Null(afterWin.StopReason);
+        Assert.Equal(BettingPipeline.StopOnLossReason, afterLoss.StopReason);
+    }
+
+    [Theory]
+    [DecimalData(true)]
+    [DecimalData(false)]
+    public void FinalStop_BothArmed_StopsOnEitherResult(bool win)
+    {
+        var context = Context(new FakeExecutor(), new StubStrategy());
+        context.StopOnWin = context.StopOnLoss = true;
+
+        var state = new BetProcessingState();
+        BettingPipeline.CheckFinalStop(context, DiceBet(win), state);
+
+        Assert.Equal(win ? BettingPipeline.StopOnWinReason : BettingPipeline.StopOnLossReason, state.StopReason);
+    }
+
+    [Fact]
     public void FinalStop_SiteBusy()
     {
         var context = Context(new FakeExecutor { IsBusy = true }, new StubStrategy());

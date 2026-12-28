@@ -191,6 +191,14 @@ namespace Gambler.Bot.Classes
         }
 
         public string EmailProviderType { get; set; }
+
+        /// <summary>The services outside the bot that notifications go to. Their secrets are encrypted.</summary>
+        public List<Notifications.NotificationServiceSettings> NotificationServices { get; set; } = new();
+        public bool NotifyOnStop { get; set; } = true;
+        public bool NotifyOnError { get; set; } = true;
+        public bool NotifyOnLoginLost { get; set; } = true;
+        /// <summary>The least number of seconds between two notifications, or emails, about the same thing.</summary>
+        public int NotificationInterval { get; set; } = 60;
     }
    
 }

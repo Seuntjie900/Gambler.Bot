@@ -18,46 +18,104 @@
         <!-- the ViewLocator picks the view of the game's panel -->
         <ContentControl Content="{Binding PlaceBetVM}" VerticalAlignment="Top"/>
         <TextBlock Margin="5" TextWrapping="Wrap" Text="{DynamicResource Localization.Strategy.ChainReaction.Help}"/>
+        <TextBlock Margin="5" TextWrapping="Wrap" Text="{DynamicResource Localization.Strategy.ChainReaction.Help.More}"/>
+        <Grid ColumnDefinitions="*,Auto" Margin="2">
+            <ComboBox Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Samples}" SelectedItem="{Binding SelectedSample}"
+                      PlaceholderText="{DynamicResource Localization.Strategy.ChainReaction.Sample.Choose}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="models:ReactionSample">
+                        <TextBlock Text="{Binding Converter={StaticResource EnumToText}, ConverterParameter=Localization.Strategy.ChainReaction.Sample}"/>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Grid.Column="1" Margin="1" Content="{DynamicResource Localization.Strategy.ChainReaction.Sample.Load}" Command="{Binding LoadSampleCommand}"
+                    ToolTip.Tip="{DynamicResource Localization.Strategy.ChainReaction.Sample.Tip}"
+                    IsEnabled="{Binding SelectedSample, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+        </Grid>
         <ItemsControl ItemsSource="{Binding Rules}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ReactionRuleViewModel">
                     <Border Classes="card" Margin="2" Padding="6">
-                        <Grid Classes="form" ColumnDefinitions="Auto,*,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
-                            <CheckBox Grid.RowSpan="3" VerticalAlignment="Center" IsChecked="{Binding Enabled}"
+                        <Grid Classes="form" ColumnDefinitions="Auto,*,Auto">
+                            <CheckBox VerticalAlignment="Center" IsChecked="{Binding Enabled}"
                                       ToolTip.Tip="{DynamicResource Localization.Common.Triggers.Enabled}"/>
 
-                            <ComboBox Grid.Column="1" Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Subjects}" SelectedItem="{Binding Subject}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="models:ReactionSubject">
-                                        <TextBlock Text="{Binding Converter={StaticResource EnumToText}, ConverterParameter=Localization.Strategy.ChainReaction.Subject}"/>
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <ComboBox Grid.Column="2" Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Conditions}" SelectedItem="{Binding Condition}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="models:ReactionCondition">
-                                        <TextBlock Text="{Binding Converter={StaticResource EnumToText}, ConverterParameter=Localization.Strategy.ChainReaction.Condition}"/>
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <NumericUpDown Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="1" HorizontalAlignment="Stretch"
-                                           Value="{Binding Threshold}" FormatString="{Binding ThresholdFormat}"/>
+                            <StackPanel Grid.Column="1">
+                                <ComboBox Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Matches}" SelectedItem="{Binding Match}" IsVisible="{Binding HasSeveralConditions}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="models:ReactionMatch">
+                                            <TextBlock Text="{Binding Converter={StaticResource EnumToText}, ConverterParameter=Localization.Strategy.ChainReaction.Match}"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
 
-                            <ComboBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="models:ReactionAction">
-                                        <TextBlock Text="{Binding Converter={StaticResource EnumToText}, ConverterParameter=Localization.Strategy.ChainReaction.Action}"/>
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <NumericUpDown Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Margin="1" HorizontalAlignment="Stretch" Minimum="0"
-                                           Value="{Binding Value}" FormatString="0.########" IsVisible="{Binding ShowValue}"/>
+                                <ItemsControl ItemsSource="{Binding Conditions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ReactionCheckViewModel">
+                                            <Grid ColumnDefinitions="*,*,Auto" RowDefinitions="Auto,Auto,Auto">
+                                                <ComboBox Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Subjects}" SelectedItem="{Binding Subject}">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="models:ReactionSubject">
+                                                            <TextBlock Text="{Binding Converter={StaticResource EnumToText}, ConverterParameter=Localization.Strategy.ChainReaction.Subject}"/>
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                                <ComboBox Grid.Column="1" Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Comparisons}" SelectedItem="{Binding Comparison}">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="models:ReactionCondition">
+                                                            <TextBlock Text="{Binding Converter={StaticResource EnumToText}, ConverterParameter=Localization.Strategy.ChainReaction.Condition}"/>
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                                <TextBox Grid.Row="1" Grid.ColumnSpan="2" Margin="1" Text="{Binding Variable}" IsVisible="{Binding ShowVariable}"
+                                                         PlaceholderText="{DynamicResource Localization.Strategy.ChainReaction.VariableName}"/>
+                                                <NumericUpDown Grid.Row="2" Grid.ColumnSpan="2" Margin="1" HorizontalAlignment="Stretch"
+                                                               Value="{Binding Threshold}" FormatString="{Binding ThresholdFormat}"/>
+                                                <Button Grid.Column="2" Grid.RowSpan="3" VerticalAlignment="Center" i:Attached.Icon="mdi-close" Command="{Binding RemoveCommand}"
+                                                        ToolTip.Tip="{DynamicResource Localization.Strategy.ChainReaction.RemoveCondition}"
+                                                        IsVisible="{Binding $parent[ItemsControl].((vm:ReactionRuleViewModel)DataContext).HasSeveralConditions}"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Margin="1" Content="{DynamicResource Localization.Strategy.ChainReaction.AddCondition}" Command="{Binding AddConditionCommand}"/>
 
-                            <Button Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Margin="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Classes="accent"
-                                    Content="{DynamicResource Localization.Strategy.ChainReaction.ApplyRule}" ToolTip.Tip="{DynamicResource Localization.Strategy.ChainReaction.ApplyRule.Tip}"
-                                    Command="{Binding ApplyCommand}" IsVisible="{Binding IsPending}"/>
+                                <Separator Margin="1,4"/>
 
-                            <StackPanel Grid.Column="3" Grid.RowSpan="3" VerticalAlignment="Center" Spacing="2">
+                                <ItemsControl ItemsSource="{Binding Actions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ReactionStepViewModel">
+                                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+                                                <ComboBox Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="models:ReactionAction">
+                                                            <TextBlock Text="{Binding Converter={StaticResource EnumToText}, ConverterParameter=Localization.Strategy.ChainReaction.Action}"/>
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                                <TextBox Grid.Row="1" Margin="1" Text="{Binding Variable}" IsVisible="{Binding ShowVariable}"
+                                                         PlaceholderText="{DynamicResource Localization.Strategy.ChainReaction.VariableName}"/>
+                                                <NumericUpDown Grid.Row="2" Margin="1" HorizontalAlignment="Stretch" Minimum="{Binding Minimum}"
+                                                               Value="{Binding Value}" FormatString="0.########" IsVisible="{Binding ShowValue}"/>
+                                                <Button Grid.Column="1" Grid.RowSpan="3" VerticalAlignment="Center" i:Attached.Icon="mdi-close" Command="{Binding RemoveCommand}"
+                                                        ToolTip.Tip="{DynamicResource Localization.Strategy.ChainReaction.RemoveAction}"
+                                                        IsVisible="{Binding $parent[ItemsControl].((vm:ReactionRuleViewModel)DataContext).HasSeveralActions}"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Margin="1" Content="{DynamicResource Localization.Strategy.ChainReaction.AddAction}" Command="{Binding AddActionCommand}"/>
+
+                                <CheckBox Margin="1" IsChecked="{Binding SkipRest}">
+                                    <TextBlock TextWrapping="Wrap" Text="{DynamicResource Localization.Strategy.ChainReaction.SkipRest}"/>
+                                </CheckBox>
+
+                                <Button Margin="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Classes="accent"
+                                        Content="{DynamicResource Localization.Strategy.ChainReaction.ApplyRule}" ToolTip.Tip="{DynamicResource Localization.Strategy.ChainReaction.ApplyRule.Tip}"
+                                        Command="{Binding ApplyCommand}" IsVisible="{Binding IsPending}"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
                                 <Button i:Attached.Icon="mdi-arrow-up-bold" Command="{Binding MoveUpCommand}" ToolTip.Tip="{DynamicResource Localization.Common.MoveUp}"/>
                                 <Button i:Attached.Icon="mdi-delete" Command="{Binding RemoveCommand}" ToolTip.Tip="{DynamicResource Localization.Common.Triggers.Remove}"/>
                                 <Button i:Attached.Icon="mdi-arrow-down-bold" Command="{Binding MoveDownCommand}" ToolTip.Tip="{DynamicResource Localization.Common.MoveDown}"/>
@@ -73,6 +131,8 @@
                 <TextBlock Text="{DynamicResource Localization.Strategy.ChainReaction.AddRule}"/>
             </StackPanel>
         </Button>
+        <Button HorizontalAlignment="Center" Margin="5" Command="{Binding ExportCommand}" Content="{DynamicResource Localization.Strategy.ChainReaction.Export}"
+                ToolTip.Tip="{DynamicResource Localization.Strategy.ChainReaction.Export.Tip}"/>
     </StackPanel>
     </ScrollViewer>
 </UserControl>

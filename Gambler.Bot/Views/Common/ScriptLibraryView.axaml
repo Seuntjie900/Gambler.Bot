@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Gambler.Bot.ViewModels.Common"
+             xmlns:lib="using:Gambler.Bot.ScriptLibrary"
+             xmlns:avaloniaedit="using:AvaloniaEdit"
+             xmlns:i="using:Avalonia.Xaml.Interactivity"
+             xmlns:behaviours="using:Gambler.Bot.Behaviours"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
+             x:Class="Gambler.Bot.Views.Common.ScriptLibraryView"
+             x:DataType="vm:ScriptLibraryViewModel">
+    <Grid RowDefinitions="auto,auto,*,auto" Margin="8" RowSpacing="6">
+        <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <TextBox Width="220" Text="{Binding Search}" PlaceholderText="{DynamicResource Localization.Common.ScriptLibrary.SearchName}">
+                <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}"/>
+                </TextBox.KeyBindings>
+            </TextBox>
+            <Button Content="{DynamicResource Localization.Common.ScriptLibrary.Search}" Command="{Binding SearchCommand}"/>
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.ScriptLibrary.Language}"/>
+                <ComboBox MinWidth="110" ItemsSource="{Binding Languages}" SelectedIndex="{Binding LanguageIndex}"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.ScriptLibrary.Game}"/>
+                <ComboBox MinWidth="110" ItemsSource="{Binding Games}" SelectedIndex="{Binding GameIndex}"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.ScriptLibrary.Site}"/>
+                <ComboBox MinWidth="110" ItemsSource="{Binding Sites}" SelectedIndex="{Binding SiteIndex}"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Common.ScriptLibrary.SortBy}"/>
+                <ComboBox MinWidth="110" ItemsSource="{Binding Sorts}" SelectedIndex="{Binding SortIndex}"/>
+            </StackPanel>
+        </WrapPanel>
+
+        <TextBlock Grid.Row="1" Foreground="Red" TextWrapping="Wrap" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+        <Grid Grid.Row="2" ColumnDefinitions="2*,6,5*">
+            <Grid RowDefinitions="auto,*,auto">
+                <ProgressBar IsIndeterminate="True" Height="4" IsVisible="{Binding Busy}"/>
+                <ListBox Grid.Row="1" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="lib:LibraryListItem">
+                            <StackPanel Spacing="2">
+                                <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                <WrapPanel ItemSpacing="8">
+                                    <TextBlock Text="{Binding Author}"/>
+                                    <TextBlock Text="{Binding Language}"/>
+                                    <TextBlock Text="{Binding Game}" IsVisible="{Binding Game, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                    <TextBlock Text="{Binding Site}" IsVisible="{Binding Site, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                    <TextBlock Text="{Binding Upvotes, StringFormat={}+{0}}"/>
+                                    <TextBlock Text="{Binding Downvotes, StringFormat={}-{0}}"/>
+                                </WrapPanel>
+                                <TextBlock Opacity="0.75" Text="{Binding DescriptionPreview}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Grid.Row="1" Margin="12" TextWrapping="Wrap" IsVisible="{Binding IsEmpty}" Text="{DynamicResource Localization.Common.ScriptLibrary.Empty}"/>
+                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="0,4,0,0">
+                    <Button Content="{DynamicResource Localization.Common.ScriptLibrary.Previous}" Command="{Binding PreviousCommand}"/>
+                    <TextBlock VerticalAlignment="Center" Text="{Binding PageText}"/>
+                    <Button Content="{DynamicResource Localization.Common.ScriptLibrary.Next}" Command="{Binding NextCommand}"/>
+                </StackPanel>
+            </Grid>
+            <GridSplitter Grid.Column="1"/>
+            <Grid Grid.Column="2" Margin="6,0,0,0" RowDefinitions="auto,auto,*" RowSpacing="6"
+                  IsVisible="{Binding Script, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <StackPanel Spacing="2">
+                    <SelectableTextBlock FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Script.Name}"/>
+                    <WrapPanel ItemSpacing="8">
+                        <TextBlock Text="{Binding Script.Author}"/>
+                        <TextBlock Text="{Binding Script.Language}"/>
+                        <TextBlock Text="{Binding Script.Version.CreatedAtUtc, StringFormat={}{0:d}}"/>
+                    </WrapPanel>
+                    <ScrollViewer MaxHeight="130">
+                        <SelectableTextBlock TextWrapping="Wrap" Text="{Binding Script.Description}"/>
+                    </ScrollViewer>
+                </StackPanel>
+                <Border Grid.Row="1" BorderBrush="DarkOrange" BorderThickness="1" CornerRadius="4" Padding="8">
+                    <TextBlock TextWrapping="Wrap" Text="{DynamicResource Localization.Common.ScriptLibrary.Warning}"/>
+                </Border>
+                <avaloniaedit:TextEditor Grid.Row="2" IsReadOnly="True" ShowLineNumbers="True" FontFamily="{DynamicResource CodeFontFamily}" FontSize="13"
+                                         HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                    <i:Interaction.Behaviors>
+                        <behaviours:EditorBindingBehavior Text="{Binding Code, Mode=TwoWay}" Language="{Binding CodeLanguage}"/>
+                    </i:Interaction.Behaviors>
+                </avaloniaedit:TextEditor>
+            </Grid>
+        </Grid>
+
+        <Grid Grid.Row="3" ColumnDefinitions="*,auto">
+            <SelectableTextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Message}"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                <Button Click="Website_Click" Content="{DynamicResource Localization.Common.ScriptLibrary.Website}"
+                        IsEnabled="{Binding Script, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                <Button Command="{Binding SaveCommand}" Content="{DynamicResource Localization.Common.ScriptLibrary.Save}"/>
+                <Button Command="{Binding SaveAndOpenCommand}" Classes="accent" Content="{DynamicResource Localization.Common.ScriptLibrary.SaveAndOpen}"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -101,7 +101,6 @@ namespace Gambler.Bot.ViewModels
             StartCommand = ReactiveCommand.Create(Start);
             StopCommand = ReactiveCommand.Create(Stop);
             ResumeCommand = ReactiveCommand.Create(Resume);
-            StopOnWinCommand = ReactiveCommand.Create(StopOnWin);
             BrowserCancelCommand = ReactiveCommand.Create(() => BypassSession.Cancel());
             BrowserDoneCommand = ReactiveCommand.Create(() => BypassSession.Finish());
 
@@ -109,6 +108,7 @@ namespace Gambler.Bot.ViewModels
             ChangeSiteCommand = ReactiveCommand.Create(ChangeSite);
             SimulateCommand = ReactiveCommand.Create(Simulate);
             StreakTableCommand = ReactiveCommand.Create(StreakTable);
+            ScriptLibraryCommand = ReactiveCommand.CreateFromTask(ScriptLibrary);
             HistoricChartsCommand = ReactiveCommand.CreateFromTask(HistoricCharts);
 
             ExitCommand = ReactiveCommand.Create(Exit);
@@ -131,6 +131,7 @@ namespace Gambler.Bot.ViewModels
             ShowAbout = new Interaction<AboutViewModel, Unit?>();
             ShowSimulation = new Interaction<SimulationViewModel, SimulationViewModel?>();
             ShowStreakTable = new Interaction<StreakTableViewModel, Unit?>();
+            ShowScriptLibrary = new Interaction<ScriptLibraryViewModel, Unit?>();
             ShowHistoricCharts = new Interaction<HistoricChartsViewModel, Unit?>();
             ShowRollVerifier = new Interaction<RollVerifierViewModel, Unit?>();
             ExitInteraction = new Interaction<Unit?, Unit?>();
@@ -210,6 +211,7 @@ namespace Gambler.Bot.ViewModels
        
         private void Tmp_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
+            // StopOnWin and StopOnLoss have the same names here
             this.RaisePropertyChanged(e.PropertyName);
         }
 
@@ -1061,6 +1063,33 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             await ShowStreakTable.Handle(streakTable);
         }
 
+        async Task ScriptLibrary()
+        {
+            var library = ViewModelFactory.Current.Create<ScriptLibraryViewModel>();
+            library.OpenScript = OpenLibraryScript;
+            await ShowScriptLibrary.Handle(library);
+        }
+
+        /// <summary>Opens a script from the library in programmer mode, and offers to simulate it first.</summary>
+        async Task<bool> OpenLibraryScript(string strategy, string path)
+        {
+            if (!ShowBot || botIns.Running || botIns.RunningSimulation || (simControl?.Running ?? false))
+                return false;
+            if (SelectedStrategy != strategy)
+                SetStrategy(strategy);
+            if (SelectedStrategy != strategy || StrategyVM is not ProgrammerModeViewModel editor)
+                return false;
+            editor.OpenFile(path);
+
+            static string Text(string key)
+                => Avalonia.Application.Current?.TryGetResource("Localization.Common.ScriptLibrary." + key, null, out object? text) == true && text is string s ? s : key;
+            var answer = await MessageBox.Show(Text("Opened"), Text("Title"), MessageBoxImage.Warning,
+                new MessageBoxButton(Text("OpenSimulator"), MessageBoxResult.Yes, true), new MessageBoxButton(Text("Later"), MessageBoxResult.No));
+            if (answer == MessageBoxResult.Yes)
+                await Simulate();
+            return true;
+        }
+
         async Task HistoricCharts()
         {
             var charts = ViewModelFactory.Current.Create<HistoricChartsViewModel>(botIns);
@@ -1134,7 +1163,20 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         }
 
         void Stop() { botIns.StopStrategy(Loc.Text("Stop.Button")); }
-        void StopOnWin() { botIns.StopOnWin = true; }
+
+        /// <summary>Stop at the next win; can be taken back until then.</summary>
+        public bool StopOnWin
+        {
+            get => botIns?.StopOnWin ?? false;
+            set => botIns.StopOnWin = value;
+        }
+
+        /// <summary>Stop at the next loss; can be taken back until then.</summary>
+        public bool StopOnLoss
+        {
+            get => botIns?.StopOnLoss ?? false;
+            set => botIns.StopOnLoss = value;
+        }
 
         private async Task<BrowserConfig> Tmp_OnBypassRequired(BypassRequiredArgs e)
         {
@@ -1209,6 +1251,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
             {
                 _logger.LogError(e, "Closing bet storage failed");
             }
+            await botIns.CloseNotificationsAsync(TimeSpan.FromSeconds(3));
             ReleaseAndSaveSettings();
         }
 
@@ -1584,6 +1627,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
 
         public Interaction<SimulationViewModel, SimulationViewModel?> ShowSimulation { get; }
         public Interaction<StreakTableViewModel, Unit?> ShowStreakTable { get; }
+        public Interaction<ScriptLibraryViewModel, Unit?> ShowScriptLibrary { get; }
         public Interaction<HistoricChartsViewModel, Unit?> ShowHistoricCharts { get; }
 
 
@@ -1612,6 +1656,7 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         
         public ICommand SimulateCommand { get; }
         public ICommand StreakTableCommand { get; }
+        public ICommand ScriptLibraryCommand { get; }
         public ICommand HistoricChartsCommand { get; }
 
         public SiteStatsViewModel SiteStatsData { get; set; }// = new SiteStatsViewModel();
@@ -1631,8 +1676,6 @@ var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? fa
         }
 
         public ICommand StopCommand { get; set; }
-
-        public ICommand StopOnWinCommand { get; set; }
 
         public bool Stopped { get { return !(botIns?.Running ?? false); } }
 
