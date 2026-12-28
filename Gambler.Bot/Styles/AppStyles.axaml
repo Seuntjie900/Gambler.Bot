@@ -60,7 +60,7 @@
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
-    <!-- Settings in sections that fold away. What is off can't be edited. -->
+    <!-- Settings in sections that fold away. What is off can still be edited, to set it up before switching it on. -->
     <Style Selector="Expander.section">
         <Setter Property="Margin" Value="2"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
@@ -79,10 +79,7 @@
     <Style Selector="Expander.section Grid.body > ComboBox, Expander.section Grid.body > NumericUpDown, Expander.section Grid.body > TextBox, Grid.fields > ComboBox, Grid.fields > NumericUpDown, Grid.fields > TextBox">
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
     </Style>
-    <Style Selector="Expander.section:off Grid.body">
-        <Setter Property="IsEnabled" Value="False"/>
-    </Style>
-    <!-- inputs show for themselves that they are disabled -->
+    <!-- only the texts of what is off are dimmed: its inputs can be used -->
     <Style Selector="Expander.section:off Grid.body > TextBlock, controls|RuleRow:off TextBlock.ruleValue">
         <Setter Property="Opacity" Value="0.8"/>
     </Style>

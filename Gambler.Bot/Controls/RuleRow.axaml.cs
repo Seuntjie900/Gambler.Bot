@@ -6,8 +6,8 @@ using Avalonia.LogicalTree;
 namespace Gambler.Bot.Controls
 {
     /// <summary>
-    /// A rule that can be switched on, with its value: "[x] Stop after [100] bets". The value can only be
-    /// changed while the rule is on; it is kept while it is off.
+    /// A rule that can be switched on, with its value: "[x] Stop after [100] bets". The value can be
+    /// changed while the rule is off too, so that it is right when the rule is switched on.
     /// </summary>
     public partial class RuleRow : UserControl
     {

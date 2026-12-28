@@ -26,31 +26,31 @@
                             <CheckBox Grid.RowSpan="3" VerticalAlignment="Center" IsChecked="{Binding Enabled}"
                                       ToolTip.Tip="{DynamicResource Localization.Common.Triggers.Enabled}"/>
 
-                            <ComboBox IsEnabled="{Binding Enabled}" Grid.Column="1" Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Subjects}" SelectedItem="{Binding Subject}">
+                            <ComboBox Grid.Column="1" Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Subjects}" SelectedItem="{Binding Subject}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="models:ReactionSubject">
                                         <TextBlock Text="{Binding Converter={StaticResource EnumToText}, ConverterParameter=Localization.Strategy.ChainReaction.Subject}"/>
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
-                            <ComboBox IsEnabled="{Binding Enabled}" Grid.Column="2" Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Conditions}" SelectedItem="{Binding Condition}">
+                            <ComboBox Grid.Column="2" Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Conditions}" SelectedItem="{Binding Condition}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="models:ReactionCondition">
                                         <TextBlock Text="{Binding Converter={StaticResource EnumToText}, ConverterParameter=Localization.Strategy.ChainReaction.Condition}"/>
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
-                            <NumericUpDown IsEnabled="{Binding Enabled}" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="1" HorizontalAlignment="Stretch"
+                            <NumericUpDown Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="1" HorizontalAlignment="Stretch"
                                            Value="{Binding Threshold}" FormatString="{Binding ThresholdFormat}"/>
 
-                            <ComboBox IsEnabled="{Binding Enabled}" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}">
+                            <ComboBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="models:ReactionAction">
                                         <TextBlock Text="{Binding Converter={StaticResource EnumToText}, ConverterParameter=Localization.Strategy.ChainReaction.Action}"/>
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
-                            <NumericUpDown IsEnabled="{Binding Enabled}" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Margin="1" HorizontalAlignment="Stretch" Minimum="0"
+                            <NumericUpDown Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Margin="1" HorizontalAlignment="Stretch" Minimum="0"
                                            Value="{Binding Value}" FormatString="0.########" IsVisible="{Binding ShowValue}"/>
 
                             <Button Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Margin="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Classes="accent"

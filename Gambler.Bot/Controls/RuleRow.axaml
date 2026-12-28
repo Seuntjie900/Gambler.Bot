@@ -14,7 +14,7 @@
         </Grid.ColumnDefinitions>
         <!-- the label is part of the check box, so clicking it works too -->
         <CheckBox IsChecked="{Binding #Root.IsOn, Mode=TwoWay}" Content="{Binding #Root.Label}" VerticalAlignment="Center"/>
-        <Panel Grid.Column="1" IsEnabled="{Binding #Root.IsOn}" VerticalAlignment="Center">
+        <Panel Grid.Column="1" VerticalAlignment="Center">
             <NumericUpDown Value="{Binding #Root.Value, Mode=TwoWay}" FormatString="{Binding #Root.Format}" Minimum="0" IsVisible="{Binding #Root.Editor, Converter={x:Static ObjectConverters.IsNull}}"/>
             <ContentPresenter Content="{Binding #Root.Editor}"/>
         </Panel>

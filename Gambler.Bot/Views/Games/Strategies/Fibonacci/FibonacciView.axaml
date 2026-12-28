@@ -16,8 +16,8 @@
         <controls:SettingsSection Title="{DynamicResource Localization.Common.Reset.OnLoss}" IsExpanded="True">
             <StackPanel Spacing="4">
                 <Grid Classes="form fields" ColumnDefinitions="Auto,*,Auto">
-                    <RadioButton GroupName="rdbOnLoss" x:Name="LossIncrementOn" IsChecked="{Binding Strategy.EnableFiboLossIncrement}" Content="{DynamicResource Localization.Strategy.Fibonacci.Increment}"></RadioButton>
-                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #LossIncrementOn.IsChecked}" Value="{Binding Strategy.FiboLossIncrement}" FormatString="n0"/>
+                    <RadioButton GroupName="rdbOnLoss" IsChecked="{Binding Strategy.EnableFiboLossIncrement}" Content="{DynamicResource Localization.Strategy.Fibonacci.Increment}"></RadioButton>
+                    <NumericUpDown Grid.Column="1" Value="{Binding Strategy.FiboLossIncrement}" FormatString="n0"/>
                     <TextBlock Grid.Column="2" Text="{DynamicResource Localization.Strategy.Fibonacci.Steps}"/>
                 </Grid>
                 <RadioButton GroupName="rdbOnLoss" IsChecked="{Binding Strategy.EnableFiboLossReset}" Content="{DynamicResource Localization.Common.Reset}"></RadioButton>
@@ -28,8 +28,8 @@
         <controls:SettingsSection Title="{DynamicResource Localization.Common.Reset.OnWin}" IsExpanded="True">
             <StackPanel Spacing="4">
                 <Grid Classes="form fields" ColumnDefinitions="Auto,*,Auto">
-                    <RadioButton GroupName="rdbOnWin" x:Name="WinIncrementOn" IsChecked="{Binding Strategy.EnableFiboWinIncrement}" Content="{DynamicResource Localization.Strategy.Fibonacci.Increment}"></RadioButton>
-                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #WinIncrementOn.IsChecked}" Value="{Binding Strategy.FiboWinIncrement}" FormatString="n0"/>
+                    <RadioButton GroupName="rdbOnWin" IsChecked="{Binding Strategy.EnableFiboWinIncrement}" Content="{DynamicResource Localization.Strategy.Fibonacci.Increment}"></RadioButton>
+                    <NumericUpDown Grid.Column="1" Value="{Binding Strategy.FiboWinIncrement}" FormatString="n0"/>
                     <TextBlock Grid.Column="2" Text="{DynamicResource Localization.Strategy.Fibonacci.Steps}"/>
                 </Grid>
                 <RadioButton GroupName="rdbOnWin" IsChecked="{Binding Strategy.EnableFiboWinReset}" Content="{DynamicResource Localization.Common.Reset}"></RadioButton>
@@ -41,11 +41,11 @@
         <controls:SettingsSection Title="{DynamicResource Localization.Strategy.Fibonacci.MaxLevel}" IsExpanded="True">
             <StackPanel Spacing="4">
                 <Grid Classes="form fields" ColumnDefinitions="Auto,*">
-                    <CheckBox x:Name="LevelOn" IsChecked="{Binding Strategy.EnableFiboLevel}" Content="{DynamicResource Localization.Strategy.Fibonacci.MaxLevel}"/>
-                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #LevelOn.IsChecked}" Value="{Binding Strategy.FiboLeve}" Minimum="1" FormatString="n0"/>
+                    <CheckBox IsChecked="{Binding Strategy.EnableFiboLevel}" Content="{DynamicResource Localization.Strategy.Fibonacci.MaxLevel}"/>
+                    <NumericUpDown Grid.Column="1" Value="{Binding Strategy.FiboLeve}" Minimum="1" FormatString="n0"/>
                 </Grid>
-                <RadioButton GroupName="rdbLevel" IsEnabled="{Binding #LevelOn.IsChecked}" IsChecked="{Binding Strategy.EnableFiboLevelReset}" Content="{DynamicResource Localization.Common.Reset}"></RadioButton>
-                <RadioButton GroupName="rdbLevel" IsEnabled="{Binding #LevelOn.IsChecked}" IsChecked="{Binding Strategy.EnableFiboLevelStop}" Content="{DynamicResource Localization.Common.Stop}"></RadioButton>
+                <RadioButton GroupName="rdbLevel" IsChecked="{Binding Strategy.EnableFiboLevelReset}" Content="{DynamicResource Localization.Common.Reset}"></RadioButton>
+                <RadioButton GroupName="rdbLevel" IsChecked="{Binding Strategy.EnableFiboLevelStop}" Content="{DynamicResource Localization.Common.Stop}"></RadioButton>
 
             </StackPanel>
 
