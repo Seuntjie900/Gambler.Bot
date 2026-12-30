@@ -22,6 +22,10 @@ namespace Gambler.Bot.Classes
         /// <summary>The lines shown on the combined live chart, separated by commas.</summary>
         public string CombinedChartSeries { get => combinedChartSeries; set { combinedChartSeries = value; RaisePropertyChanged(); } }
 
+        bool streakLengthsLog;
+        /// <summary>Whether the streak length charts count on a log scale.</summary>
+        public bool StreakLengthsLog { get => streakLengthsLog; set { streakLengthsLog = value; RaisePropertyChanged(); } }
+
         int liveBets = 100;
         public int LiveBets { get => liveBets; set { liveBets = value; RaisePropertyChanged(); } }
         int consoleLines = 1000;

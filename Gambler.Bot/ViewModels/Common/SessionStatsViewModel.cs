@@ -31,7 +31,23 @@ namespace Gambler.Bot.ViewModels.Common
 
         readonly StreakLengthChart streakLengths = new();
         /// <summary>How often each length of streak happened.</summary>
-        public BetChart StreakChart => streakLengths.Chart;
+        public BetChart StreakChart => streakLengths.Chart with { YLog = StreakLengthsLog };
+
+        bool streakLengthsLog = Gambler.Bot.Classes.UISettings.Settings.StreakLengthsLog;
+        /// <summary>Counts the streak lengths on a log scale.</summary>
+        public bool StreakLengthsLog
+        {
+            get => streakLengthsLog;
+            set
+            {
+                if (streakLengthsLog == value)
+                    return;
+                streakLengthsLog = value;
+                Gambler.Bot.Classes.UISettings.Settings.StreakLengthsLog = value;
+                this.RaisePropertyChanged();
+                this.RaisePropertyChanged(nameof(StreakChart));
+            }
+        }
 
         public string name { get; set; }
 

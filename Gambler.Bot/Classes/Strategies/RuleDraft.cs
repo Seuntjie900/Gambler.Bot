@@ -59,12 +59,15 @@ namespace Gambler.Bot.Classes.Strategies
                 _inUse.Enabled = false;
         }
 
-        /// <summary>Changes the action. The value starts at 0 if the old one was in another unit, such as a percentage.</summary>
-        public void SetAction(ReactionAction action)
+        /// <summary>
+        /// Changes one of the shown rule's actions. The value starts at 0 if the old one was in another unit,
+        /// such as a percentage.
+        /// </summary>
+        public static void SetAction(ReactionStep step, ReactionAction action)
         {
-            if (!ReactionRule.SameUnit(Shown.Action, action))
-                Shown.Value = 0;
-            Shown.Action = action;
+            if (!ReactionRule.SameUnit(step.Action, action))
+                step.Value = 0;
+            step.Action = action;
         }
     }
 }

@@ -38,24 +38,24 @@
                         <StackPanel Spacing="8" Margin="4,4,4,0">
                             <StackPanel Spacing="3">
                                 <Grid Classes="form" ColumnDefinitions="Auto,80,*">
-                                    <CheckBox x:Name="ChangeLoseStreakOn" IsChecked="{Binding Strategy.EnableChangeLoseStreak}" Content="{DynamicResource Localization.Strategy.Martingale.After}"/>
-                                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #ChangeLoseStreakOn.IsChecked}" Value="{Binding Strategy.ChangeLoseStreak}" Minimum="1" FormatString="n0"/>
+                                    <CheckBox IsChecked="{Binding Strategy.EnableChangeLoseStreak}" Content="{DynamicResource Localization.Strategy.Martingale.After}"/>
+                                    <NumericUpDown Grid.Column="1" Value="{Binding Strategy.ChangeLoseStreak}" Minimum="1" FormatString="n0"/>
                                     <TextBlock Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource Localization.Strategy.Martingale.LossesInARow}"/>
                                 </Grid>
                                 <Grid Classes="form" ColumnDefinitions="Auto,*" Margin="24,0,0,0">
                                     <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.ChangeBetTo}"/>
-                                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #ChangeLoseStreakOn.IsChecked}" Value="{Binding Strategy.ChangeLoseStreakTo}" Minimum="0" FormatString="n8"/>
+                                    <NumericUpDown Grid.Column="1" Value="{Binding Strategy.ChangeLoseStreakTo}" Minimum="0" FormatString="n8"/>
                                 </Grid>
                             </StackPanel>
                             <StackPanel Spacing="3">
                                 <Grid Classes="form" ColumnDefinitions="Auto,80,*">
-                                    <CheckBox x:Name="ChangeChanceLoseOn" IsChecked="{Binding Strategy.EnableChangeChanceLose}" Content="{DynamicResource Localization.Strategy.Martingale.After}"/>
-                                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #ChangeChanceLoseOn.IsChecked}" Value="{Binding Strategy.ChangeChanceLoseStreak}" Minimum="1" FormatString="n0"/>
+                                    <CheckBox IsChecked="{Binding Strategy.EnableChangeChanceLose}" Content="{DynamicResource Localization.Strategy.Martingale.After}"/>
+                                    <NumericUpDown Grid.Column="1" Value="{Binding Strategy.ChangeChanceLoseStreak}" Minimum="1" FormatString="n0"/>
                                     <TextBlock Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource Localization.Strategy.Martingale.LossesInARow}"/>
                                 </Grid>
                                 <Grid Classes="form" ColumnDefinitions="Auto,*" Margin="24,0,0,0">
                                     <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.ChangeChanceTo}"/>
-                                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #ChangeChanceLoseOn.IsChecked}" Value="{Binding Strategy.ChangeChanceLoseTo}" Minimum="0" FormatString="0.####"/>
+                                    <NumericUpDown Grid.Column="1" Value="{Binding Strategy.ChangeChanceLoseTo}" Minimum="0" FormatString="0.####"/>
                                 </Grid>
                             </StackPanel>
                             <Grid Classes="form" ColumnDefinitions="Auto,80,*">
@@ -89,24 +89,24 @@
                         <StackPanel Spacing="8" Margin="4,4,4,0">
                             <StackPanel Spacing="3">
                                 <Grid Classes="form" ColumnDefinitions="Auto,80,*">
-                                    <CheckBox x:Name="ChangeWinStreakOn" IsChecked="{Binding Strategy.EnableChangeWinStreak}" Content="{DynamicResource Localization.Strategy.Martingale.After}"/>
-                                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #ChangeWinStreakOn.IsChecked}" Value="{Binding Strategy.ChangeWinStreak}" Minimum="1" FormatString="n0"/>
+                                    <CheckBox IsChecked="{Binding Strategy.EnableChangeWinStreak}" Content="{DynamicResource Localization.Strategy.Martingale.After}"/>
+                                    <NumericUpDown Grid.Column="1" Value="{Binding Strategy.ChangeWinStreak}" Minimum="1" FormatString="n0"/>
                                     <TextBlock Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource Localization.Strategy.Martingale.WinsInARow}"/>
                                 </Grid>
                                 <Grid Classes="form" ColumnDefinitions="Auto,*" Margin="24,0,0,0">
                                     <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.ChangeBetTo}"/>
-                                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #ChangeWinStreakOn.IsChecked}" Value="{Binding Strategy.ChangeWinStreakTo}" Minimum="0" FormatString="n8"/>
+                                    <NumericUpDown Grid.Column="1" Value="{Binding Strategy.ChangeWinStreakTo}" Minimum="0" FormatString="n8"/>
                                 </Grid>
                             </StackPanel>
                             <StackPanel Spacing="3">
                                 <Grid Classes="form" ColumnDefinitions="Auto,80,*">
-                                    <CheckBox x:Name="ChangeChanceWinOn" IsChecked="{Binding Strategy.EnableChangeChanceWin}" Content="{DynamicResource Localization.Strategy.Martingale.After}"/>
-                                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #ChangeChanceWinOn.IsChecked}" Value="{Binding Strategy.ChangeChanceWinStreak}" Minimum="1" FormatString="n0"/>
+                                    <CheckBox IsChecked="{Binding Strategy.EnableChangeChanceWin}" Content="{DynamicResource Localization.Strategy.Martingale.After}"/>
+                                    <NumericUpDown Grid.Column="1" Value="{Binding Strategy.ChangeChanceWinStreak}" Minimum="1" FormatString="n0"/>
                                     <TextBlock Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource Localization.Strategy.Martingale.WinsInARow}"/>
                                 </Grid>
                                 <Grid Classes="form" ColumnDefinitions="Auto,*" Margin="24,0,0,0">
                                     <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Martingale.ChangeChanceTo}"/>
-                                    <NumericUpDown Grid.Column="1" IsEnabled="{Binding #ChangeChanceWinOn.IsChecked}" Value="{Binding Strategy.ChangeChanceWinTo}" Minimum="0" FormatString="0.####"/>
+                                    <NumericUpDown Grid.Column="1" Value="{Binding Strategy.ChangeChanceWinTo}" Minimum="0" FormatString="0.####"/>
                                 </Grid>
                             </StackPanel>
                             <Grid Classes="form" ColumnDefinitions="Auto,80,*">

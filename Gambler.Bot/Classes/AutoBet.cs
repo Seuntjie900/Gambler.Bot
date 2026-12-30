@@ -16,6 +16,7 @@ using Gambler.Bot.Engine;
 using Gambler.Bot.Engine.Executors;
 using Gambler.Bot.Helpers;
 using Gambler.Bot.Interfaces;
+using Gambler.Bot.Notifications;
 using Gambler.Bot.Strategies.Helpers;
 using Gambler.Bot.Strategies.Strategies;
 using Gambler.Bot.Strategies.Strategies.Abstractions;
@@ -109,7 +110,13 @@ namespace Gambler.Bot.Classes
         public PersonalSettings PersonalSettings { get; set; } = new PersonalSettings();
         public IEmailProvider EmailProvider { get; set; }
         public Bet MostRecentBet { get; private set; } = null;
-        public bool StopOnWin { get; set; } = false;
+        bool stopOnWin;
+        /// <summary>Stop at the next win. Can be taken back until then; off again once the bot stops.</summary>
+        public bool StopOnWin { get => stopOnWin; set { stopOnWin = value; RaisePropertyChanged(); } }
+        bool stopOnLoss;
+        /// <summary>Stop at the next loss. Can be taken back until then; off again once the bot stops.</summary>
+        public bool StopOnLoss { get => stopOnLoss; set { stopOnLoss = value; RaisePropertyChanged(); } }
+
         //internal variables
         #endregion
 
@@ -124,6 +131,9 @@ namespace Gambler.Bot.Classes
             Stats = new SessionStats();
             Running = false;
             CurrentGame = Games.Dice;
+            Notifier = new NotificationDispatcher(ReportNotificationFailure);
+            // SmtpClient has no timeout of its own for sending in the background
+            EmailNotifier = new NotificationDispatcher(ReportNotificationFailure, sendTimeout: TimeSpan.FromMinutes(1));
             _Logger.LogDebug("AutoBet instance created");
         }
 
@@ -228,6 +238,7 @@ namespace Gambler.Bot.Classes
             get { return baseSite; }
             protected set
             {
+                loginWatched = false;
                 if (baseSite!=null)
                 {
                     baseSite.Action -= BaseSite_Action;
@@ -478,6 +489,10 @@ namespace Gambler.Bot.Classes
         private void BaseSite_LoginFinished(object sender, LoginFinishedEventArgs e)
         {
             LoggedIn = e.Success;
+            if (e.Success)
+                loginWatched = true;
+            else
+                LoginLost();
             OnSiteLoginFinished?.Invoke(sender, e);
         }
         /// <summary>
@@ -520,6 +535,8 @@ namespace Gambler.Bot.Classes
                 }
             }
             OnSiteError?.Invoke(sender, new BotErrorEventArgs(ea));
+            if (PersonalSettings.NotifyOnError)
+                Notify("error", limited: true, "Error", () => $"{ea.Type}: {ea.Message}");
         }
 
         /// <summary>
@@ -531,13 +548,15 @@ namespace Gambler.Bot.Classes
             return new BettingContext(new LiveSiteExecutor(CurrentSite, () => { lock (ActiveErrors) return ActiveErrors.Count > 0; }), Strategy, BetSettings, Stats, CurrentGame)
             {
                 StopOnWin = StopOnWin,
+                StopOnLoss = StopOnLoss,
                 CountBet = (bet, win) => CountBet(bet),
                 NotificationTriggers = PersonalSettings.Notifications,
                 OnNotification = RaiseNotification,
             };
         }
 
-        async Task RaiseNotification(Trigger trigger)
+        // runs on the betting thread for every notification trigger that fires, so nothing here may wait
+        Task RaiseNotification(Trigger trigger)
         {
             switch (trigger.Action)
             {
@@ -547,11 +566,70 @@ namespace Gambler.Bot.Classes
                     OnNotification?.Invoke(this, new NotificationEventArgs { NotificationTrigger = trigger });
                     break;
                 case TriggerAction.Email:
-                    if (EmailProvider != null)
-                        await EmailProvider.SendEmail(trigger, CurrentSite.Stats, Stats);
+                    EmailNotifier.Send(trigger.ToString(), limited: true, () => ("Gambler.Bot - " + trigger,
+                        $"Gambler.Bot has triggered a notification\n\nTrigger: {trigger}\n\n{trigger.PrintResults(CurrentSite.Stats, Stats)}"));
+                    break;
+                case TriggerAction.Notify:
+                    if (Notifier.HasProviders)
+                        Notify(trigger.ToString(), limited: true, "Trigger", () => $"{trigger}\n{trigger.PrintResults(CurrentSite.Stats, Stats)}");
+                    else if (!warnedNoServices)
+                    {
+                        warnedNoServices = true;
+                        OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = "A trigger asked for a notification, but no notification service is enabled in the settings." });
+                    }
                     break;
             }
+            return Task.CompletedTask;
         }
+
+        #region Notifications outside the bot
+
+        /// <summary>Sends to the notification services in the settings.</summary>
+        readonly NotificationDispatcher Notifier;
+        /// <summary>Sends the emails that triggers ask for.</summary>
+        readonly NotificationDispatcher EmailNotifier;
+        static readonly System.Net.Http.HttpClient NotificationHttp = HttpNotificationProvider.CreateClient();
+        bool warnedNoServices;
+        // true from a successful login until it is lost, or the user logs out or in again
+        volatile bool loginWatched;
+
+        void Notify(string about, bool limited, string what, Func<string> message)
+            => Notifier.Send(about, limited, () => ($"Gambler.Bot - {SiteName}: {what}", message()));
+
+        /// <summary>Tells the user, once, that the site ended the login. Does nothing if the user did.</summary>
+        void LoginLost()
+        {
+            if (!loginWatched)
+                return;
+            loginWatched = false;
+            if (PersonalSettings.NotifyOnLoginLost)
+                Notify("login", limited: false, "Login lost", () => $"The bot is no longer logged in to {SiteName}.");
+        }
+
+        void ReportNotificationFailure(NotificationFailure failure)
+        {
+            _Logger?.LogWarning("{Provider} notification failed: {Message}", failure.Provider, failure.Message);
+            if (!failure.Repeated)
+                OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = $"{failure.Provider} notification failed: {failure.Message}" });
+        }
+
+        /// <summary>Starts using the notification services and email settings in the personal settings.</summary>
+        void LoadNotificationServices(string settingsFolder)
+        {
+            warnedNoServices = false;
+            Notifier.MinInterval = EmailNotifier.MinInterval = TimeSpan.FromSeconds(Math.Max(10, PersonalSettings.NotificationInterval));
+            EmailNotifier.SetProviders(EmailProvider == null ? Array.Empty<INotificationProvider>() : new[] { new EmailNotificationProvider(EmailProvider) });
+            Notifier.SetProviders(NotificationServices.CreateEnabled(PersonalSettings.NotificationServices, SecretProtector.Create(settingsFolder), NotificationHttp, problem =>
+            {
+                _Logger?.LogWarning("{Problem}", problem);
+                OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = problem });
+            }));
+        }
+
+        /// <summary>Gives notifications that are still queued, such as that betting stopped, a moment to be sent.</summary>
+        public Task CloseNotificationsAsync(TimeSpan limit) => Task.WhenAll(Notifier.CloseAsync(limit), EmailNotifier.CloseAsync(limit));
+
+        #endregion
 
         private void BaseSite_ChatReceived(object sender, GenericEventArgs e)
         {
@@ -570,6 +648,7 @@ namespace Gambler.Bot.Classes
                 throw new Exception("Cannot login without a site. Assign a value to CurrentSite, then log in.");
             }
             ApplySiteClientFactory();
+            loginWatched = false;
             LoggedIn = await CurrentSite.LogIn(url,LoginParams);
             return LoggedIn;
         }
@@ -580,6 +659,7 @@ namespace Gambler.Bot.Classes
                 throw new Exception("Cannot login without a site. Assign a value to CurrentSite, then log in.");
             }
             ApplySiteClientFactory();
+            loginWatched = false;
             LoggedIn = await CurrentSite.BrowserLogin(url);
             return LoggedIn;
         }
@@ -616,6 +696,7 @@ namespace Gambler.Bot.Classes
                     }
                 }
                 strategy = value;
+                IdentifyScript((value as IProgrammerMode)?.FileName);
                 if (strategy != null)
                 {
                     Strategy.Config = CurrentSite?.GetGameSettings(CurrentGame);
@@ -709,15 +790,59 @@ namespace Gambler.Bot.Classes
             StopStrategy(Loc.Text("Stop.ProgrammerError"));
         }
 
+        /// <summary>The script that was loaded last, if it is from the script library. Not the strategy's file: that can change while the script runs.</summary>
+        ScriptLibrary.DownloadedScript libraryScript;
+        bool scriptOriginUnknown;
+        bool toldMoneyIsBlocked;
+
+        void IdentifyScript(string file)
+        {
+            libraryScript = null;
+            scriptOriginUnknown = false;
+            toldMoneyIsBlocked = false;
+            try
+            {
+                libraryScript = ViewModels.Common.ScriptLibraryViewModel.Downloaded.Identify(file);
+            }
+            catch (Exception e)
+            {
+                _Logger?.LogError(e, "Could not tell whether the script is from the library");
+                scriptOriginUnknown = true;
+            }
+        }
+
+        /// <summary>Scripts from the library are written by others, and only withdraw or tip when the user allowed it for that script.</summary>
+        bool ScriptMayMoveMoney()
+        {
+            bool allowed = false;
+            try
+            {
+                allowed = !scriptOriginUnknown && (libraryScript == null || ViewModels.Common.ScriptLibraryViewModel.Downloaded.MayMoveMoney(libraryScript));
+            }
+            catch (Exception e)
+            {
+                _Logger?.LogError(e, "Could not tell whether the script may withdraw and tip");
+            }
+            // once: a script can try it on every bet
+            if (!allowed && !toldMoneyIsBlocked)
+            {
+                toldMoneyIsBlocked = true;
+                OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = libraryScript == null
+                    ? "A withdrawal or tip by the script was blocked: the list of scripts from the script library cannot be read. See the log."
+                    : $"A withdrawal or tip by the script \"{libraryScript.Name}\" was blocked, because it is from the script library. You can allow it above the script in programmer mode." });
+            }
+            return allowed;
+        }
+
         private void Autobet_OnWithdraw(object sender, WithdrawEventArgs e)
         {
-            if (CurrentSite.AutoWithdraw)
+            if (CurrentSite.AutoWithdraw && ScriptMayMoveMoney())
                 CurrentSite.Withdraw(e.Address, e.Amount);
         }
 
         private void Autobet_OnTip(object sender, TipEventArgs e)
         {
-            if (CurrentSite.CanTip)
+            if (CurrentSite.CanTip && ScriptMayMoveMoney())
                 CurrentSite.SendTip(e.Receiver, e.Amount);
         }
 
@@ -786,6 +911,7 @@ namespace Gambler.Bot.Classes
                 throw new Exception("Cannot start bot while it's running a simulation");
 
             StopOnWin = false;
+            StopOnLoss = false;
             CurrentSite.ActiveActions.Clear();
             lock (ActiveErrors)
                 ActiveErrors.Clear();
@@ -813,6 +939,7 @@ namespace Gambler.Bot.Classes
                 if (Strategy is IProgrammerMode prog)
                 {
                     prog.SetSimulation(false);
+                    IdentifyScript(prog.FileName);
                     prog.LoadScript();
                 }
                 Stats.StartTime = DateTime.Now;
@@ -845,6 +972,7 @@ namespace Gambler.Bot.Classes
             context.Stats = Stats;
             context.BetSettings = BetSettings;
             context.StopOnWin = StopOnWin;
+            context.StopOnLoss = StopOnLoss;
             RecordBet(e.Bet);
         }
 
@@ -903,10 +1031,12 @@ namespace Gambler.Bot.Classes
 
         void FinishRun(string Reason)
         {
+            bool wasrunning = Running;
             try
             {
-                bool wasrunning = Running;
                 Running = false;
+                StopOnWin = false;
+                StopOnLoss = false;
                 if (Stats != null)
                 {
                     Stats.EndTime = DateTime.Now;
@@ -925,6 +1055,14 @@ namespace Gambler.Bot.Classes
             }
             //TotalRuntime +=Stats.EndTime - Stats.StartTime;
             _Logger?.LogInformation(Reason);
+            if (wasrunning)
+            {
+                // some sites only show a lost login by no longer being logged in
+                if (CurrentSite?.LoggedIn == false)
+                    LoginLost();
+                if (PersonalSettings.NotifyOnStop)
+                    Notify("stopped", limited: false, "Betting stopped", () => $"{Reason}\nBets: {Stats?.Bets}\nProfit: {Stats?.Profit:0.########} {CurrentCurrency}");
+            }
             OnStopped?.Invoke(this, new GenericEventArgs { Message = Reason });
         }
 
@@ -1144,6 +1282,7 @@ namespace Gambler.Bot.Classes
             }
             OpenSavedStorage();
             LoadEmailProvider(InstanceViewModel.SettingsDirectory);
+            LoadNotificationServices(InstanceViewModel.SettingsDirectory);
         }
 
         /// <summary>The password the saved connection string is encrypted with, once the user has given it. Never saved.</summary>
@@ -1304,6 +1443,7 @@ namespace Gambler.Bot.Classes
 
         void LoadEmailProvider(string SettingsFolder)
         {
+            EmailProvider = null;
             //load email provider
             try
             {
@@ -1329,7 +1469,9 @@ namespace Gambler.Bot.Classes
             }
             catch (Exception ex)
             {
-
+                // the type only: a message about the file could repeat part of it, such as the password
+                _Logger?.LogError("Could not load the email settings: {Error}", ex.GetType().Name);
+                OnSiteNotify?.Invoke(this, new GenericEventArgs { Message = "Could not load the email settings. Check them on the Emails page of the settings." });
             }
         }
 
@@ -1407,6 +1549,7 @@ namespace Gambler.Bot.Classes
 
         internal void Disconnect()
         {
+            loginWatched = false;
             CurrentSite?.Disconnect();
             LoggedIn = CurrentSite?.LoggedIn??false;
         }

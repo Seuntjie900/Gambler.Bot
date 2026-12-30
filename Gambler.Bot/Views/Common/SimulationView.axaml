@@ -56,7 +56,7 @@
                                 <TextBlock Grid.Row="0" TextWrapping="Wrap" Text="{DynamicResource Localization.Common.Simulation.ShowChart}"/>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Chart.Enabled}"/>
                                 <TextBlock Grid.Row="1" TextWrapping="Wrap" Text="{DynamicResource Localization.Common.Simulation.ChartBets}"/>
-                                <NumericUpDown Grid.Row="1" Grid.Column="1" FormatString="n0" Minimum="10" Maximum="1000000" Increment="1000" Value="{Binding Chart.MaxItems}" IsEnabled="{Binding Chart.Enabled}"/>
+                                <NumericUpDown Grid.Row="1" Grid.Column="1" FormatString="n0" Minimum="10" Maximum="1000000" Increment="1000" Value="{Binding Chart.MaxItems}"/>
                             </Grid>
                             <TextBlock Classes="hint" Margin="0" FontSize="12" Text="{DynamicResource Localization.Common.Simulation.ChartSlow}"/>
                         </StackPanel>

@@ -149,7 +149,7 @@ namespace Gambler.Bot.Classes.Charts
             {
                 foreach (var plot in plots)
                     Plot.Remove(plot);
-                plots = chart?.Series.Select(s => new BetSeriesPlot(s)).ToArray() ?? Array.Empty<BetSeriesPlot>();
+                plots = chart?.Series.Select(s => new BetSeriesPlot(s, chart.YLog && !s.RightAxis)).ToArray() ?? Array.Empty<BetSeriesPlot>();
                 foreach (var plot in plots)
                 {
                     plot.Axes.XAxis = Plot.Axes.Bottom;
@@ -213,7 +213,8 @@ namespace Gambler.Bot.Classes.Charts
             Plot.Axes.Left.Label.Text = onlyRight ? "" : Loc.Text(chart.YTitle);
             Plot.Axes.Right.Label.Text = anyRight && chart.RightTitle != null ? Loc.Text(chart.RightTitle) : "";
             Plot.Axes.Bottom.TickGenerator = Ticks(Loc.Text(chart.XFormat), wholeOnly: true);
-            Plot.Axes.Left.TickGenerator = onlyRight ? new EmptyTickGenerator() : Ticks(chart.YFormat);
+            Plot.Axes.Left.TickGenerator = onlyRight ? new EmptyTickGenerator()
+                : chart.YLog ? LogTicks(Plot.Axes.Left.Max, chart.YFormat) : Ticks(chart.YFormat);
             Plot.Axes.Right.TickGenerator = anyRight ? Ticks(chart.RightFormat) : new EmptyTickGenerator();
             Plot.Grid.YAxis = onlyRight ? Plot.Axes.Right : Plot.Axes.Left;
         }
@@ -223,6 +224,14 @@ namespace Gambler.Bot.Classes.Charts
             IntegerTicksOnly = wholeOnly,
             LabelFormatter = value => Format(value, format)
         };
+
+        static ITickGenerator LogTicks(double end, string format)
+        {
+            var ticks = new NumericManual();
+            foreach (double count in LogScale.Ticks(end))
+                ticks.AddMajor(LogScale.Position(count), Format(count, format));
+            return ticks;
+        }
 
         static string Format(double value, string format)
         {
@@ -271,6 +280,8 @@ namespace Gambler.Bot.Classes.Charts
             var left = FitValues(plots.Where(p => !p.Series.RightAxis), chart.YMin, chart.YMax);
             var right = FitValues(plots.Where(p => p.Series.RightAxis), null, null);
             Plot.Axes.SetLimitsY(left.Min, left.Max, Plot.Axes.Left);
+            if (chart.YLog)
+                Plot.Axes.Left.TickGenerator = LogTicks(left.Max, chart.YFormat);
             Plot.Axes.SetLimitsY(right.Min, right.Max, Plot.Axes.Right);
         }
 

@@ -17,7 +17,7 @@
         <KeyBinding Gesture="Cmd+S" Command="{Binding SaveCommand}"/>
     </UserControl.KeyBindings>
     <Border Classes="card" Padding="0" ClipToBounds="True">
-        <Grid RowDefinitions="Auto,*">
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
             <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,3,3,3">
                 <img:Icon Value="mdi-script-text-outline" Margin="0,0,6,0" Opacity="0.7"/>
                 <Grid Grid.Column="1" ColumnDefinitions="Auto,*" HorizontalAlignment="Left" ColumnSpacing="6" VerticalAlignment="Center" Background="Transparent" ToolTip.Tip="{Binding fileName}">
@@ -25,13 +25,31 @@
                     <Ellipse Classes="unsaved" IsVisible="{Binding HasChanges}" ToolTip.Tip="{DynamicResource Localization.Strategy.Programmer.Unsaved}"/>
                 </Grid>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+                    <Button Classes="theme-subtle" img:Attached.Icon="mdi-comment-text-outline" Click="Comment_Click" ToolTip.Tip="{DynamicResource Localization.Strategy.Programmer.Comment}"
+                            AutomationProperties.Name="{DynamicResource Localization.Strategy.Programmer.Comment}"/>
+                    <Button Classes="theme-subtle" img:Attached.Icon="mdi-magnify" Click="Find_Click" ToolTip.Tip="{DynamicResource Localization.Strategy.Programmer.Find}"
+                            AutomationProperties.Name="{DynamicResource Localization.Strategy.Programmer.Find}"/>
+                    <Button Classes="theme-subtle" img:Attached.Icon="mdi-help-circle-outline" Click="Help_Click" ToolTip.Tip="{DynamicResource Localization.Strategy.Programmer.Help}"
+                            AutomationProperties.Name="{DynamicResource Localization.Strategy.Programmer.Help}"/>
                     <Button Classes="theme-subtle" img:Attached.Icon="mdi-file-plus-outline" Command="{Binding NewCommand}" ToolTip.Tip="{DynamicResource Localization.Strategy.Programmer.New}"/>
                     <Button Classes="theme-subtle" img:Attached.Icon="mdi-folder-open-outline" Command="{Binding OpenCommand}" ToolTip.Tip="{DynamicResource Localization.Strategy.Labouchere.Open}"/>
+                    <Button Classes="theme-subtle" img:Attached.Icon="mdi-bookshelf" Command="{Binding LibraryCommand}" ToolTip.Tip="{DynamicResource Localization.Common.ScriptLibrary.Title}"
+                            AutomationProperties.Name="{DynamicResource Localization.Common.ScriptLibrary.Title}"/>
                     <Button Classes="theme-subtle" img:Attached.Icon="mdi-content-save-outline" Command="{Binding SaveCommand}" ToolTip.Tip="{DynamicResource Localization.Strategy.Programmer.SaveTip}"/>
                     <Button Classes="theme-subtle" img:Attached.Icon="mdi-content-save-edit-outline" Command="{Binding SaveAsCommand}" ToolTip.Tip="{DynamicResource Localization.Strategy.Programmer.SaveAs}"/>
                 </StackPanel>
             </Grid>
-            <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="{actipro:ThemeResource Container3BorderBrush}">
+            <Border Grid.Row="1" Margin="8,0,8,4" Padding="8,2" BorderBrush="{actipro:ThemeResource ControlForegroundBrushOutlineWarning}" BorderThickness="1" CornerRadius="4"
+                    IsVisible="{Binding LibraryScript, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <WrapPanel ItemSpacing="6">
+                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource Localization.Strategy.Programmer.FromLibrary}"/>
+                    <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding LibraryScript.Name}"/>
+                    <TextBlock VerticalAlignment="Center" Text="{Binding LibraryScript.Author, StringFormat={}({0})}"/>
+                    <CheckBox IsChecked="{Binding AllowMoney}" Content="{DynamicResource Localization.Strategy.Programmer.AllowMoney}"
+                              ToolTip.Tip="{DynamicResource Localization.Strategy.Programmer.AllowMoney.Tip}"/>
+                </WrapPanel>
+            </Border>
+            <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{actipro:ThemeResource Container3BorderBrush}">
                 <avaloniaedit:TextEditor Name="Editor" Classes="code" MinHeight="150"
                                          ShowLineNumbers="True"
                                          HorizontalScrollBarVisibility="Auto"
@@ -39,9 +57,22 @@
                                          WordWrap="False">
                     <b:Interaction.Behaviors>
                         <behaviours:EditorBindingBehavior Text="{Binding Content, Mode=TwoWay}" Language="{Binding FileExtension}"/>
+                        <behaviours:ScriptHelpBehavior Language="{Binding FileExtension}" Problem="{Binding Problem}"/>
                     </b:Interaction.Behaviors>
                 </avaloniaedit:TextEditor>
             </Border>
+            <!-- keeps its height without an error, so that the editor does not jump while typing -->
+            <Panel Grid.Row="3" MinHeight="30">
+                <Button Click="Problem_Click" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <Grid ColumnDefinitions="auto,auto,auto,*" ToolTip.Tip="{Binding Problem.Message}">
+                        <img:Icon Classes="btnIcon" Value="mdi-alert-circle-outline" Foreground="{actipro:ThemeResource ControlForegroundBrushOutlineDanger}" />
+                        <TextBlock Grid.Column="1" Text="{DynamicResource Localization.Strategy.Programmer.Line}" />
+                        <TextBlock Grid.Column="2" Margin="4,0,0,0" Text="{Binding Problem.Line, StringFormat='{}{0}: '}" />
+                        <TextBlock Grid.Column="3" Text="{Binding Problem.Message}" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                    </Grid>
+                </Button>
+            </Panel>
         </Grid>
     </Border>
 </UserControl>

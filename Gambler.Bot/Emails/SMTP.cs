@@ -7,6 +7,7 @@ using System.IO;
 using System.Net.Mail;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Gambler.Bot.Emails
@@ -31,19 +32,26 @@ namespace Gambler.Bot.Emails
             {
                 string sfile = File.ReadAllText(FilePath);
                 SMTPSettings settings = JsonSerializer.Deserialize<SMTPSettings>(sfile); 
-                client = new SmtpClient(settings.Host, settings.Port);
-                if (!string.IsNullOrWhiteSpace(settings.Username))
-                {
-                    client.Credentials = new System.Net.NetworkCredential(settings.Username, settings.Password);
-                }
-                sender = settings.Sender;
-                Recipient = settings.Recipient;
+                Apply(settings);
             }
             else
             {
                 client = new SmtpClient("");
             }
         }
+
+        public void Apply(SMTPSettings settings)
+        {
+            client = new SmtpClient(settings.Host, settings.Port);
+            if (!string.IsNullOrWhiteSpace(settings.Username))
+            {
+                client.Credentials = new System.Net.NetworkCredential(settings.Username, settings.Password);
+            }
+            sender = settings.Sender;
+            Recipient = settings.Recipient;
+        }
+
+        public Task Send(string subject, string body, CancellationToken cancellationToken) => SendSMPT(subject, body, cancellationToken);
 
         public async Task SendEmail(Trigger trigger, SiteStats siteStats, SessionStats sessionStats)
         {
@@ -75,23 +83,18 @@ namespace Gambler.Bot.Emails
             await SendSMPT(subject, body);
         }
 
-        async Task SendSMPT(string subject, string body)
+        // failures reach the caller, which logs and shows them
+        async Task SendSMPT(string subject, string body, CancellationToken cancellationToken = default)
         {
-            try
-            {
-                System.Net.Mail.MailMessage message = new System.Net.Mail.MailMessage();
-                message.To.Add(this.Recipient);
-                message.Subject = subject;
-                message.From = new System.Net.Mail.MailAddress(sender);
-                message.Body = body;
-                message.Sender = new MailAddress( sender);
-                await client.SendMailAsync(message);
-
-            }
-            catch
-            {
-
-            }
+            if (string.IsNullOrWhiteSpace(Recipient) || string.IsNullOrWhiteSpace(sender))
+                throw new NotificationException("Email needs an address to send to and a sending address.");
+            using MailMessage message = new MailMessage();
+            message.To.Add(this.Recipient);
+            message.Subject = subject.ReplaceLineEndings(" ");
+            message.From = new MailAddress(sender);
+            message.Body = body;
+            message.Sender = new MailAddress(sender);
+            await client.SendMailAsync(message, cancellationToken);
         }
     }
 

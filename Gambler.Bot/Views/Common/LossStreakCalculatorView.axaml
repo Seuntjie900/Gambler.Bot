@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+             x:Class="Gambler.Bot.Views.Common.LossStreakCalculatorView"
+             xmlns:vm="using:Gambler.Bot.ViewModels.Common"
+             x:DataType="vm:StreakTableViewModel"
+             >
+    <Grid RowDefinitions="auto,auto,auto,auto,*">
+        <Grid Grid.Row="0" Margin="5" RowSpacing="3" ColumnSpacing="6"
+              ColumnDefinitions="auto,auto,auto,auto" RowDefinitions="auto,auto,auto,auto,auto">
+            <TextBlock Grid.Column="0" Grid.Row="0" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.Balance}"/>
+            <NumericUpDown Grid.Column="1" Grid.Row="0" FormatString="n8" Value="{Binding Calculator.Balance}" MinWidth="150"/>
+            <TextBlock Grid.Column="2" Grid.Row="0" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.StreakTable.BaseBet}"/>
+            <NumericUpDown Grid.Column="3" Grid.Row="0" FormatString="n8" Increment="0.000001" Value="{Binding Calculator.BaseBet}" MinWidth="150"/>
+
+            <TextBlock Grid.Column="0" Grid.Row="1" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.StreakTable.ChancePercent}"/>
+            <NumericUpDown Grid.Column="1" Grid.Row="1" FormatString="n4" Value="{Binding Calculator.Chance}" MinWidth="150"/>
+            <TextBlock Grid.Column="2" Grid.Row="1" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.StreakTable.PayoutMultiplier}"/>
+            <NumericUpDown Grid.Column="3" Grid.Row="1" FormatString="n4" Increment="0.1" Value="{Binding Calculator.Payout}" MinWidth="150"/>
+
+            <TextBlock Grid.Column="0" Grid.Row="2" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.StreakTable.IncreaseOnLoss}"/>
+            <NumericUpDown Grid.Column="1" Grid.Row="2" FormatString="n4" Value="{Binding Calculator.IncreaseOnLoss}" MinWidth="150"/>
+            <TextBlock Grid.Column="2" Grid.Row="2" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.RollVerify.NoBets}"/>
+            <NumericUpDown Grid.Column="3" Grid.Row="2" FormatString="n0" Increment="100" Value="{Binding Calculator.NumberOfBets}" MinWidth="150"/>
+
+            <TextBlock Grid.Column="0" Grid.Row="3" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.RollVerify.Game}"/>
+            <ComboBox Grid.Column="1" Grid.Row="3" ItemsSource="{Binding Bot.SiteGames}" SelectedItem="{Binding Game}" IsEnabled="{Binding NotCalculating}" MinWidth="150"/>
+            <TextBlock Grid.Column="2" Grid.Row="3" VerticalAlignment="Center" Text="{DynamicResource Localization.Common.StreakTable.HouseEdge}"/>
+            <NumericUpDown Grid.Column="3" Grid.Row="3" FormatString="n4" Increment="0.1" Value="{Binding Calculator.Edge}" MinWidth="150"/>
+
+            <Button Grid.Column="0" Grid.ColumnSpan="4" Grid.Row="4" Content="{DynamicResource Localization.Common.StreakTable.SendToMartingale}"
+                    Command="{Binding SendToMartingaleCommand}" IsEnabled="{Binding Calculator.IsValid}"/>
+        </Grid>
+
+        <StackPanel Grid.Row="1" Margin="5,0">
+            <TextBlock Foreground="Red" TextWrapping="Wrap" Text="{Binding Calculator.Error}" IsVisible="{Binding Calculator.ShowError}"/>
+            <TextBlock TextWrapping="Wrap" Text="{Binding Calculator.Message}" IsVisible="{Binding Calculator.HasMessage}"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="2" Margin="5" TextWrapping="Wrap" FontWeight="Bold" Text="{DynamicResource Localization.Common.StreakTable.EdgeWarning}"/>
+
+        <Grid Grid.Row="3" Margin="5,3" ColumnSpacing="8" RowSpacing="2" ColumnDefinitions="auto,*" RowDefinitions="auto,auto,auto,auto"
+              IsVisible="{Binding Calculator.IsValid}">
+            <TextBlock Grid.Row="0" Text="{DynamicResource Localization.Common.StreakTable.LongestStreak}"/>
+            <SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Calculator.LongestStreakText}"/>
+            <TextBlock Grid.Row="1" Text="{DynamicResource Localization.Common.StreakTable.StreakChance}"/>
+            <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Calculator.StreakChanceText}"/>
+            <TextBlock Grid.Row="2" Text="{DynamicResource Localization.Common.StreakTable.MinimumIncrease}"/>
+            <SelectableTextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Calculator.MinimumIncreaseText}"/>
+            <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{DynamicResource Localization.Common.StreakTable.RowsLimited}" IsVisible="{Binding Calculator.RowsLimited}"/>
+        </Grid>
+
+        <DataGrid Grid.Row="4" Margin="5" ItemsSource="{Binding Calculator.Rows}" AutoGenerateColumns="False" IsReadOnly="True"
+                  IsVisible="{Binding Calculator.IsValid}"
+                  CanUserSortColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="True" GridLinesVisibility="Horizontal">
+            <DataGrid.Columns>
+                <DataGridTextColumn x:DataType="vm:LossStreakRowView" Header="{DynamicResource Localization.Common.StreakTable.LossesInARow}" Binding="{Binding Loss}"/>
+                <DataGridTextColumn x:DataType="vm:LossStreakRowView" Header="{DynamicResource Localization.Common.StreakTable.Bet}" Binding="{Binding Bet, StringFormat={}{0:0.00000000}}"/>
+                <DataGridTextColumn x:DataType="vm:LossStreakRowView" Header="{DynamicResource Localization.Common.StreakTable.TotalBet}" Binding="{Binding TotalBet, StringFormat={}{0:0.00000000}}"/>
+                <DataGridTextColumn x:DataType="vm:LossStreakRowView" Header="{DynamicResource Localization.Common.StreakTable.ProfitIfNextWins}" Binding="{Binding ProfitIfNextWins}"/>
+                <DataGridTextColumn x:DataType="vm:LossStreakRowView" Header="{DynamicResource Localization.Common.StreakTable.StreakProbability}" Binding="{Binding Probability}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</UserControl>

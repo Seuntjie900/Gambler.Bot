@@ -40,6 +40,9 @@ namespace Gambler.Bot.Engine
         /// <summary>Stop as soon as a bet wins.</summary>
         public bool StopOnWin { get; set; }
 
+        /// <summary>Stop as soon as a bet loses.</summary>
+        public bool StopOnLoss { get; set; }
+
         /// <summary>
         /// Track time-based stats (betting speed, profit per hour). Turn off when bets take no real
         /// time, where the speed calculation is meaningless.

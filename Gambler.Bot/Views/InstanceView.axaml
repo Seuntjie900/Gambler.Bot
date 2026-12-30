@@ -73,6 +73,7 @@
                     <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.HistoricCharts}" Command="{Binding HistoricChartsCommand}"  IsEnabled="{Binding ShowBot}"/>
                     <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.BetHistory}" Command="{Binding BetHistoryCommand}" IsEnabled="{Binding ShowBot}"/>
                     <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.RollVerifier}" Command="{Binding RollVerifier}"  IsEnabled="{Binding ShowBot}"/>
+                    <MenuItem Header="{DynamicResource Localization.Common.ScriptLibrary.Title}" Command="{Binding ScriptLibraryCommand}"  IsEnabled="{Binding ShowBot}"/>
                     <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.Settings}" Command="{Binding OpenSettingsCommand}"/>
 
                 </MenuItem>
@@ -92,13 +93,9 @@
                         </MenuItem.ItemTemplate>
                     </MenuItem>
                     <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.ResetToDefault}" Command="{Binding ResetCommand}"/>
-                    <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.SourceCode}">
-                        <MenuItem Header="Gambler.Bot" Command="{Binding OpenLink}" CommandParameter="https://github.com/Seuntjie900/Gambler.Bot"/>
-                        <MenuItem Header="Gambler.Bot.Strategies" Command="{Binding OpenLink}" CommandParameter="https://github.com/Seuntjie900/Gambler.Bot.Strategies"/>
-                        <MenuItem Header="Gambler.Bot.Core"  Command="{Binding OpenLink}" CommandParameter="https://github.com/Seuntjie900/Gambler.Bot.Core"/>
-                    </MenuItem>
+                    <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.SourceCode}" Command="{Binding OpenLink}" CommandParameter="https://github.com/Seuntjie900/Gambler.Bot"/>
                     <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.Tutorials}">
-                        <MenuItem Header="YouTube"  Command="{Binding OpenLink}" CommandParameter="https://youtube.com/@GamblerdotBot"/>
+                        <MenuItem Header="YouTube"  Command="{Binding OpenLink}" CommandParameter="https://www.youtube.com/@seuntjie900" IsEnabled="False"/>
                         <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.WrittenTutorials}"  Command="{Binding OpenLink}" CommandParameter="https://gambler.bot/tutorials"/>
                     </MenuItem>
                     <MenuItem Header="{DynamicResource Localization.InstanceView.Menu.FAQ}" Command="{Binding OpenLink}" CommandParameter="https://gambler.bot/FAQ"/>
@@ -226,7 +223,8 @@
                             <Button Grid.Column="1" i:Attached.Icon="mdi-refresh" Margin="2,0" Command="{Binding RefreshStrategyFilesCommand}" ToolTip.Tip="{DynamicResource Localization.InstanceView.QuickSwitch.Refresh}"/>
                             <Button Grid.Column="2" i:Attached.Icon="mdi-folder-open" Command="{Binding ChooseStrategyFolderCommand}" ToolTip.Tip="{DynamicResource Localization.InstanceView.QuickSwitch.Folder}"/>
                         </Grid>
-                        <UniformGrid Classes="actions" DockPanel.Dock="Bottom" Columns="2" Margin="0,4,0,0">
+                        <StackPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
+                        <UniformGrid Classes="actions" Columns="3">
                             <Button Classes="theme-solid success" Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}"
                                     ToolTip.Tip="{DynamicResource Localization.InstanceView.LogInFirst}" ToolTip.ShowOnDisabled="True" ToolTip.ServiceEnabled="{Binding NotLoggedIn}">
                                 <StackPanel Orientation="Horizontal">
@@ -248,13 +246,23 @@
                                     <TextBlock Text="{DynamicResource Localization.InstanceView.Resume}"/>
                                 </StackPanel>
                             </Button>
-                            <Button Command="{Binding StopOnWinCommand}" IsEnabled="{Binding Running}">
+                        </UniformGrid>
+                        <UniformGrid Classes="actions" Columns="2">
+                            <!-- pressed in while armed; pressing again takes it back -->
+                            <ToggleButton IsChecked="{Binding StopOnWin, Mode=TwoWay}" IsEnabled="{Binding Running}" ToolTip.Tip="{DynamicResource Localization.AppSettings.BetControl.TakeBack}">
                                 <StackPanel Orientation="Horizontal">
                                     <i:Icon Classes="btnIcon" Value="mdi-stop-circle-outline" />
                                     <TextBlock Text="{DynamicResource Localization.InstanceView.StopOnWin}"/>
                                 </StackPanel>
-                            </Button>
+                            </ToggleButton>
+                            <ToggleButton IsChecked="{Binding StopOnLoss, Mode=TwoWay}" IsEnabled="{Binding Running}" ToolTip.Tip="{DynamicResource Localization.AppSettings.BetControl.TakeBack}">
+                                <StackPanel Orientation="Horizontal">
+                                    <i:Icon Classes="btnIcon" Value="mdi-stop-circle-outline" />
+                                    <TextBlock Text="{DynamicResource Localization.AppSettings.BetControl.StopOnLoss}"/>
+                                </StackPanel>
+                            </ToggleButton>
                         </UniformGrid>
+                        </StackPanel>
                         <TabControl>
                             <TabItem Header="{DynamicResource Localization.Common.Strategy}">
                                 <DockPanel>
