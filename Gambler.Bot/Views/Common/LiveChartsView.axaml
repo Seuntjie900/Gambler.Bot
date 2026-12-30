@@ -25,6 +25,8 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <CheckBox IsChecked="{Binding StreakLengthsLog}" Content="{DynamicResource Localization.Charts.LogScale}" IsVisible="{Binding IsStreakLengths}"
+                  VerticalAlignment="Center" Margin="6,0" ToolTip.Tip="{DynamicResource Localization.Charts.LogScale.Tip}"/>
         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
             <ComboBox ItemsSource="{x:Static vm:LiveChartsViewModel.ChartOptions}"
                       SelectedItem="{Binding SelectedChart}" controls:LocalizedText.ItemsFrom="Charts.Type"

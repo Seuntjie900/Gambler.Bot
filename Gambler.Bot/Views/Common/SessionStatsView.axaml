@@ -307,7 +307,11 @@
                             <DataGridTextColumn Header="{DynamicResource Localization.Common.Losses}" Binding="{Binding Losses}"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <charts:BetChartControl Grid.Column="1" Height="200" Margin="12,0,0,0" AllowLegend="False" Data="{Binding StreakChart}"/>
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                        <CheckBox IsChecked="{Binding StreakLengthsLog}" Content="{DynamicResource Localization.Charts.LogScale}" HorizontalAlignment="Right"
+                                  ToolTip.Tip="{DynamicResource Localization.Charts.LogScale.Tip}"/>
+                        <charts:BetChartControl Height="200" AllowLegend="False" Data="{Binding StreakChart}"/>
+                    </StackPanel>
                 </Grid>
             </TabItem>
 

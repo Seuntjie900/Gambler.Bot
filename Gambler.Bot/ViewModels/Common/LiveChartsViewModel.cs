@@ -202,17 +202,42 @@ namespace Gambler.Bot.ViewModels.Common
                 UpdateWinZone();
                 this.RaisePropertyChanged();
                 this.RaisePropertyChanged(nameof(IsCombined));
+                this.RaisePropertyChanged(nameof(IsStreakLengths));
             }
         }
 
         void UpdateChart()
         {
-            Current = (IsCombined ? CombinedChart() : charts[selectedChart.Type]) with { Title = selectedChart.TextKey };
+            Current = (IsCombined ? CombinedChart() : charts[selectedChart.Type]) with
+            {
+                Title = selectedChart.TextKey,
+                YLog = IsStreakLengths && StreakLengthsLog
+            };
             this.RaisePropertyChanged(nameof(Current));
         }
 
         /// <summary>True while the combined chart is selected.</summary>
         public bool IsCombined => selectedChart?.Type == LiveChartType.Combined;
+
+        /// <summary>True while the streak lengths are selected.</summary>
+        public bool IsStreakLengths => selectedChart?.Type == LiveChartType.StreakLengths;
+
+        bool streakLengthsLog = UISettings.Settings.StreakLengthsLog;
+        /// <summary>Counts the streak lengths on a log scale.</summary>
+        public bool StreakLengthsLog
+        {
+            get => streakLengthsLog;
+            set
+            {
+                if (streakLengthsLog == value)
+                    return;
+                streakLengthsLog = value;
+                UISettings.Settings.StreakLengthsLog = value;
+                this.RaisePropertyChanged();
+                if (IsStreakLengths)
+                    UpdateChart();
+            }
+        }
 
         /// <summary>The lines the combined chart can show.</summary>
         public IReadOnlyList<CombinedSeries> CombinedChoices { get; }

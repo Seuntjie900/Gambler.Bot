@@ -704,6 +704,8 @@
     <system:String x:Key="Localization.Charts.Times">Times</system:String>
     <system:String x:Key="Localization.Charts.StreakLength">Streak length</system:String>
     <system:String x:Key="Localization.Charts.StreakLength.Format">0'W';0'L';0</system:String>
+    <system:String x:Key="Localization.Charts.LogScale">Log scale</system:String>
+    <system:String x:Key="Localization.Charts.LogScale.Tip">Count on a logarithmic scale, so rare long streaks stay visible next to common short ones</system:String>
     <system:String x:Key="Localization.Charts.Rolls">Rolls</system:String>
     <system:String x:Key="Localization.Charts.Roll">Roll</system:String>
     <system:String x:Key="Localization.Charts.BetsPerSecond">Bets/s</system:String>

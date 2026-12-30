@@ -53,6 +53,8 @@ namespace Gambler.Bot.Classes.Charts
         public double? YMin { get; init; }
         public double? YMax { get; init; }
         public string YFormat { get; init; } = AmountFormat;
+        /// <summary>Puts the left axis on a <see cref="LogScale"/>. Only for counts: it has no room below zero.</summary>
+        public bool YLog { get; init; }
         /// <summary>The right axis. Only shown when a series uses it.</summary>
         public string? RightTitle { get; init; }
         public string RightFormat { get; init; } = AmountFormat;

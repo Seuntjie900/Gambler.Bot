@@ -700,6 +700,8 @@
     <system:String x:Key="Localization.Charts.Times">Aantal kere</system:String>
     <system:String x:Key="Localization.Charts.StreakLength">Reekslengte</system:String>
     <system:String x:Key="Localization.Charts.StreakLength.Format">0'W';0'V';0</system:String>
+    <system:String x:Key="Localization.Charts.LogScale">Logaritmiese skaal</system:String>
+    <system:String x:Key="Localization.Charts.LogScale.Tip">Tel op 'n logaritmiese skaal, sodat seldsame lang reekse sigbaar bly langs algemene kortes</system:String>
     <system:String x:Key="Localization.Charts.Rolls">Rolle</system:String>
     <system:String x:Key="Localization.Charts.Roll">Rol</system:String>
     <system:String x:Key="Localization.Charts.BetsPerSecond">Weddenskappe/s</system:String>

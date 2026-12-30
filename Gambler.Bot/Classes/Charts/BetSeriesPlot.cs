@@ -33,9 +33,13 @@ namespace Gambler.Bot.Classes.Charts
 
         readonly SKColor colour;
 
-        public BetSeriesPlot(BetSeries series)
+        readonly bool log;
+
+        /// <param name="log">Draws the values on a <see cref="LogScale"/>.</param>
+        public BetSeriesPlot(BetSeries series, bool log = false)
         {
             Series = series;
+            this.log = log;
             colour = new SKColor(series.Colour.R, series.Colour.G, series.Colour.B);
         }
 
@@ -59,12 +63,16 @@ namespace Gambler.Bot.Classes.Charts
         }
 
         /// <summary>The height a point is drawn at.</summary>
-        double Drawn(SimpleDataPoint point) => Series.Kind switch
+        double Drawn(SimpleDataPoint point)
         {
-            BetSeriesKind.AboveZero => Math.Max(0, point.Value),
-            BetSeriesKind.BelowZero => Math.Min(0, point.Value),
-            _ => point.Value
-        };
+            double value = Series.Kind switch
+            {
+                BetSeriesKind.AboveZero => Math.Max(0, point.Value),
+                BetSeriesKind.BelowZero => Math.Min(0, point.Value),
+                _ => point.Value
+            };
+            return log ? LogScale.Position(value) : value;
+        }
 
         /// <summary>The point closest to a place on the bottom axis.</summary>
         public SimpleDataPoint? Nearest(double x)
@@ -226,7 +234,7 @@ namespace Gambler.Bot.Classes.Charts
             float zero = Axes.GetPixelY(0);
             foreach (var point in Points.Where(p => p.Value != 0))
             {
-                float top = Axes.GetPixelY(point.Value);
+                float top = Axes.GetPixelY(Drawn(point));
                 canvas.DrawRect(new SKRect(Axes.GetPixelX(point.Argument - HalfBar), Math.Min(top, zero),
                     Axes.GetPixelX(point.Argument + HalfBar), Math.Max(top, zero)), paint);
             }
