@@ -7,7 +7,7 @@ using System.Text;
 
 namespace Gambler.Bot.Strategies.Helpers
 {
-    public enum TriggerAction { Alarm, Chime, Email, Popup, Stop, Reset, Withdraw, Tip, Invest, Bank, ResetSeed, Switch }
+    public enum TriggerAction { Alarm, Chime, Email, Popup, Stop, Reset, Withdraw, Tip, Invest, Bank, ResetSeed, Switch, Notify }
     public enum CompareAgainst { Value, Percentage, Property }
     public enum TriggerComparison { Equals, LargerThan, SmallerThan, LargerOrEqualTo, SmallerOrEqualTo, Modulus }
     public class Trigger:INotifyPropertyChanged
@@ -216,6 +216,7 @@ namespace Gambler.Bot.Strategies.Helpers
                 case TriggerAction.Chime: sb.Append("play a chime"); break;
                 case TriggerAction.Email: sb.Append("send an email to "+Destination); break;
                 case TriggerAction.Invest: sb.Append("invest " + valuestring ); break;
+                case TriggerAction.Notify: sb.Append("notify every enabled service"); break;
                 case TriggerAction.Popup: sb.Append("show a notification"); break;
                 case TriggerAction.Reset: sb.Append("reset"); break;
                 case TriggerAction.ResetSeed: sb.Append("reset seed"); break;

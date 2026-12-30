@@ -13,7 +13,7 @@
 [**Download**](https://github.com/Seuntjie900/Gambler.Bot/releases/latest) ·
 [Tutorials](https://gambler.bot/tutorials) ·
 [FAQ](https://gambler.bot/FAQ) ·
-[YouTube](https://youtube.com/@GamblerdotBot) ·
+[YouTube](https://www.youtube.com/@seuntjie900) ·
 [Programmer mode guide](ProgrammerMode.md)
 
 </div>

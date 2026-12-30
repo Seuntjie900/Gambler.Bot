@@ -21,6 +21,9 @@
             <TabItem Header="{DynamicResource Localization.AppSettings.Notifications}">
                 <common:TriggersView DataContext="{Binding Triggers}"/>
             </TabItem>
+            <TabItem Header="{DynamicResource Localization.AppSettings.Notify.Services}">
+                <local:NotificationServicesView DataContext="{Binding Services}"/>
+            </TabItem>
             <TabItem Header="{DynamicResource Localization.AppSettings.Errors}">
                 <local:ErrorsView DataContext="{Binding Errors}"/>
             </TabItem>

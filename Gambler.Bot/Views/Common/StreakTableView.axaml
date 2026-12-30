@@ -5,8 +5,11 @@
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
              x:Class="Gambler.Bot.Views.Common.StreakTableView"
              xmlns:vm="using:Gambler.Bot.ViewModels.Common"
+             xmlns:common="using:Gambler.Bot.Views.Common"
              x:DataType="vm:StreakTableViewModel"
              >
+    <TabControl>
+    <TabItem Header="{DynamicResource Localization.Common.StreakTable.StreakTableTab}">
     <Grid RowDefinitions="auto,auto,auto,*">
         <Grid Grid.Row="0" Margin="5" RowSpacing="3" ColumnSpacing="6"
                        ColumnDefinitions="auto,auto,auto,auto" RowDefinitions="auto,auto,auto">
@@ -80,4 +83,9 @@
             </DataGrid.Columns>
         </DataGrid>
     </Grid>
+    </TabItem>
+    <TabItem Header="{DynamicResource Localization.Common.StreakTable.CalculatorTab}">
+        <common:LossStreakCalculatorView/>
+    </TabItem>
+    </TabControl>
 </UserControl>

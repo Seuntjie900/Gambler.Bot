@@ -4,6 +4,7 @@ using Gambler.Bot.Helpers;
 using Gambler.Bot.Strategies.Helpers;
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Gambler.Bot.Interfaces
@@ -12,6 +13,8 @@ namespace Gambler.Bot.Interfaces
     {
         void LoadSettings(string Folder, string botname);
         
+        /// <summary>Sends an email. Throws if that fails.</summary>
+        Task Send(string subject, string body, CancellationToken cancellationToken);
         Task SendEmail(Trigger trigger, SiteStats siteStats, SessionStats sessionStats);
         Task SendEmail(SiteAction siteAction);
         Task SendEmail(ErrorActions errorAction);

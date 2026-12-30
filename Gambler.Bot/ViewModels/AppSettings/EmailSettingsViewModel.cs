@@ -1,6 +1,7 @@
 ﻿using Gambler.Bot.Classes;
 using Gambler.Bot.Emails;
 using Gambler.Bot.Interfaces;
+using Gambler.Bot.Notifications;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using System;
@@ -9,6 +10,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Gambler.Bot.ViewModels.AppSettings
@@ -68,12 +70,45 @@ namespace Gambler.Bot.ViewModels.AppSettings
         public string Email { get; set; }
         public string Sender { get; set; }
 
+        string testResult;
+        /// <summary>How sending the test email went.</summary>
+        public string TestResult { get => testResult; private set => this.RaiseAndSetIfChanged(ref testResult, value); }
+
+        bool testing;
+        public bool Testing { get => testing; private set => this.RaiseAndSetIfChanged(ref testing, value); }
+
+        SMTPSettings EnteredSettings() => new SMTPSettings() { Host = smtpHost, Password = smtpPass, Port = smtpPort, Username = smtpUser, Sender = Sender, Recipient = Email };
+
+        /// <summary>Sends a test email with what is entered now, saved or not.</summary>
+        public async Task Test()
+        {
+            if (Testing)
+                return;
+            Testing = true;
+            TestResult = null;
+            try
+            {
+                var provider = new SMTP();
+                provider.Apply(EnteredSettings());
+                TestResult = await NotificationTest.Run(new EmailNotificationProvider(provider), TimeSpan.FromSeconds(30), _logger);
+            }
+            catch (Exception e)
+            {
+                // such as a port that does not exist
+                TestResult = e.Message;
+            }
+            finally
+            {
+                Testing = false;
+            }
+        }
+
         public void Save()
         {
             settings.EmailProviderType = SelectedProvider;
             switch (selectedProvider)
             {
-                case "SMTP": SMTPSettings tmp = new SMTPSettings() { Host=smtpHost, Password=smtpPass, Port=smtpPort, Username=smtpUser, Sender =Sender, Recipient=Email };
+                case "SMTP": SMTPSettings tmp = EnteredSettings();
                     File.WriteAllText(Path.Combine(InstanceViewModel.SettingsDirectory, "SMTP.json"), JsonSerializer.Serialize(tmp));
                     break;
             }

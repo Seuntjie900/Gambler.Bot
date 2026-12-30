@@ -1,8 +1,11 @@
 ﻿using Gambler.Bot.Classes;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Gambler.Bot.Strategies.ScriptEditing;
 using Gambler.Bot.Strategies.Strategies.Abstractions;
 using Gambler.Bot.Classes.Strategies;
+using Gambler.Bot.ScriptLibrary;
+using Gambler.Bot.ViewModels.Common;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using System;
@@ -42,6 +45,76 @@ namespace Gambler.Bot.ViewModels.Strategies
             set { _content = value; this.RaisePropertyChanged(); this.RaisePropertyChanged(nameof(HasChanges)); }
         }
 
+        private ScriptProblem? _problem;
+        /// <summary>The first syntax error in the script, set by the editor. Null if there is none.</summary>
+        public ScriptProblem? Problem
+        {
+            get { return _problem; }
+            set { this.RaiseAndSetIfChanged(ref _problem, value); }
+        }
+
+        private DownloadedScript? _libraryScript;
+        /// <summary>Where the script came from, if that is the script library.</summary>
+        public DownloadedScript? LibraryScript
+        {
+            get { return _libraryScript; }
+            private set
+            {
+                _libraryScript = value;
+                this.RaisePropertyChanged();
+                this.RaisePropertyChanged(nameof(AllowMoney));
+            }
+        }
+
+        /// <summary>Whether the user lets this script from the library withdraw and tip.</summary>
+        public bool AllowMoney
+        {
+            get { return LibraryScript?.AllowMoney ?? false; }
+            set
+            {
+                if (LibraryScript == null || value == AllowMoney)
+                    return;
+                ChangeOrigin(() => ScriptLibraryViewModel.Downloaded.AllowMoney(LibraryScript.Path, value));
+            }
+        }
+
+        /// <summary>Changes what is remembered about the script's origin, and shows the outcome.</summary>
+        void ChangeOrigin(Action? change = null)
+        {
+            try
+            {
+                change?.Invoke();
+                LibraryScript = ScriptLibraryViewModel.Downloaded.Identify(Strat?.FileName);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                _logger?.LogError(e, "Could not look up or change where the script came from");
+                LibraryScript = null;
+            }
+        }
+
+        /// <summary>After saving under a name, perhaps a new one: a script from the library stays one.</summary>
+        void SavedAs(string path)
+        {
+            DownloadedScript? origin = LibraryScript;
+            ChangeOrigin(() =>
+            {
+                if (origin == null)
+                    ScriptLibraryViewModel.Downloaded.Forget(path);
+                else
+                    ScriptLibraryViewModel.Downloaded.Copied(origin, path);
+            });
+        }
+
+        /// <summary>Opens a script. The one in the editor is saved first, as when switching strategies.</summary>
+        internal void OpenFile(string path)
+        {
+            Save();
+            Strat.FileName = path;
+            LoadDocument();
+            CreateWatcher();
+        }
+
         public string FileExtension { get; protected set; } = "lua";
         public string LanguageName { get; protected set; } = "LUA";
 
@@ -61,6 +134,7 @@ namespace Gambler.Bot.ViewModels.Strategies
             OpenCommand = ReactiveCommand.Create(Open);
             SaveCommand = ReactiveCommand.Create(Save);
             SaveAsCommand = ReactiveCommand.Create(SaveAs);
+            LibraryCommand = ReactiveCommand.CreateFromTask(() => OpenLibrary?.Invoke() ?? Task.CompletedTask);
 
             SetLanguage();
             CreateWatcher();
@@ -138,6 +212,7 @@ namespace Gambler.Bot.ViewModels.Strategies
                 }
                 this.RaisePropertyChanged(nameof(fileName));
                 this.RaisePropertyChanged(nameof(ShortFileName));
+                ChangeOrigin();
             }
         }
 
@@ -165,6 +240,11 @@ namespace Gambler.Bot.ViewModels.Strategies
             return false;
         }
 
+        /// <summary>Opens the script library on the scripts in this language.</summary>
+        public Func<Task>? OpenLibrary { get; set; }
+
+        public ICommand LibraryCommand { get; }
+
         public ICommand NewCommand { get; set; }
         async Task New()
         {
@@ -182,6 +262,7 @@ namespace Gambler.Bot.ViewModels.Strategies
             {
                 string FileName = result;
                 CreateNewScript(FileName);
+                ChangeOrigin(() => ScriptLibraryViewModel.Downloaded.Forget(FileName));
                 LoadDocument();
                 CreateWatcher();
             }
@@ -232,6 +313,7 @@ namespace Gambler.Bot.ViewModels.Strategies
                 File.WriteAllText(Strat.FileName, Content);
                 savedContent = Content;
                 this.RaisePropertyChanged(nameof(HasChanges));
+                SavedAs(Strat.FileName);
             }
             catch (Exception e)
             {

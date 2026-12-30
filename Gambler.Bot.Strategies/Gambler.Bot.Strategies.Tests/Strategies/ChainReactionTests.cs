@@ -1,5 +1,10 @@
 using Gambler.Bot.Common.Games;
+using Gambler.Bot.Common.Games.Crash;
 using Gambler.Bot.Common.Games.Dice;
+using Gambler.Bot.Common.Games.HiLo;
+using Gambler.Bot.Common.Games.Limbo;
+using Gambler.Bot.Common.Games.RangeDice;
+using Gambler.Bot.Common.Games.Twist;
 using Gambler.Bot.Strategies.Helpers;
 using Gambler.Bot.Strategies.Strategies;
 using Gambler.Bot.Strategies.Strategies.ChainReactionModels;
@@ -34,7 +39,7 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
         }
 
         static ReactionRule Rule(ReactionSubject subject, ReactionCondition condition, decimal threshold, ReactionAction action, decimal value = 0)
-            => new() { Subject = subject, Condition = condition, Threshold = threshold, Action = action, Value = value };
+            => new(new ReactionCheck(subject, condition, threshold), new ReactionStep(action, value));
 
         /// <summary>Plays the bet the way the bot does: count it, then ask for the next one.</summary>
         PlaceDiceBet Play(ChainReaction strategy, PlaceDiceBet bet, bool win)
@@ -250,9 +255,266 @@ namespace Gambler.Bot.Strategies.Tests.Strategies
             var clone = rule.Clone();
             Assert.Equivalent(rule, clone, strict: true);
 
-            rule.Subject = Losses;
-            rule.Value = 4;
-            Assert.Equal((Balance, 3m), (clone.Subject, clone.Value));
+            rule.Conditions[0].Subject = Losses;
+            rule.Actions[0].Value = 4;
+            rule.Conditions.Add(new ReactionCheck());
+            rule.Actions.Clear();
+            Assert.Equal(Balance, Assert.Single(clone.Conditions).Subject);
+            Assert.Equal(3m, Assert.Single(clone.Actions).Value);
+        }
+
+        // as version 5.1 saved it: one condition and one action, as properties of the rule
+        const string OldSettings = """
+            {"StrategyName":"Chain Reaction","StartAmount":1,"StartChance":50,"StartHigh":false,"Rules":[
+            {"Enabled":true,"Subject":"Losses","Condition":"EveryStreakOf","Threshold":2,"Action":"IncreaseBetPercent","Value":100},
+            {"Enabled":true,"Subject":"Wins","Condition":"Every","Threshold":1,"Action":"ResetBet","Value":0},
+            {"Enabled":false,"Subject":"Bets","Condition":"Every","Threshold":1,"Action":"SetBet","Value":99},
+            {"Enabled":true,"Subject":"Loss","Condition":"GreaterThanOrEqualTo","Threshold":4.5,"Action":"Stop","Value":0}],
+            "StartRange":null,"Stats":null,"BetDelay":0,"MaintainBetDelay":false}
+            """;
+
+        [Fact]
+        public void OldSettings_LoadIntoTheNewForm()
+        {
+            var old = JsonSerializer.Deserialize<ChainReaction>(OldSettings)!;
+
+            Assert.Equal((1m, 50m, false), (old.StartAmount, old.StartChance, old.StartHigh));
+            Assert.Equivalent(new[]
+            {
+                Rule(Losses, EveryStreakOf, 2, IncreaseBetPercent, 100),
+                Rule(Wins, Every, 1, ResetBet),
+                new ReactionRule(new ReactionCheck(Bets, Every, 1), new ReactionStep(SetBet, 99)) { Enabled = false },
+                Rule(Loss, GreaterThanOrEqualTo, 4.5m, Stop),
+            }, old.Rules, strict: true);
+            Assert.All(old.Rules, r => Assert.Equal((ReactionMatch.All, false), (r.Match, r.SkipRest)));
+        }
+
+        [Fact]
+        public void OldSettings_BetTheSame_AlsoAfterSavingThemAgain()
+        {
+            var old = JsonSerializer.Deserialize<ChainReaction>(OldSettings)!;
+            foreach (var settings in new[] { old, JsonSerializer.Deserialize<ChainReaction>(JsonSerializer.Serialize(old))! })
+            {
+                _stats = new SessionStats();
+                _stops.Clear();
+                Assert.Equal(new[] { 1m, 1m, 2m, 1m, 1m, 2m, 2m, 4m }, Amounts(Create(settings.Rules.ToArray()), "LLWLLLL"));
+                Assert.Equal("Chain Reaction rule: Loss GreaterThanOrEqualTo 4.5, Stop".Replace("4.5", 4.5m.ToString()), Assert.Single(_stops));
+            }
+        }
+
+        [Fact]
+        public void ANewRule_IsSavedWithEverythingInIt_AndWithoutTheOldProperties()
+        {
+            var rule = new ReactionRule(new ReactionCheck(Losses, Every, 2), new ReactionStep(BetHigh)) { Match = ReactionMatch.Any, SkipRest = true, Enabled = false };
+            rule.Conditions.Add(new ReactionCheck(Variable, EqualTo, -3) { Variable = "round" });
+            rule.Actions.Add(new ReactionStep(AddToVariable, -1) { Variable = "round" });
+
+            string json = JsonSerializer.Serialize(rule);
+
+            Assert.Equivalent(rule, JsonSerializer.Deserialize<ReactionRule>(json), strict: true);
+            using var saved = JsonDocument.Parse(json);
+            Assert.False(saved.RootElement.TryGetProperty("Subject", out _));
+            Assert.False(saved.RootElement.TryGetProperty("Action", out _));
+        }
+
+        static ReactionRule Rule(ReactionMatch match, ReactionCheck[] checks, params ReactionStep[] steps)
+            => new() { Match = match, Conditions = checks.ToList(), Actions = steps.ToList() };
+
+        static ReactionCheck If(ReactionSubject subject, ReactionCondition condition, decimal threshold, string variable = "")
+            => new(subject, condition, threshold) { Variable = variable };
+
+        static ReactionStep Do(ReactionAction action, decimal value = 0, string variable = "") => new(action, value) { Variable = variable };
+
+        [Theory]
+        [InlineData(ReactionMatch.All, new[] { 1, 1, 1, 1, 2 })]
+        [InlineData(ReactionMatch.Any, new[] { 1, 1, 2, 2, 3 })]
+        public void SeveralConditions_AreJoined(ReactionMatch match, int[] expected)
+        {
+            var strategy = Create(Rule(match, new[] { If(Bets, Every, 2), If(Losses, Every, 2) }, Do(AddToBet, 1)));
+
+            Assert.Equal(expected.Select(x => (decimal)x), Amounts(strategy, "WLWL"));
+        }
+
+        [Fact]
+        public void ARuleWithoutConditionsOrActions_DoesNothing()
+        {
+            var strategy = Create(
+                Rule(ReactionMatch.All, Array.Empty<ReactionCheck>(), Do(SetBet, 9)),
+                Rule(ReactionMatch.Any, Array.Empty<ReactionCheck>(), Do(SetBet, 9)),
+                Rule(ReactionMatch.All, new[] { If(Bets, Every, 1) }));
+
+            Assert.Equal(new[] { 1m, 1m, 1m }, Amounts(strategy, "LW"));
+        }
+
+        [Fact]
+        public void SeveralActions_RunInOrder()
+        {
+            var strategy = Create(Rule(ReactionMatch.All, new[] { If(Losses, Every, 1) }, Do(AddToBet, 1), Do(IncreaseBetPercent, 100), Do(SetChance, 20), Do(BetLow)));
+
+            var next = Play(strategy, (PlaceDiceBet)strategy.Start(Games.Dice), false);
+
+            Assert.Equal((4m, 20m, false), (next.Amount, next.Chance, next.High));
+        }
+
+        [Fact]
+        public void SkipRest_LeavesOutTheRulesBelow_OnlyWhenTheRuleMatches()
+        {
+            var second = Rule(Losses, EveryStreakOf, 2, ResetBet);
+            second.SkipRest = true;
+
+            Assert.Equal(new[] { 1m, 2m, 1m, 2m }, Amounts(Create(second, Rule(Losses, Every, 1, AddToBet, 1)), "LLL"));
+        }
+
+        [Fact]
+        public void BetAmountAndChance_AreWhatTheRulesAboveMadeThem()
+        {
+            var strategy = Create(
+                Rule(Losses, Every, 1, IncreaseBetPercent, 100),
+                Rule(BetAmount, GreaterThan, 4, ResetBet),
+                Rule(Losses, Every, 1, AddToChance, 20),
+                Rule(Chance, GreaterThanOrEqualTo, 90, ResetChance));
+
+            var bet = (PlaceDiceBet)strategy.Start(Games.Dice);
+            var seen = new List<(decimal, decimal)>();
+            for (int i = 0; i < 4; i++)
+            {
+                bet = Play(strategy, bet, false);
+                seen.Add((bet.Amount, bet.Chance));
+            }
+
+            Assert.Equal(new[] { (2m, 70m), (4m, 50m), (1m, 70m), (2m, 50m) }, seen);
+        }
+
+        [Fact]
+        public void PartialProfit_GoesOnOverRuns()
+        {
+            _stats = new SessionStats { PartialProfit = 4, Profit = 4 };
+            var strategy = Create(Rule(PartialProfit, GreaterThanOrEqualTo, 5, Stop));
+
+            Amounts(strategy, "W");
+
+            Assert.Single(_stops);
+        }
+
+        [Fact]
+        public void LastRoll_IsTheRollMultiplierOrCard()
+        {
+            foreach (Bet bet in new Bet[] { new DiceBet { Roll = 7 }, new TwistBet { Roll = 7 }, new LimboBet { Result = 7 }, new CrashBet { Crash = 7 }, new HiLoBet { Result = 7 } })
+            {
+                bet.TotalAmount = 1;
+                var strategy = Create(Rule(LastRoll, EqualTo, 7, SetBet, 3), Rule(LastRoll, GreaterThan, 7, SetBet, 9));
+                strategy.Start(bet.Game);
+
+                Assert.Equal(3m, strategy.CalculateNextBet(bet, false).Amount);
+            }
+        }
+
+        [Fact]
+        public void Variables_StartAtZero_AreSetAddedToAndCompared()
+        {
+            var strategy = Create(
+                Rule(ReactionMatch.All, new[] { If(Losses, Every, 1) }, Do(AddToVariable, 2, "Step ")),
+                Rule(ReactionMatch.All, new[] { If(Variable, GreaterThanOrEqualTo, 4, "step") }, Do(AddToBet, 1), Do(SetVariable, -2, "step")));
+
+            Assert.Equal(new[] { 1m, 1m, 1m, 2m, 2m, 2m, 3m }, Amounts(strategy, "LWLLLL"));
+        }
+
+        [Fact]
+        public void Variables_SurviveAReset_ButNotANewStart()
+        {
+            var strategy = Create(
+                Rule(ReactionMatch.All, new[] { If(Bets, Every, 1) }, Do(AddProfitToVariable, 0, "won")),
+                Rule(ReactionMatch.All, new[] { If(Variable, EqualTo, 2, "won") }, Do(SetBet, 9)));
+            Play(strategy, (PlaceDiceBet)strategy.Start(Games.Dice), true);
+
+            Assert.Equal(9m, Play(strategy, (PlaceDiceBet)strategy.RunReset(Games.Dice), true).Amount);
+
+            Assert.Equal(1m, Play(strategy, (PlaceDiceBet)strategy.Start(Games.Dice), true).Amount);
+        }
+
+        [Fact]
+        public void TreatingALostBetAsWon_AlsoUndoesVariables()
+        {
+            var strategy = Create(
+                Rule(ReactionMatch.All, new[] { If(Bets, Every, 1) }, Do(AddToVariable, 1, "n")),
+                Rule(ReactionMatch.All, new[] { If(Variable, EqualTo, 2, "n") }, Do(SetBet, 9)));
+            Play(strategy, (PlaceDiceBet)strategy.Start(Games.Dice), false);
+
+            // the variable goes back to 0 and is counted once, and asking again does not count at all
+            Assert.Equal(1m, strategy.CalculateNextBet(_last, true).Amount);
+            Assert.Equal(1m, strategy.CalculateNextBet(_last, true).Amount);
+        }
+
+        static readonly PlaceRangeDiceBet Inside = new(RangeDiceType.In, 1, 25, 75);
+
+        PlaceRangeDiceBet NextRange(ChainReaction strategy, PlaceRangeDiceBet bet)
+            => (PlaceRangeDiceBet)strategy.CalculateNextBet(new RangeDiceBet { TotalAmount = bet.Amount, Profit = -bet.Amount, Type = bet.Type, Min = bet.Min, Max = bet.Max, Min2 = bet.Min2, Max2 = bet.Max2 }, false);
+
+        ChainReaction CreateRange(PlaceRangeDiceBet start, params ReactionRule[] rules)
+        {
+            _stats = new SessionStats { Bets = 1, Losses = 1, LossStreak = 1 };
+            var strategy = Create(rules);
+            strategy.StartRange = start;
+            strategy.Config = new RangeDiceConfig { Edge = 1, MaxRoll = 100 };
+            return strategy;
+        }
+
+        [Theory]
+        [DecimalData(MoveRange, 10, 35, 85)]
+        [DecimalData(MoveRange, 40, 50, 100)]
+        [DecimalData(MoveRange, -40, 0, 50)]
+        [DecimalData(WidenRange, 10, 20, 80)]
+        [DecimalData(WidenRange, 0.03, 24.99, 75.02)]
+        [DecimalData(WidenRange, 90, 0.5, 99.5)]
+        [DecimalData(WidenRange, -10, 30, 70)]
+        [DecimalData(WidenRange, -90, 49.99, 50.01)]
+        [DecimalData(CentreRange, 0, 25, 75)]
+        [DecimalData(ResetRange, 0, 25, 75)]
+        public void RangeActions_ChangeTheRange(ReactionAction action, decimal value, decimal min, decimal max)
+        {
+            var strategy = CreateRange(Inside, Rule(Balance, GreaterThan, 0, action, value));
+
+            var next = NextRange(strategy, (PlaceRangeDiceBet)strategy.RunReset(Games.RangeDice));
+
+            Assert.Equal((RangeDiceType.In, min, max), (next.Type, next.Min, next.Max));
+        }
+
+        [Fact]
+        public void AChangedRange_StaysUntilAReset_OrANewStartingRange()
+        {
+            var strategy = CreateRange(Inside, Rule(ReactionMatch.All, new[] { If(LastRoll, EqualTo, 0) }, Do(MoveRange, 5)));
+            var bet = NextRange(strategy, NextRange(strategy, (PlaceRangeDiceBet)strategy.RunReset(Games.RangeDice)));
+            Assert.Equal((35m, 85m), (bet.Min, bet.Max));
+
+            strategy.StartRange = new PlaceRangeDiceBet(RangeDiceType.In, 1, 10, 20);
+            bet = NextRange(strategy, bet);
+            Assert.Equal((15m, 25m), (bet.Min, bet.Max));
+
+            bet = (PlaceRangeDiceBet)strategy.RunReset(Games.RangeDice);
+            Assert.Equal((10m, 20m), (bet.Min, bet.Max));
+        }
+
+        [Fact]
+        public void TwoRanges_MoveTogether_AndDoNotGrowIntoEachOther()
+        {
+            var both = new PlaceRangeDiceBet(RangeDiceType.Double, 1, 10, 20, 24, 34);
+
+            var moved = CreateRange(both, Rule(Balance, GreaterThan, 0, MoveRange, 90));
+            var bet = NextRange(moved, (PlaceRangeDiceBet)moved.RunReset(Games.RangeDice));
+            Assert.Equal((76m, 86m, 90m, 100m), (bet.Min, bet.Max, bet.Min2, bet.Max2));
+
+            var wider = CreateRange(both, Rule(Balance, GreaterThan, 0, WidenRange, 90));
+            bet = NextRange(wider, (PlaceRangeDiceBet)wider.RunReset(Games.RangeDice));
+            Assert.Equal((8m, 22m, 22m, 36m), (bet.Min, bet.Max, bet.Min2, bet.Max2));
+        }
+
+        [Fact]
+        public void RangeActions_DoNothingInOtherGames()
+        {
+            var strategy = Create(Rule(ReactionMatch.All, new[] { If(Losses, Every, 1) }, Do(MoveRange, 5), Do(WidenRange, 5), Do(CentreRange), Do(ResetRange)));
+            strategy.StartRange = Inside;
+
+            Assert.Equal(new[] { 1m, 1m, 1m }, Amounts(strategy, "LL"));
         }
 
         [Fact]

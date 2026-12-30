@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="Gambler.Bot.Views.AppSettings.NotificationServicesView"
+             xmlns:vm="using:Gambler.Bot.ViewModels.AppSettings"
+             x:DataType="vm:NotificationServicesViewModel"
+             >
+    <ScrollViewer>
+        <StackPanel Margin="5" Spacing="6">
+            <TextBlock Text="{DynamicResource Localization.AppSettings.Notify.Description}" TextWrapping="Wrap"/>
+            <CheckBox Content="{DynamicResource Localization.AppSettings.Notify.OnStop}" IsChecked="{Binding Settings.NotifyOnStop}"/>
+            <CheckBox Content="{DynamicResource Localization.AppSettings.Notify.OnError}" IsChecked="{Binding Settings.NotifyOnError}"/>
+            <CheckBox Content="{DynamicResource Localization.AppSettings.Notify.OnLoginLost}" IsChecked="{Binding Settings.NotifyOnLoginLost}"/>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="{DynamicResource Localization.AppSettings.Notify.Interval}" VerticalAlignment="Center"/>
+                <NumericUpDown Value="{Binding Settings.NotificationInterval}" Minimum="10" Maximum="86400" Increment="10" FormatString="0" MinWidth="120"/>
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding Services}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:NotificationServiceViewModel">
+                        <StackPanel Margin="0,10,0,0" Spacing="4">
+                            <CheckBox Content="{Binding Name}" IsChecked="{Binding Enabled}" FontWeight="Bold"/>
+                            <ItemsControl ItemsSource="{Binding Fields}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:NotificationFieldViewModel">
+                                        <Grid ColumnDefinitions="180,*" Margin="0,2">
+                                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                            <TextBox Grid.Column="1" Text="{Binding Value}" PasswordChar="{Binding Mask}"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Content="{DynamicResource Localization.AppSettings.Notify.Test}" Command="{Binding Test}" IsEnabled="{Binding !Testing}"/>
+                            <TextBlock Text="{Binding Result}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
