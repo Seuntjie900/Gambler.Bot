@@ -14,6 +14,9 @@ namespace Gambler.Bot.Classes
         public string ThemeName { get => themeName; set { themeName = value; RaisePropertyChanged(); } }
         int chartBets = 1000;
         public int ChartBets { get => chartBets; set { chartBets = value; RaisePropertyChanged(); } }
+        bool chartVerticalLines = true;
+        /// <summary>Whether charts show the vertical lines of their grid.</summary>
+        public bool ChartVerticalLines { get => chartVerticalLines; set { chartVerticalLines = value; RaisePropertyChanged(); } }
 
         string selectedLiveChart = "Profit";
         public string SelectedLiveChart { get => selectedLiveChart; set { selectedLiveChart = value; RaisePropertyChanged(); } }

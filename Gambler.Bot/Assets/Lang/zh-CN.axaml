@@ -584,6 +584,7 @@
     <system:String x:Key="Localization.AppSettings.ColourScheme">配色方案</system:String>
     <system:String x:Key="Localization.AppSettings.GridBets">实时投注表格中的投注数</system:String>
     <system:String x:Key="Localization.AppSettings.LiveChartBets">实时投注图表中的投注数</system:String>
+    <system:String x:Key="Localization.AppSettings.ChartVerticalLines">在图表中显示垂直线</system:String>
     <system:String x:Key="Localization.AppSettings.ConsoleLines">控制台显示的行数</system:String>
     <system:String x:Key="Localization.AppSettings.AsyncUpdates">异步更新界面（更新界面时不阻塞投注）</system:String>
     <system:String x:Key="Localization.AppSettings.Email.Provider">电子邮件服务商</system:String>

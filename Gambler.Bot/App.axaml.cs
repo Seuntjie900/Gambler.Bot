@@ -28,6 +28,7 @@ namespace Gambler.Bot
         {
             AvaloniaXamlLoader.Load(this);
             Loc.Load(this);
+            Placeholders.FollowLanguage();
 
             // Workaround for default ToggleThemeButton theme in Actipro Avalonia v24.1.0
             _ = ActiproSoftware.Properties.Shared.AssemblyInfo.Instance;

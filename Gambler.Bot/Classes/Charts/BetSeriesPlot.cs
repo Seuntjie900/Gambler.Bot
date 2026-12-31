@@ -98,7 +98,7 @@ namespace Gambler.Bot.Classes.Charts
         {
             get
             {
-                var item = new LegendItem { LabelText = Series.NameText, Plottable = this };
+                var item = new LegendItem { LabelText = ChartText.ForPlot(Series.NameText), Plottable = this };
                 var shown = new Color(colour.Red, colour.Green, colour.Blue);
                 if (Series.Kind is BetSeriesKind.Line or BetSeriesKind.Area)
                 {

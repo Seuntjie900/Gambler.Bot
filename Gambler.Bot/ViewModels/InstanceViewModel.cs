@@ -307,6 +307,26 @@ namespace Gambler.Bot.ViewModels
             Languages.Add("af-ZA");
             Languages.Add("nl-NL");
             Languages.Add("zh-CN");
+            Languages.Add("hi-IN");
+            Languages.Add("es-ES");
+            Languages.Add("ar-SA");
+            Languages.Add("fr-FR");
+            Languages.Add("bn-BD");
+            Languages.Add("pt-BR");
+            Languages.Add("ru-RU");
+            Languages.Add("id-ID");
+            Languages.Add("ur-PK");
+            Languages.Add("de-DE");
+            Languages.Add("ja-JP");
+            Languages.Add("mr-IN");
+            Languages.Add("vi-VN");
+            Languages.Add("te-IN");
+            Languages.Add("ha-NG");
+            Languages.Add("tr-TR");
+            Languages.Add("sw-KE");
+            Languages.Add("fil-PH");
+            Languages.Add("ta-IN");
+            Languages.Add("fa-IR");
             /*var langs = App.Current.Resources.MergedDictionaries;
 var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? false).ToList();*/
         }

@@ -49,6 +49,10 @@
             </ResourceDictionary.ThemeDictionaries>
             <!-- every platform has at least one of these -->
             <FontFamily x:Key="CodeFontFamily">Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
+            <!-- the side the language starts from. Loc changes these with the language -->
+            <FlowDirection x:Key="LanguageFlowDirection">LeftToRight</FlowDirection>
+            <TextAlignment x:Key="LanguageValueAlignment">Left</TextAlignment>
+            <FontStyle x:Key="LanguagePlaceholderStyle">Italic</FontStyle>
             <converters:BitmapAssetValueConverter x:Key="variableImage"/>
         </ResourceDictionary>
 
