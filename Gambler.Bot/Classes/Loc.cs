@@ -20,6 +20,9 @@ namespace Gambler.Bot.Classes
         // the messages of other libraries that have values in them, such as "Investing {0} {1}"
         static volatile IReadOnlyList<(Regex English, string Text)> messages = Array.Empty<(Regex, string)>();
 
+        /// <summary>The current language, such as "en-US".</summary>
+        internal static string Language { get; private set; } = "en-US";
+
         /// <summary>Reads the texts of the language the app starts with.</summary>
         internal static void Load(Application app)
         {
@@ -34,6 +37,7 @@ namespace Gambler.Bot.Classes
             var added = new ResourceInclude(uri) { Source = uri };
             // first, so that whoever redraws because the resources change finds the new texts
             Read(added);
+            Language = language;
             if (LanguageOf(app) is { } old)
                 app.Resources.MergedDictionaries.Remove(old);
             app.Resources.MergedDictionaries.Add(added);

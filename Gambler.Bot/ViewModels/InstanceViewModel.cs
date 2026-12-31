@@ -306,6 +306,7 @@ namespace Gambler.Bot.ViewModels
             Languages.Add("en-US");
             Languages.Add("af-ZA");
             Languages.Add("nl-NL");
+            Languages.Add("zh-CN");
             /*var langs = App.Current.Resources.MergedDictionaries;
 var langs2 = langs.Where(x => x.Source?.OriginalString?.Contains("/Lang/") ?? false).ToList();*/
         }

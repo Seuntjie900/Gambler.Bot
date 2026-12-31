@@ -10,6 +10,7 @@ using ScottPlot.Avalonia;
 using ScottPlot.Panels;
 using ScottPlot.Plottables;
 using ScottPlot.TickGenerators;
+using SkiaSharp;
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
@@ -195,8 +196,26 @@ namespace Gambler.Bot.Classes.Charts
             view.Refresh();
         }
 
+        /// <summary>The font charts have by default, before any language changes it.</summary>
+        static readonly string standardFont = Fonts.Default;
+
+        /// <summary>
+        /// Unlike the rest of the app, a chart doesn't look for another font when its own lacks a character,
+        /// so a language such as Chinese needs one that has them.
+        /// </summary>
+        void ChooseFont()
+        {
+            var sample = Loc.Text("Charts.Profit");
+            // by language: Chinese and Japanese fonts share characters, but not all of them
+            var font = sample.All(char.IsAscii) ? standardFont
+                : SKFontManager.Default.MatchCharacter(null, new[] { Loc.Language }, sample.First(c => !char.IsAscii(c)))?.FamilyName ?? standardFont;
+            Plot.Font.Set(font);
+            Plot.Legend.FontName = font;
+        }
+
         void SetUpAxes(BetChart chart)
         {
+            ChooseFont();
             Plot.Title(chart.Title == null ? "" : Loc.Text(chart.Title));
             Plot.Axes.Title.IsVisible = !string.IsNullOrEmpty(chart.Title);
             Plot.Axes.Remove(legend);
