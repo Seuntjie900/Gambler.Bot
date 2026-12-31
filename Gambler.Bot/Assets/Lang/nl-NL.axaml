@@ -585,6 +585,7 @@
     <system:String x:Key="Localization.AppSettings.ColourScheme">Kleurenschema</system:String>
     <system:String x:Key="Localization.AppSettings.GridBets">Aantal inzetten in de live tabel</system:String>
     <system:String x:Key="Localization.AppSettings.LiveChartBets">Aantal inzetten in de live grafiek</system:String>
+    <system:String x:Key="Localization.AppSettings.ChartVerticalLines">Verticale lijnen in grafieken tonen</system:String>
     <system:String x:Key="Localization.AppSettings.ConsoleLines">Aantal regels in de console</system:String>
     <system:String x:Key="Localization.AppSettings.AsyncUpdates">Asynchrone schermupdates (inzetten niet ophouden terwijl het scherm wordt bijgewerkt)</system:String>
     <system:String x:Key="Localization.AppSettings.Email.Provider">E-mailprovider</system:String>

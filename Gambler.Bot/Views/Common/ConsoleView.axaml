@@ -19,7 +19,7 @@
                 <Panel>
                     <TextBlock Classes="hint" Margin="16" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsEmpty}" Text="{DynamicResource Localization.Common.Console.Empty}"/>
                     <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" ScrollChanged="Scroller_ScrollChanged">
-                        <SelectableTextBlock Margin="8,4" Text="{Binding HistoryString}" TextWrapping="Wrap" FontFamily="{DynamicResource CodeFontFamily}" FontSize="13"/>
+                        <SelectableTextBlock Margin="8,4" Text="{Binding HistoryString}" TextWrapping="Wrap" FontFamily="{DynamicResource CodeFontFamily}" FontSize="13" FlowDirection="{DynamicResource LanguageFlowDirection}"/>
                     </ScrollViewer>
                 </Panel>
             </Border>

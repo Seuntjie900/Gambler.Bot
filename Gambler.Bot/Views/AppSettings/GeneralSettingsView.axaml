@@ -66,6 +66,9 @@
                     <NumericUpDown Value="{Binding UiSettings.LiveBets}" />
                     <TextBlock Text="{DynamicResource Localization.AppSettings.LiveChartBets}" TextWrapping="Wrap"/>
                     <NumericUpDown Value="{Binding UiSettings.ChartBets}"/>
+                    <CheckBox IsChecked="{Binding UiSettings.ChartVerticalLines}">
+                        <TextBlock Text="{DynamicResource Localization.AppSettings.ChartVerticalLines}" TextWrapping="Wrap"/>
+                    </CheckBox>
  					<TextBlock Text="{DynamicResource Localization.AppSettings.ConsoleLines}" TextWrapping="Wrap"/>
  					<NumericUpDown Value="{Binding UiSettings.ConsoleLines}"/>
                     <CheckBox IsChecked="{Binding UiSettings.AsyncUIUpdates}">

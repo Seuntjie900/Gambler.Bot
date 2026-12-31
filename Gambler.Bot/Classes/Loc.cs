@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -20,6 +22,9 @@ namespace Gambler.Bot.Classes
         // the messages of other libraries that have values in them, such as "Investing {0} {1}"
         static volatile IReadOnlyList<(Regex English, string Text)> messages = Array.Empty<(Regex, string)>();
 
+        /// <summary>The current language, such as "en-US".</summary>
+        internal static string Language { get; private set; } = "en-US";
+
         /// <summary>Reads the texts of the language the app starts with.</summary>
         internal static void Load(Application app)
         {
@@ -34,9 +39,16 @@ namespace Gambler.Bot.Classes
             var added = new ResourceInclude(uri) { Source = uri };
             // first, so that whoever redraws because the resources change finds the new texts
             Read(added);
+            Language = language;
             if (LanguageOf(app) is { } old)
                 app.Resources.MergedDictionaries.Remove(old);
             app.Resources.MergedDictionaries.Add(added);
+            // see App.axaml
+            bool rightToLeft = new CultureInfo(language).TextInfo.IsRightToLeft;
+            app.Resources["LanguageFlowDirection"] = rightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+            app.Resources["LanguageValueAlignment"] = rightToLeft ? TextAlignment.Right : TextAlignment.Left;
+            // the usual fonts have no slanted Arabic letters and would show boxes
+            app.Resources["LanguagePlaceholderStyle"] = rightToLeft ? FontStyle.Normal : FontStyle.Italic;
         }
 
         // The language in App.axaml isn't a ResourceInclude here: the XAML compiler puts the texts themselves in its place

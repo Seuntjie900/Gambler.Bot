@@ -584,6 +584,7 @@
     <system:String x:Key="Localization.AppSettings.ColourScheme">Colour scheme</system:String>
     <system:String x:Key="Localization.AppSettings.GridBets">Number of bets in live bets grid</system:String>
     <system:String x:Key="Localization.AppSettings.LiveChartBets">Number of bets in live bets chart</system:String>
+    <system:String x:Key="Localization.AppSettings.ChartVerticalLines">Show vertical lines in charts</system:String>
     <system:String x:Key="Localization.AppSettings.ConsoleLines">Number of lines to display in the console</system:String>
     <system:String x:Key="Localization.AppSettings.AsyncUpdates">Async UI updates (don't block betting while the UI updates)</system:String>
     <system:String x:Key="Localization.AppSettings.Email.Provider">Email provider</system:String>

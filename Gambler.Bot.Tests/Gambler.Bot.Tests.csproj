@@ -29,7 +29,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Gambler.Bot\Classes\Charts\ChartText.cs" Link="Linked\ChartText.cs" />
     <Compile Include="..\Gambler.Bot\Classes\Charts\LogScale.cs" Link="Linked\LogScale.cs" />
+    <Compile Include="..\Gambler.Bot\Classes\Charts\StickyRange.cs" Link="Linked\StickyRange.cs" />
     <Compile Include="..\Gambler.Bot\Classes\EmergencyStop.cs" Link="Linked\EmergencyStop.cs" />
     <Compile Include="..\Gambler.Bot\Classes\Strategies\RuleDraft.cs" Link="Linked\RuleDraft.cs" />
     <Compile Include="..\Gambler.Bot\Classes\Strategies\StrategyFolder.cs" Link="Linked\StrategyFolder.cs" />

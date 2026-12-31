@@ -10,6 +10,19 @@
         Buttons get their colours from the theme: Classes="theme-solid success", "theme-solid danger" or "theme-solid accent".
     -->
 
+    <!-- Languages such as Arabic start on the right, and so does everything on screen -->
+    <Style Selector=":is(Window)">
+        <Setter Property="FlowDirection" Value="{DynamicResource LanguageFlowDirection}"/>
+    </Style>
+    <!-- but values, seeds, addresses and code don't: -0.5 would show as 0.5- -->
+    <Style Selector="TextBox, NumericUpDown, edit|TextEditor">
+        <Setter Property="FlowDirection" Value="LeftToRight"/>
+    </Style>
+    <Style Selector=":is(SelectableTextBlock), DataGridCell TextBlock">
+        <Setter Property="FlowDirection" Value="LeftToRight"/>
+        <Setter Property="TextAlignment" Value="{DynamicResource LanguageValueAlignment}"/>
+    </Style>
+
     <Style Selector="img|Icon.btnIcon">
         <Setter Property="Margin" Value="0,0,5,0"/>
     </Style>

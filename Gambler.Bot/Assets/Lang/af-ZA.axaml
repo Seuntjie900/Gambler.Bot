@@ -580,6 +580,7 @@
     <system:String x:Key="Localization.AppSettings.ColourScheme">Kleurskema</system:String>
     <system:String x:Key="Localization.AppSettings.GridBets">Aantal weddenskappe in die lewende tabel</system:String>
     <system:String x:Key="Localization.AppSettings.LiveChartBets">Aantal weddenskappe in die lewende grafiek</system:String>
+    <system:String x:Key="Localization.AppSettings.ChartVerticalLines">Wys vertikale lyne in grafieke</system:String>
     <system:String x:Key="Localization.AppSettings.ConsoleLines">Aantal reëls om in die konsole te wys</system:String>
     <system:String x:Key="Localization.AppSettings.AsyncUpdates">Asinchrone skermopdaterings (moenie weddenskappe ophou terwyl die skerm opdateer nie)</system:String>
     <system:String x:Key="Localization.AppSettings.Email.Provider">E-posverskaffer</system:String>
